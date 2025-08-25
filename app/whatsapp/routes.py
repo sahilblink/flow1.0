@@ -89,7 +89,7 @@ def manage_phones():
 def templates():
     """Templates management page"""
     try:
-        from app.auth.services import login_required
+        # Remove unnecessary import that's causing issues
         # For now, return basic template page
         return render_template('templates.html')
     except Exception as e:
@@ -100,7 +100,7 @@ def templates():
 def broadcast():
     """Broadcast management page"""
     try:
-        from app.auth.services import login_required
+        # Remove unnecessary import that's causing issues
         return render_template('broadcast.html')
     except Exception as e:
         current_app.logger.error(f"❌ Broadcast page error: {str(e)}")
@@ -110,7 +110,7 @@ def broadcast():
 def campaigns():
     """Campaigns page"""
     try:
-        from app.auth.services import login_required
+        # Remove unnecessary import that's causing issues
         return render_template('campaigns.html')
     except Exception as e:
         current_app.logger.error(f"❌ Campaigns page error: {str(e)}")
@@ -120,7 +120,7 @@ def campaigns():
 def create_broadcast():
     """Create new broadcast page"""
     try:
-        from app.auth.services import login_required
+        # Remove unnecessary import that's causing issues
         user_id = session.get('user_id')
         if not user_id:
             flash('Please log in to create broadcasts', 'error')
@@ -144,7 +144,7 @@ def create_broadcast():
 def create_template():
     """Create template page"""
     try:
-        from app.auth.services import login_required
+        # Remove unnecessary import that's causing issues
         return render_template('create_template.html')
     except Exception as e:
         current_app.logger.error(f"❌ Create template page error: {str(e)}")

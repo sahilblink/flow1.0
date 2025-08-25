@@ -82,7 +82,11 @@ def integration():
             return redirect(url_for('auth.login'))
 
         # Get existing integration
-        integration = get_shopify_integration(user_id)
+        try:
+            from app.shopify.services import get_shopify_integration
+            integration = get_shopify_integration(user_id)
+        except ImportError:
+            integration = None
         
         return render_template('select_integration.html', integration=integration)
     

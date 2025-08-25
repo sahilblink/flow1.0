@@ -19,7 +19,11 @@ def dashboard():
             return redirect(url_for('main.index'))
         
         # Get dashboard data
-        dashboard_data = get_dashboard_data(user_email)
+        try:
+            from app.whatsapp.services import calculate_dashboard_metrics
+            dashboard_data = calculate_dashboard_metrics()
+        except ImportError:
+            dashboard_data = {}
         
         return render_template('dashboard.html', 
                              user_email=user_email,

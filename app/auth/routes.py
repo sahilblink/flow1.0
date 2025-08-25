@@ -104,8 +104,8 @@ def bm_accounts():
         
         if user_id:
             # Get user's WABA options from session or database
-            from app.whatsapp.services import get_waba_options
-            waba_options = get_waba_options()
+            from app.whatsapp.services import get_waba_options_for_user
+            waba_options = get_waba_options_for_user(user_id) if user_id else []
         
         return render_template('bm_accounts.html', waba_options=waba_options)
     except Exception as e:
