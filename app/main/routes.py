@@ -231,6 +231,15 @@ def test_db_schema():
     """Test database schema"""
     return jsonify({'success': True, 'message': 'Database schema validated', 'status': 'healthy'})
 
+@bp.route('/ai-generator')
+def ai_generator():
+    """AI generator page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('ai_generator.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
