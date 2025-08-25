@@ -17,3 +17,6 @@ gunicorn
 gunicorn
 gunicorn
 gunicorn
+flask-cors
+pandas
+python-dotenv
