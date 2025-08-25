@@ -111,7 +111,7 @@
         <p class="verification-subtitle">You're all set to get started.</p>
 
         <!-- Sign In Button -->
-        <a href="{{ url_for('login') }}" class="btn btn-primary">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
             <i class="fas fa-sign-in-alt me-2"></i>
             Sign In
         </a>
@@ -170,7 +170,7 @@
                         
                         // Redirect to login after 2 seconds
                         setTimeout(function() {
-                            window.location.href = "{{ url_for('login') }}";
+                            window.location.href = "{{ url_for('auth.login') }}";
                         }, 2000);
                     } else {
                         // Verification failed
@@ -194,7 +194,7 @@
             // Auto-redirect to login after 30 seconds if no action taken
             setTimeout(function() {
                 if (!signInBtn.disabled) {
-                    window.location.href = "{{ url_for('login') }}";
+                    window.location.href = "{{ url_for('auth.login') }}";
                 }
             }, 30000);
         });

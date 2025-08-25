@@ -157,7 +157,7 @@
         {% endwith %}
 
         <!-- Login Form -->
-        <form id="loginForm" method="POST" action="{{ url_for('login') }}">
+        <form id="loginForm" method="POST" action="{{ url_for('auth.login') }}">
             <!-- Email Field -->
             <div class="mb-3">
                 <label for="email" class="form-label">
@@ -194,7 +194,7 @@
             <!-- Create Account Link -->
             <div class="text-center">
                 <p class="text-light mb-3">Don't have an account?</p>
-                <a href="{{ url_for('signup') }}" class="btn btn-outline-light w-100">
+                <a href="{{ url_for('auth.signup') }}" class="btn btn-outline-light w-100">
                     <i class="fas fa-user-plus me-2"></i>Create an account
                 </a>
             </div>
