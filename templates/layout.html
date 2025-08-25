@@ -112,7 +112,7 @@
                         <i class="fas fa-flask w-5"></i>
                         <span>API Testing</span>
                     </a>
-                    <a href="{{ url_for('whatsapp.chat', phone_number='all') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.chat' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('whatsapp.chat_history') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.chat_history' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-comments w-5"></i>
                         <span>Chat History</span>
                     </a>
