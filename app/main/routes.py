@@ -2,7 +2,7 @@
 Main Blueprint Routes - Core application routes
 Handles home page, dashboard, and general navigation
 """
-from flask import render_template, session, redirect, url_for, current_app, request, flash
+from flask import render_template, session, redirect, url_for, current_app, request, flash, jsonify
 from app.main import bp
 
 @bp.route('/')
@@ -169,6 +169,26 @@ def abandoned_cart():
         return redirect(url_for('main.index'))
         
     return render_template('abandoned_cart.html')
+
+@bp.route('/api/contact-lists')
+def api_contact_lists():
+    """API endpoint for contact lists"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+        
+    # Return empty list for now - can be expanded with real data later
+    return jsonify({'success': True, 'contact_lists': []})
+
+@bp.route('/api/broadcast/templates')
+def api_broadcast_templates():
+    """API endpoint for broadcast templates"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+        
+    # Return empty list for now - can be expanded with real data later
+    return jsonify({'success': True, 'templates': []})
 
 @bp.route('/logout')
 def logout():
