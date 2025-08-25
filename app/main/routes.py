@@ -150,6 +150,17 @@ def create_broadcast():
         
     return render_template('create_broadcast.html')
 
+@bp.route('/contact-lists')
+def contact_lists():
+    """Contact lists page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+    
+    # Provide empty contact lists data to avoid template errors
+    contact_lists_data = []
+    return render_template('contact_lists.html', contact_lists=contact_lists_data)
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
