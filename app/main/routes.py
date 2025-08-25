@@ -2,7 +2,7 @@
 Main Blueprint Routes - Core application routes
 Handles home page, dashboard, and general navigation
 """
-from flask import render_template, session, redirect, url_for, current_app
+from flask import render_template, session, redirect, url_for, current_app, request, flash
 from app.main import bp
 
 @bp.route('/')
@@ -35,3 +35,77 @@ def settings():
 def documentation():
     """Documentation page"""
     return render_template('documentation.md')
+
+@bp.route('/set-waba/<waba_id>')
+def set_waba(waba_id):
+    """Set the active WABA ID in session and redirect back"""
+    try:
+        # Validate that the WABA exists in the database for this user
+        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        from app.extensions import db
+        user_id = session.get('user_id')  # Get from session
+
+        if not user_id:
+            current_app.logger.error(f"❌ No user logged in for WABA selection")
+            flash("Please log in to select a WABA", 'error')
+            return redirect(url_for('auth.login'))
+
+        # Ensure user_id is string
+        if not isinstance(user_id, str):
+            user_id = str(user_id)
+
+        waba = db.session.query(WhatsAppBusinessAccount).join(
+            BusinessManagerAccount).filter(
+                WhatsAppBusinessAccount.waba_id == waba_id,
+                BusinessManagerAccount.user_id == user_id).first()
+
+        if not waba:
+            current_app.logger.error(f"❌ WABA {waba_id} not found for user {user_id}")
+            flash(f"WABA {waba_id} not found or access denied", 'error')
+            return redirect(url_for('analytics.dashboard'))
+
+        # Store WABA ID in session
+        session['waba_id'] = waba_id
+        current_app.logger.info(
+            f"✅ WABA selection: User selected WABA {waba_id} ({waba.name})")
+
+        # Get the referrer to redirect back to the previous page
+        referrer = request.referrer
+        if referrer and referrer.startswith(request.host_url):
+            current_app.logger.info(f"🔄 Redirecting back to: {referrer}")
+            return redirect(referrer)
+        else:
+            current_app.logger.info(f"🔄 Redirecting to dashboard (no valid referrer)")
+            return redirect(url_for('analytics.dashboard'))
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error setting WABA {waba_id}: {str(e)}")
+        flash(f"Error setting WABA: {str(e)}", 'error')
+        return redirect(url_for('analytics.dashboard'))
+
+# Additional Dashboard Routes
+
+@bp.route('/dashboard')
+def dashboard():
+    """Dashboard page with metrics"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('dashboard.html')
+
+@bp.route('/analytics')
+def analytics():
+    """Analytics Page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('analytics.html')
+
+@bp.route('/logout')
+def logout():
+    """Logout user"""
+    session.clear()
+    flash('You have been logged out successfully.', 'info')
+    return redirect(url_for('main.index'))

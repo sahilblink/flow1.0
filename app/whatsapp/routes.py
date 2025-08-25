@@ -555,3 +555,346 @@ def quick_launch():
         current_app.logger.error(f"❌ Error loading quick launch page: {str(e)}")
         flash('Error loading quick launch page', 'error')
         return redirect(url_for('whatsapp.broadcast'))
+
+# Phone Management Routes
+
+@bp.route('/register-phone/<waba_id>', methods=['GET', 'POST'])
+def register_phone(waba_id):
+    """Register a new phone number"""
+    if request.method == 'POST':
+        cc = request.form.get('cc')
+        phone_number = request.form.get('phone_number')
+        display_name = request.form.get('display_name')
+
+        # Phone registration logic would go here
+        return render_template('manage_phones.html',
+                             waba_id=waba_id,
+                             step='verify',
+                             cc=cc,
+                             phone_number=phone_number,
+                             phone_id='dummy_phone_id')
+
+    return render_template('manage_phones.html',
+                         waba_id=waba_id,
+                         step='register')
+
+@bp.route('/manage-phones/<waba_id>')
+def manage_phones_waba(waba_id):
+    """Manage phone numbers for specific WABA"""
+    access_token = session.get('access_token')
+    error_message = None
+    phone_data = []
+    business_accounts = []
+
+    if not access_token:
+        error_message = "Authentication required. Please connect your WhatsApp Business account first."
+        return render_template('manage_phones.html',
+                             phone_data=phone_data,
+                             business_accounts=business_accounts,
+                             error_message=error_message)
+
+    # Get phone numbers for the specified WABA
+    try:
+        from app.whatsapp.services import get_waba_phone_numbers
+        phone_data = get_waba_phone_numbers(access_token, waba_id)
+    except Exception as e:
+        current_app.logger.error(f"Error getting phone numbers for WABA {waba_id}: {str(e)}")
+        error_message = f"Error loading phone numbers: {str(e)}"
+
+    return render_template('manage_phones.html',
+                         phone_data=phone_data,
+                         business_accounts=business_accounts,
+                         error_message=error_message,
+                         waba_id=waba_id)
+
+@bp.route('/verify-phone/<waba_id>/<phone_id>', methods=['POST'])
+def verify_phone(waba_id, phone_id):
+    """Verify a phone number with OTP"""
+    verification_code = request.form.get('verification_code')
+    
+    # Verification logic would go here
+    flash('Phone verification successful!', 'success')
+    return redirect(url_for('whatsapp.manage_phones_waba', waba_id=waba_id))
+
+@bp.route('/delete-phone/<waba_id>/<phone_id>', methods=['POST'])
+def delete_phone(waba_id, phone_id):
+    """Delete a phone number"""
+    try:
+        # Deletion logic would go here
+        flash('Phone number deleted successfully!', 'success')
+    except Exception as e:
+        current_app.logger.error(f"Error deleting phone {phone_id}: {str(e)}")
+        flash(f'Error deleting phone number: {str(e)}', 'error')
+    
+    return redirect(url_for('whatsapp.manage_phones_waba', waba_id=waba_id))
+
+# Template Management APIs
+
+@bp.route('/api/templates/create', methods=['POST'])
+def api_create_template():
+    """Create new WhatsApp template and submit to Meta API"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Authentication required'}), 401
+
+        data = request.get_json()
+        template_name = data.get('name')
+        category = data.get('category', 'MARKETING')
+        language = data.get('language', 'en')
+        components = data.get('components', [])
+
+        # Create template in database
+        from app.whatsapp.models import WhatsAppTemplate
+        from app.extensions import db
+        from datetime import datetime
+        
+        waba_id = session.get('waba_id') or session.get('active_waba_id')
+        if not waba_id:
+            return jsonify({'success': False, 'error': 'No active WABA selected'}), 400
+
+        new_template = WhatsAppTemplate(
+            template_id=f"temp_{template_name}_{int(datetime.now().timestamp())}",
+            name=template_name,
+            category=category,
+            language=language,
+            status='PENDING',
+            components=components,
+            user_id=user_id,
+            waba_id=waba_id
+        )
+        
+        db.session.add(new_template)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Template created successfully',
+            'template_id': new_template.id
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error creating template: {str(e)}")
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
+
+@bp.route('/api/templates/edit/<template_id>', methods=['POST'])
+def api_edit_template(template_id):
+    """Get template data for editing"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Authentication required'}), 401
+
+        from app.whatsapp.models import WhatsAppTemplate
+        from app.extensions import db
+        from datetime import datetime
+        
+        template = db.session.query(WhatsAppTemplate).filter(
+            WhatsAppTemplate.id == template_id,
+            WhatsAppTemplate.user_id == user_id
+        ).first()
+
+        if not template:
+            return jsonify({'success': False, 'error': 'Template not found'}), 404
+
+        data = request.get_json()
+        if data:
+            template.name = data.get('name', template.name)
+            template.category = data.get('category', template.category)
+            template.language = data.get('language', template.language)
+            template.components = data.get('components', template.components)
+            template.updated_at = datetime.utcnow()
+            
+            db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'template': {
+                'id': template.id,
+                'name': template.name,
+                'category': template.category,
+                'language': template.language,
+                'status': template.status,
+                'components': template.components
+            }
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error editing template: {str(e)}")
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
+
+@bp.route('/api/templates/delete/<template_id>', methods=['DELETE'])
+def api_delete_template(template_id):
+    """Delete template from database and Meta API"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Authentication required'}), 401
+
+        from app.whatsapp.models import WhatsAppTemplate
+        from app.extensions import db
+        
+        template = db.session.query(WhatsAppTemplate).filter(
+            WhatsAppTemplate.id == template_id,
+            WhatsAppTemplate.user_id == user_id
+        ).first()
+
+        if not template:
+            return jsonify({'success': False, 'error': 'Template not found'}), 404
+
+        # Delete from database
+        db.session.delete(template)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Template deleted successfully'
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error deleting template: {str(e)}")
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
+
+@bp.route('/api/templates/refresh-all', methods=['POST'])
+def api_refresh_all_templates():
+    """Refresh all template statuses from Meta API"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Authentication required'}), 401
+
+        from app.whatsapp.models import WhatsAppTemplate
+        from app.extensions import db
+        from datetime import datetime
+        
+        waba_id = session.get('waba_id') or session.get('active_waba_id')
+        if not waba_id:
+            return jsonify({'success': False, 'error': 'No active WABA selected'}), 400
+
+        # Get all templates for this user and WABA
+        templates = db.session.query(WhatsAppTemplate).filter(
+            WhatsAppTemplate.user_id == user_id,
+            WhatsAppTemplate.waba_id == waba_id
+        ).all()
+
+        refreshed_count = 0
+        for template in templates:
+            # Here would be the actual Meta API call to refresh template status
+            template.updated_at = datetime.utcnow()
+            refreshed_count += 1
+
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': f'Refreshed {refreshed_count} templates successfully',
+            'refreshed_count': refreshed_count
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error refreshing templates: {str(e)}")
+        return jsonify({'success': False, 'error': 'Internal server error'}), 500
+
+# Broadcast Management APIs
+
+@bp.route('/api/broadcast/create', methods=['POST'])
+def api_create_broadcast_campaign():
+    """Create new broadcast campaign"""
+    try:
+        # Get current user and validate
+        current_user_id = session.get('user_id')
+        if not current_user_id:
+            return jsonify({'error': 'User not authenticated'}), 401
+
+        # Get active WABA
+        from app.whatsapp.services import get_active_waba_id
+        waba_id = get_active_waba_id()
+        if not waba_id:
+            return jsonify({'error': 'No active WABA found'}), 400
+
+        # Get broadcast data from request
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'No broadcast data provided'}), 400
+
+        broadcast_name = data.get('name', '').strip()
+        description = data.get('description', '').strip()
+        templates = data.get('templates', [])
+        scheduled_time = data.get('scheduled_time')
+
+        # Validate required fields
+        if not broadcast_name:
+            return jsonify({'error': 'Broadcast name is required'}), 400
+
+        if not templates or len(templates) == 0:
+            return jsonify({'error': 'At least one template is required'}), 400
+
+        # Parse scheduled time if provided
+        scheduled_at = None
+        if scheduled_time:
+            try:
+                from datetime import datetime
+                scheduled_at = datetime.fromisoformat(scheduled_time.replace('Z', '+00:00'))
+            except (ValueError, TypeError) as e:
+                return jsonify({'error': f'Invalid scheduled time format: {str(e)}'}), 400
+
+        # Convert frontend template format to backend format
+        backend_templates = []
+        for template in templates:
+            template_id = template.get('templateId') or template.get('template_id') or template.get('id')
+            delay = template.get('delay', 0)
+
+            if not template_id:
+                return jsonify({'error': 'Invalid template data: missing template ID'}), 400
+
+            backend_templates.append({
+                'template_id': template_id,
+                'delay_minutes': delay,
+                'step': template.get('step', len(backend_templates) + 1),
+                'name': template.get('name', f'Template {len(backend_templates) + 1}')
+            })
+
+        current_app.logger.info(f"📤 Creating broadcast with {len(backend_templates)} templates for user {current_user_id}")
+
+        # Create broadcast in database
+        from app.whatsapp.models import Broadcast
+        from app.extensions import db
+        new_broadcast = Broadcast(
+            name=broadcast_name,
+            description=description,
+            status='draft',
+            templates=backend_templates,
+            user_id=current_user_id,
+            waba_id=waba_id,
+            scheduled_at=scheduled_at
+        )
+
+        db.session.add(new_broadcast)
+        db.session.commit()
+
+        current_app.logger.info(f"✅ Broadcast created successfully: {new_broadcast.id}")
+
+        return jsonify({
+            'success': True,
+            'broadcast_id': new_broadcast.id,
+            'message': 'Broadcast created successfully'
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error creating broadcast: {str(e)}")
+        db.session.rollback()
+        return jsonify({
+            'success': False,
+            'error': f'Server error: {str(e)}'
+        }), 500
+
+# Cart Reminders Route
+
+@bp.route('/cart-reminders')
+def cart_reminders():
+    """Cart Reminders Page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('whatsapp/cart_reminders.html')

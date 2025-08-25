@@ -155,6 +155,125 @@ def send_message(phone_number, message_text):
         current_app.logger.error(f"❌ Send message error: {str(e)}")
         return {'success': False, 'error': str(e)}
 
+def get_waba_phone_numbers(access_token, waba_id):
+    """Get all phone numbers currently registered in a WABA"""
+    try:
+        import requests
+        url = f"https://graph.facebook.com/v18.0/{waba_id}/phone_numbers"
+        params = {'access_token': access_token}
+
+        current_app.logger.info(f"Fetching phone numbers for WABA {waba_id}")
+        response = requests.get(url, params=params)
+
+        if response.status_code == 200:
+            data = response.json()
+            phone_numbers = data.get('data', [])
+
+            current_app.logger.info(
+                f"Found {len(phone_numbers)} phone numbers for WABA {waba_id}")
+
+            return phone_numbers
+        else:
+            current_app.logger.error(
+                f"❌ Error fetching phone numbers: {response.status_code} - {response.text}")
+            return []
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Exception getting phone numbers: {str(e)}")
+        return []
+
+def get_active_waba_id():
+    """Get the active WABA ID with session-first approach"""
+    try:
+        from flask import session
+        # Get current user_id from session
+        current_user_id = session.get('user_id')
+        if not current_user_id:
+            current_app.logger.warning("No user logged in")
+            return None
+
+        # Keep user_id as string - no UUID object conversion
+        if not isinstance(current_user_id, str):
+            current_user_id = str(current_user_id)
+
+        # First priority: Check session for user-selected WABA
+        if 'waba_id' in session and session['waba_id']:
+            selected_waba = session['waba_id']
+            current_app.logger.info(f"Using session WABA: {selected_waba}")
+            return selected_waba
+
+        # Second priority: Get default WABA from user's Business Manager accounts
+        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        waba = db.session.query(WhatsAppBusinessAccount).join(
+            BusinessManagerAccount).filter(
+                BusinessManagerAccount.user_id == current_user_id
+            ).first()
+
+        if waba:
+            current_app.logger.info(f"Using default WABA: {waba.waba_id}")
+            return waba.waba_id
+
+        current_app.logger.warning(f"No WABA found for user {current_user_id}")
+        return None
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error getting active WABA ID: {str(e)}")
+        return None
+
+def validate_user_waba_access(waba_id):
+    """Validate that the user has access to the specified WABA"""
+    try:
+        from flask import session
+        if not waba_id:
+            return False
+
+        # Get current user_id from session
+        current_user_id = session.get('user_id')
+        if not current_user_id:
+            current_app.logger.warning("No user logged in for WABA access validation")
+            return False
+
+        # Keep user_id as string - no UUID object conversion
+        if not isinstance(current_user_id, str):
+            current_user_id = str(current_user_id)
+
+        # Check if WABA exists in user's Business Manager accounts
+        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        waba = db.session.query(WhatsAppBusinessAccount).join(
+            BusinessManagerAccount).filter(
+                WhatsAppBusinessAccount.waba_id == waba_id,
+                BusinessManagerAccount.user_id == current_user_id
+            ).first()
+
+        return waba is not None
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error validating WABA access: {str(e)}")
+        return False
+
+def get_waba_options_for_user(user_id):
+    """Get WABA options for dropdown selection"""
+    try:
+        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        
+        wabas = db.session.query(WhatsAppBusinessAccount).join(
+            BusinessManagerAccount).filter(
+                BusinessManagerAccount.user_id == user_id
+            ).all()
+        
+        options = []
+        for waba in wabas:
+            options.append({
+                'waba_id': waba.waba_id,
+                'name': waba.name,
+                'business_name': waba.business_name
+            })
+        
+        return options
+    except Exception as e:
+        current_app.logger.error(f"❌ Error getting WABA options: {str(e)}")
+        return []
+
 def save_outgoing_message(phone_number, message_text, api_result):
     """Save outgoing message to database"""
     try:

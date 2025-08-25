@@ -214,3 +214,96 @@ def api_delete_integration():
             'success': False,
             'error': 'Internal server error'
         }), 500
+
+# Additional Shopify Webhook Routes
+
+@bp.route('/webhook/checkout/create', methods=['POST'])
+def shopify_checkout_create():
+    """Handle Shopify checkouts/create webhook"""
+    try:
+        import hmac
+        import hashlib
+        import base64
+        
+        # Get raw data and HMAC header
+        raw_data = request.get_data()
+        hmac_header = request.headers.get('X-Shopify-Hmac-Sha256')
+        shop_domain = request.headers.get('X-Shopify-Shop-Domain')
+        
+        current_app.logger.info(f"📦 Shopify checkout/create webhook received from {shop_domain}")
+        
+        # Verify webhook authenticity if secret is configured
+        webhook_secret = current_app.config.get('SHOPIFY_WEBHOOK_SECRET')
+        if webhook_secret:
+            if not hmac_header:
+                current_app.logger.warning("❌ Missing HMAC header in Shopify webhook")
+                return jsonify({'error': 'Missing HMAC header'}), 401
+            
+            # Verify HMAC signature
+            digest = hmac.new(
+                webhook_secret.encode('utf-8'),
+                raw_data,
+                digestmod=hashlib.sha256
+            ).digest()
+            computed_hmac = base64.b64encode(digest).decode('utf-8')
+            
+            if not hmac.compare_digest(computed_hmac, hmac_header):
+                current_app.logger.warning("❌ Invalid HMAC signature in Shopify webhook")
+                return jsonify({'error': 'Invalid signature'}), 401
+        else:
+            current_app.logger.warning("⚠️ No webhook secret configured - skipping HMAC verification")
+        
+        # Process successful checkout
+        checkout_data = request.get_json()
+        current_app.logger.info(f"✅ Checkout processed successfully: {checkout_data.get('id') if checkout_data else 'unknown'}")
+        
+        return jsonify({'status': 'success', 'message': 'Checkout processed'}), 200
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Checkout webhook error: {str(e)}")
+        return jsonify({'error': 'Webhook processing failed'}), 500
+
+@bp.route('/webhook/abandoned-cart', methods=['POST'])
+def shopify_abandoned_cart():
+    """Handle Shopify abandoned cart webhook"""
+    try:
+        import hmac
+        import hashlib
+        import base64
+        
+        # Get raw data and HMAC header
+        raw_data = request.get_data()
+        hmac_header = request.headers.get('X-Shopify-Hmac-Sha256')
+        
+        current_app.logger.info("🛒 Shopify abandoned cart webhook received")
+        
+        # Verify webhook authenticity if secret is configured
+        webhook_secret = current_app.config.get('SHOPIFY_WEBHOOK_SECRET')
+        if webhook_secret:
+            if not hmac_header:
+                current_app.logger.warning("❌ Missing HMAC header in abandoned cart webhook")
+                return jsonify({'error': 'Missing HMAC header'}), 401
+            
+            # Verify HMAC signature
+            digest = hmac.new(
+                webhook_secret.encode('utf-8'),
+                raw_data,
+                digestmod=hashlib.sha256
+            ).digest()
+            computed_hmac = base64.b64encode(digest).decode('utf-8')
+            
+            if not hmac.compare_digest(computed_hmac, hmac_header):
+                current_app.logger.warning("❌ Invalid HMAC signature in abandoned cart webhook")
+                return jsonify({'error': 'Invalid signature'}), 401
+        
+        # Parse JSON data and create abandoned cart record
+        cart_data = request.get_json()
+        cart_token = cart_data.get('token') if cart_data else 'unknown'
+        
+        current_app.logger.info(f"✅ Abandoned cart processed: {cart_token}")
+        
+        return jsonify({'success': True, 'message': 'Abandoned cart processed'})
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Abandoned cart webhook error: {str(e)}")
+        return jsonify({'error': 'Webhook processing failed'}), 500

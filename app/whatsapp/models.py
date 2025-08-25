@@ -3,7 +3,9 @@ WhatsApp Models
 Database models for WhatsApp Business functionality
 """
 from datetime import datetime
+import uuid
 from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.extensions import db
 
@@ -90,3 +92,98 @@ class PhoneNumber(db.Model):
     
     def __repr__(self):
         return f'<PhoneNumber {self.display_phone_number} (WABA: {self.waba_id})>'
+
+class WhatsAppTemplate(db.Model):
+    """WhatsApp message templates"""
+    __tablename__ = 'whatsapp_templates'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    template_id = Column(String(100), nullable=False)  # Template ID from Meta API
+    name = Column(String(255), nullable=False)
+    category = Column(String(50), default='MARKETING')
+    language = Column(String(10), default='en')
+    status = Column(String(50), default='PENDING')
+    components = Column(db.JSON)  # JSONB field for template components
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
+    waba_id = Column(String(100), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationship to UserDetails
+    user = relationship("UserDetails", backref="whatsapp_templates")
+
+    def __repr__(self):
+        return f'<WhatsAppTemplate {self.name}: {self.status}>'
+
+class Broadcast(db.Model):
+    """Broadcast campaigns"""
+    __tablename__ = 'broadcasts'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(255), nullable=False)
+    description = Column(Text)
+    status = Column(String(50), default='draft')  # draft, active, completed, paused
+    templates = Column(db.JSON)  # Store array of template objects with delays
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
+    waba_id = Column(String(100), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    scheduled_at = Column(DateTime)  # When to start the broadcast
+    completed_at = Column(DateTime)  # When the broadcast was completed
+
+    # Relationship to UserDetails
+    user = relationship("UserDetails", backref="broadcasts")
+
+    def __repr__(self):
+        return f'<Broadcast {self.name}: {self.status}>'
+
+    @property
+    def flows(self):
+        """Return number of templates/flows in this broadcast"""
+        if self.templates and isinstance(self.templates, list):
+            return len(self.templates)
+        return 0
+
+    @property
+    def formatted_created_at(self):
+        """Return formatted creation date"""
+        if self.created_at:
+            return self.created_at.strftime('%Y-%m-%d %H:%M')
+        return 'Unknown'
+
+class ContactList(db.Model):
+    """Contact lists for organizing contacts"""
+    __tablename__ = 'contact_lists'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String(255), nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey('user_details.id'), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Relationship to UserDetails
+    user = relationship("UserDetails", backref="contact_lists")
+
+    def __repr__(self):
+        return f'<ContactList {self.name}>'
+
+class Contact(db.Model):
+    """Individual contacts"""
+    __tablename__ = 'contacts'
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String(255), nullable=False)
+    phone_number = Column(String(30), nullable=False)  # Increased length for country codes
+    list_id = Column(UUID(as_uuid=True), ForeignKey('contact_lists.id'), nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey('user_details.id'), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    attributes = Column(db.JSON, nullable=True)  # JSON field for additional contact data
+    sms_opt_in = Column(Boolean, default=False, nullable=False)
+    sms_opt_in_at = Column(DateTime, nullable=True)
+    sms_opt_in_source = Column(String(255), nullable=True)
+
+    # Relationships
+    contact_list = relationship("ContactList", backref="contacts")
+    user = relationship("UserDetails", backref="contacts")
+
+    def __repr__(self):
+        return f'<Contact {self.name}: {self.phone_number}>'
