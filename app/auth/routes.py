@@ -36,9 +36,9 @@ def login():
                 current_app.logger.info(f"✅ User logged in: {email}")
                 flash('Successfully logged in!', 'success')
 
-                # Redirect to original destination or dashboard
+                # Redirect to original destination or home page
                 next_page = request.args.get('next')
-                return redirect(next_page) if next_page else redirect(url_for('analytics.dashboard'))
+                return redirect(next_page) if next_page else redirect(url_for('main.home'))
             else:
                 flash('Invalid email or password', 'error')
                 current_app.logger.warning(f"⚠️ Failed login attempt: {email}")
