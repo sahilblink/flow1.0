@@ -123,6 +123,15 @@ def templates():
     }
     return render_template('templates.html', **template_data)
 
+@bp.route('/create-template')
+def create_template():
+    """Create template page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('create_template.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
