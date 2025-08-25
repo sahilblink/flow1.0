@@ -89,12 +89,26 @@ def manage_phones():
 def templates():
     """Templates management page"""
     try:
-        # Remove unnecessary import that's causing issues
-        # For now, return basic template page
-        return render_template('templates.html')
+        # Provide default template data to avoid undefined variable errors
+        template_data = {
+            'current_page': 1,
+            'per_page': 10,
+            'total_templates': 0,
+            'templates': [],
+            'total_pages': 1
+        }
+        return render_template('templates.html', **template_data)
     except Exception as e:
         current_app.logger.error(f"❌ Templates page error: {str(e)}")
-        return render_template('templates.html', error=str(e))
+        template_data = {
+            'current_page': 1,
+            'per_page': 10,
+            'total_templates': 0,
+            'templates': [],
+            'total_pages': 1,
+            'error': str(e)
+        }
+        return render_template('templates.html', **template_data)
 
 @bp.route('/broadcast')
 def broadcast():

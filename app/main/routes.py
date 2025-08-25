@@ -113,7 +113,15 @@ def templates():
     if not user_id:
         return redirect(url_for('main.index'))
         
-    return render_template('templates.html')
+    # Provide default template data to avoid undefined variable errors
+    template_data = {
+        'current_page': 1,
+        'per_page': 10,
+        'total_templates': 0,
+        'templates': [],
+        'total_pages': 1
+    }
+    return render_template('templates.html', **template_data)
 
 @bp.route('/logout')
 def logout():
