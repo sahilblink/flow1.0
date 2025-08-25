@@ -240,6 +240,15 @@ def ai_generator():
         
     return render_template('ai_generator.html')
 
+@bp.route('/contacts')
+def contacts():
+    """Contacts upload page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('contacts_upload.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
