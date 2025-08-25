@@ -7,14 +7,8 @@ from app.main import bp
 
 @bp.route('/')
 def index():
-    """Home page - redirect based on authentication status"""
-    try:
-        if 'user_id' in session:
-            return redirect(url_for('analytics.dashboard'))
-        return render_template('index.html')
-    except Exception as e:
-        current_app.logger.error(f"Index route error: {str(e)}")
-        return render_template('index.html')
+    """Home page - show marketing landing page"""
+    return render_template('index.html')
 
 @bp.route('/home')
 def home():
