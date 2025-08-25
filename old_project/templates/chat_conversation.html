@@ -1,0 +1,229 @@
+{% extends "layout.html" %}
+
+{% block title %}Conversation with {{ phone_number }} - Blink.AI{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-8">
+    <div class="flex items-center justify-between">
+        <div>
+            <div class="flex items-center space-x-4 mb-2">
+                <a href="{{ url_for('chat_history') }}" class="text-blue-400 hover:text-blue-300 transition-colors">
+                    <i class="fas fa-arrow-left"></i> Back to Chat History
+                </a>
+            </div>
+            <h1 class="text-3xl font-bold text-white mb-2">💬 Conversation with {{ phone_number }}</h1>
+            <p class="text-gray-400">Full conversation history</p>
+        </div>
+        
+        <!-- Top-Right Controls -->
+        <div class="flex items-center space-x-3">
+            <!-- Refresh Button -->
+            <button onclick="window.location.reload()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                <i class="fas fa-sync-alt"></i>
+                <span>Refresh</span>
+            </button>
+            
+            <!-- Clear Chat Button -->
+            <button onclick="confirmClearChat('{{ phone_number }}')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                <i class="fas fa-trash"></i>
+                <span>Clear Chat</span>
+            </button>
+            
+            <!-- Export Button -->
+            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                <i class="fas fa-download"></i>
+                <span>Export</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="bg-gray-800 rounded-xl border border-gray-700 min-h-96">
+    {% if chat_history and chat_history|length > 0 %}
+        <!-- Chat Messages -->
+        <div class="p-6 space-y-4 max-h-96 overflow-y-auto">
+            {% for msg in chat_history %}
+                <div class="flex items-start space-x-4 {% if msg.role == 'bot' %}flex-row-reverse space-x-reverse{% endif %}">
+                    <!-- Avatar -->
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 
+                              {% if msg.role == 'bot' %}bg-blue-500{% else %}bg-green-500{% endif %}">
+                        {% if msg.role == 'bot' %}
+                            <i class="fas fa-robot text-white"></i>
+                        {% else %}
+                            <i class="fas fa-user text-white"></i>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Message Content -->
+                    <div class="flex-1 max-w-lg">
+                        {% if msg.role == 'system' %}
+                            <!-- System Message -->
+                            <div class="bg-yellow-600 rounded-lg p-3 shadow-sm text-center">
+                                <div class="flex items-center justify-center space-x-2 mb-1">
+                                    <i class="fas fa-info-circle text-white text-sm"></i>
+                                    <span class="text-white font-medium">System</span>
+                                </div>
+                                <p class="text-white text-sm">{{ msg.message }}</p>
+                                <span class="text-xs text-yellow-200">{{ msg.formatted_time }}</span>
+                            </div>
+                        {% else %}
+                            <!-- Regular Message -->
+                            <div class="{% if msg.role == 'bot' %}bg-blue-600{% else %}bg-gray-700{% endif %} rounded-lg p-4 shadow-sm">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="text-white font-medium">
+                                            {% if msg.role == 'bot' %}Blink AI{% else %}{{ phone_number }}{% endif %}
+                                        </span>
+                                        <span class="px-2 py-1 bg-black/20 text-xs rounded-full text-white">
+                                            {{ msg.role|title }}
+                                        </span>
+                                    </div>
+                                    <span class="text-xs {% if msg.role == 'bot' %}text-blue-200{% else %}text-gray-400{% endif %}">
+                                        {{ msg.formatted_time }}
+                                    </span>
+                                </div>
+                                
+                                <p class="text-white break-words">{{ msg.message }}</p>
+                                
+                                {% if msg.type and msg.type != 'text' %}
+                                    <div class="mt-2 flex items-center space-x-1">
+                                        <span class="px-2 py-1 bg-black/20 text-xs rounded-full text-white">
+                                            {{ msg.type|title }}
+                                        </span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Chat Stats -->
+        <div class="border-t border-gray-700 p-4 bg-gray-750">
+            <div class="flex items-center justify-between text-sm">
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-400">
+                        <i class="fas fa-comments"></i> 
+                        {{ chat_history|length }} messages
+                    </span>
+                    <span class="text-gray-400">
+                        <i class="fas fa-user"></i> 
+                        {{ chat_history|selectattr('role', 'equalto', 'user')|list|length }} user
+                    </span>
+                    <span class="text-gray-400">
+                        <i class="fas fa-robot"></i> 
+                        {{ chat_history|selectattr('role', 'equalto', 'bot')|list|length }} bot
+                    </span>
+                </div>
+                <div class="text-gray-400">
+                    <i class="fas fa-clock"></i> 
+                    {% if chat_history %}
+                        {{ chat_history[0].formatted_time }} - {{ chat_history[-1].formatted_time }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <!-- Empty State -->
+        <div class="flex flex-col items-center justify-center py-16">
+            <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-comments text-gray-400 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-white mb-2">No messages found</h3>
+            <p class="text-gray-400 text-center max-w-md">
+                No conversation history available for this phone number yet.
+            </p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Bottom-Right Footer -->
+<div class="mt-6 flex justify-end">
+    <p class="text-gray-400 text-sm">
+        Logged in as: <span class="text-white">{{ user_email }}</span>
+    </p>
+</div>
+
+<!-- Clear Chat JavaScript -->
+<script>
+function confirmClearChat(phoneNumber) {
+    if (confirm(`Are you sure you want to permanently delete this entire conversation with ${phoneNumber}? This action cannot be undone.`)) {
+        clearChat(phoneNumber);
+    }
+}
+
+function clearChat(phoneNumber) {
+    // Show loading state
+    const clearButton = document.querySelector('button[onclick*="confirmClearChat"]');
+    const originalContent = clearButton.innerHTML;
+    clearButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Clearing...</span>';
+    clearButton.disabled = true;
+    
+    fetch(`/api/clear-conversation/${phoneNumber}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message
+            showNotification('Conversation cleared successfully', 'success');
+            
+            // Reload the current page to show empty conversation
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showNotification('Error clearing conversation: ' + data.error, 'error');
+            // Restore button state
+            clearButton.innerHTML = originalContent;
+            clearButton.disabled = false;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error clearing conversation', 'error');
+        // Restore button state
+        clearButton.innerHTML = originalContent;
+        clearButton.disabled = false;
+    });
+}
+
+function showNotification(message, type) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white z-50 shadow-lg ${
+        type === 'success' ? 'bg-green-500' : 'bg-red-500'
+    }`;
+    notification.innerHTML = `
+        <div class="flex items-center space-x-2">
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    
+    // Add to page
+    document.body.appendChild(notification);
+    
+    // Animate in
+    notification.style.transform = 'translateX(100%)';
+    notification.style.transition = 'transform 0.3s ease-in-out';
+    setTimeout(() => {
+        notification.style.transform = 'translateX(0)';
+    }, 100);
+    
+    // Remove after 4 seconds
+    setTimeout(() => {
+        notification.style.transform = 'translateX(100%)';
+        setTimeout(() => {
+            notification.remove();
+        }, 300);
+    }, 4000);
+}
+</script>
+{% endblock %}

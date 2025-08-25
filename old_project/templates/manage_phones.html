@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Phone Numbers - Blink.AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-900 text-white">
+    <!-- Top Navigation -->
+    <nav class="bg-gray-800 border-b border-gray-700 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-8">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bolt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-white">Blink.AI</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="relative">
+                    <button class="flex items-center space-x-2 text-gray-300 hover:text-white">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-sm"></i>
+                        </div>
+                        <span class="hidden md:inline">{{ session.get('user_email', 'No user logged in') }}</span>
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-6 py-8">
+        <!-- Header Section -->
+        <div class="mb-8">
+            <div class="flex items-center space-x-3 mb-2">
+                <div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-phone text-green-400 text-lg"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-white">Manage Phone Numbers</h1>
+            </div>
+            <p class="text-gray-400">Overview of all WhatsApp Business phone numbers across your Business Manager accounts</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+            {% if error_message %}
+            <div class="p-6 border-b border-gray-700">
+                <div class="bg-red-900/20 border border-red-800 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-triangle text-red-400 mr-3"></i>
+                        <div>
+                            <h3 class="text-red-400 font-medium">Error</h3>
+                            <p class="text-red-300 text-sm mt-1">{{ error_message }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if phone_data and phone_data|length > 0 %}
+            <!-- Summary Info -->
+            <div class="p-6 border-b border-gray-700">
+                <div class="bg-blue-900/20 border border-blue-800 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-info-circle text-blue-400 mr-3"></i>
+                        <div>
+                            <h3 class="text-blue-400 font-medium">Phone Numbers Overview</h3>
+                            <p class="text-blue-300 text-sm mt-1">
+                                Found {{ phone_data|length }} phone number(s) across {{ (phone_data|map(attribute='business_id')|unique|list)|length }} Business Manager account(s)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Phone Numbers Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-700">
+                        <tr>
+                            <th class="text-left px-6 py-4 text-gray-300 font-medium">Business ID</th>
+                            <th class="text-left px-6 py-4 text-gray-300 font-medium">Business Name</th>
+                            <th class="text-left px-6 py-4 text-gray-300 font-medium">Phone Number</th>
+                            <th class="text-left px-6 py-4 text-gray-300 font-medium">WABA ID</th>
+                            <th class="text-left px-6 py-4 text-gray-300 font-medium">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-700">
+                        {% for phone in phone_data %}
+                        <tr class="hover:bg-gray-750 transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="text-white font-mono text-sm">{{ phone.business_id }}</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="text-white font-medium">{{ phone.business_name }}</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if phone.display_phone_number %}
+                                    <div class="text-white font-mono text-sm">{{ phone.display_phone_number }}</div>
+                                    {% if phone.verified_name %}
+                                    <div class="text-gray-400 text-xs mt-1">Verified: {{ phone.verified_name }}</div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-gray-500 italic">None</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if phone.waba_id %}
+                                    <div class="text-white font-mono text-sm">{{ phone.waba_id }}</div>
+                                {% else %}
+                                    <span class="text-gray-500 italic">None</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if phone.display_phone_number %}
+                                    {% if phone.status == 'CONNECTED' or phone.code_verification_status == 'VERIFIED' %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                            <i class="fas fa-check-circle mr-1"></i>
+                                            Verified
+                                        </span>
+                                    {% elif phone.status == 'PENDING' %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                            <i class="fas fa-clock mr-1"></i>
+                                            Pending
+                                        </span>
+                                    {% elif phone.status == 'UNVERIFIED' or phone.code_verification_status == 'NOT_VERIFIED' %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                            <i class="fas fa-times-circle mr-1"></i>
+                                            Unverified
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                            <i class="fas fa-question-circle mr-1"></i>
+                                            {{ phone.status or 'Unknown' }}
+                                        </span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-gray-500 italic">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="p-12 text-center">
+                <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-phone text-gray-400 text-xl"></i>
+                </div>
+                <h3 class="text-xl font-medium text-white mb-2">No Phone Numbers Found</h3>
+                <p class="text-gray-400 mb-6">No WhatsApp Business phone numbers are registered across your Business Manager accounts.</p>
+                <div class="flex justify-center space-x-4">
+                    <a href="{{ url_for('bm_accounts') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
+                        <i class="fas fa-building mr-2"></i>
+                        View Business Accounts
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Navigation -->
+        <div class="mt-8 flex justify-between items-center">
+            <a href="{{ url_for('dashboard') }}" class="inline-flex items-center px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back to Dashboard
+            </a>
+
+            <a href="{{ url_for('bm_accounts') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
+                <i class="fas fa-building mr-2"></i>
+                View Business Accounts
+            </a>
+        </div>
+    </div>
+</body>
+</html>

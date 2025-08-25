@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create WhatsApp Template - Blink.AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <!-- Top Navigation -->
+    <nav class="bg-gray-800 border-b border-gray-700 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-8">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bolt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-white">Blink.AI</span>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="{{ url_for('dashboard') }}" class="text-gray-300 hover:text-white transition-colors">Dashboard</a>
+                    <a href="{{ url_for('campaigns') }}" class="text-gray-300 hover:text-white transition-colors">Campaigns</a>
+                    <a href="{{ url_for('templates') }}" class="text-gray-300 hover:text-white transition-colors">Templates</a>
+                    <span class="text-white font-medium">Create Template</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="{{ url_for('templates') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 flex items-center">
+                    <i class="fas fa-list mr-2"></i>
+                    Template List
+                </a>
+                <div class="relative">
+                    <button class="flex items-center space-x-2 text-gray-300 hover:text-white">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-sm"></i>
+                        </div>
+                        <span class="hidden md:inline">{{ session.get('user_email', 'No user logged in') }}</span>
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-white mb-2">Create WhatsApp Template</h1>
+            <p class="text-gray-400 mb-4">
+                Create custom WhatsApp message templates for your business communications.
+            </p>
+
+            <!-- Prerequisites Notice -->
+            <div class="bg-blue-900/30 border border-blue-500/50 rounded-lg p-4 mb-6">
+                <div class="flex items-center mb-2">
+                    <i class="fas fa-info-circle text-blue-400 mr-2"></i>
+                    <h3 class="text-blue-400 font-semibold">Prerequisites</h3>
+                </div>
+                <p class="text-gray-300 text-sm">
+                    Before creating templates, make sure you have:
+                </p>
+                <ul class="text-gray-300 text-sm mt-2 ml-4 space-y-1">
+                    <li>• Connected your WhatsApp Business account (via <a href="/home" class="text-blue-400 hover:underline">Home page</a>)</li>
+                    <li>• Completed the Meta OAuth authorization flow</li>
+                    <li>• Have access to a verified WhatsApp Business Account</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Main Container -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Side - Form -->
+            <div class="space-y-6">
+                <form id="templateForm" class="space-y-6" onsubmit="return submitTemplate(event)">
+                    <!-- Template Name -->
+                    <div>
+                        <label for="templateName" class="block text-sm font-medium text-gray-300 mb-2">
+                            Template Name <span class="text-red-400">*</span>
+                        </label>
+                        <input type="text" id="templateName" name="name" maxlength="512" required
+                               placeholder="Enter template name"
+                               class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <div class="text-xs text-gray-400 mt-1">
+                            Characters: <span id="templateNameCount">0</span> / 512
+                        </div>
+                    </div>
+
+                    <!-- Locale -->
+                    <div>
+                        <label for="locale" class="block text-sm font-medium text-gray-300 mb-2">
+                            Locale <span class="text-red-400">*</span>
+                        </label>
+                        <select id="locale" name="language" required
+                                class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="en">English</option>
+                            <option value="en_US">English (US)</option>
+                            <option value="en_GB">English (UK)</option>
+                            <option value="es">Spanish</option>
+                            <option value="fr">French</option>
+                            <option value="de">German</option>
+                            <option value="it">Italian</option>
+                            <option value="pt">Portuguese</option>
+                            <option value="ru">Russian</option>
+                            <option value="ar">Arabic</option>
+                            <option value="hi">Hindi</option>
+                            <option value="zh">Chinese</option>
+                        </select>
+                    </div>
+
+                    <!-- Template Category -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Template Category <span class="text-red-400">*</span>
+                            <a href="#" class="text-blue-400 hover:text-blue-300 ml-2 text-xs">Learn more about categories</a>
+                        </label>
+                        <div class="flex space-x-4">
+                            <button type="button" id="categoryUtility" class="category-btn px-6 py-3 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700 transition-colors duration-200" data-category="UTILITY">
+                                Utility
+                            </button>
+                            <button type="button" id="categoryMarketing" class="category-btn px-6 py-3 rounded-lg border border-gray-600 bg-blue-600 text-white" data-category="MARKETING">
+                                Marketing
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Header Type -->
+                    <div>
+                        <label for="headerType" class="block text-sm font-medium text-gray-300 mb-2">
+                            Header Type <span class="text-red-400">*</span>
+                        </label>
+                        <select id="headerType" name="headerType"
+                                class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="NONE">No Header</option>
+                            <option value="TEXT">Text</option>
+                            <option value="IMAGE">Image</option>
+                            <option value="VIDEO">Video</option>
+                            <option value="AUDIO">Audio</option>
+                            <option value="DOCUMENT">PDF</option>
+                        </select>
+                    </div>
+
+                    <!-- Header Text (conditional) -->
+                    <div id="headerTextSection" class="hidden">
+                        <label for="headerText" class="block text-sm font-medium text-gray-300 mb-2">
+                            Header Text <span class="text-red-400">*</span>
+                        </label>
+                        <input type="text" id="headerText" name="headerText" maxlength="60"
+                               placeholder="Enter header text"
+                               class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <div class="text-xs text-gray-400 mt-1">
+                            Characters: <span id="headerTextCount">0</span> / 60
+                        </div>
+                    </div>
+
+                    <!-- Header Media Upload (conditional) -->
+                    <div id="headerMediaSection" class="hidden">
+                        <label for="headerMedia" class="block text-sm font-medium text-gray-300 mb-2">
+                            <span id="headerMediaLabel">Header Media</span> <span class="text-red-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="file" id="headerMedia" name="headerMedia" accept=""
+                                   class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <div class="text-xs text-gray-400 mt-1" id="headerMediaHint">
+                                Select a file for your header
+                            </div>
+                        </div>
+
+                        <!-- File Preview -->
+                        <div id="filePreviewContainer" class="mt-3 hidden">
+                            <div class="bg-gray-600 border border-gray-500 rounded-lg p-3">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-gray-500 rounded flex items-center justify-center">
+                                            <i id="fileIcon" class="fas fa-file text-white"></i>
+                                        </div>
+                                        <div>
+                                            <div id="fileName" class="text-white text-sm font-medium"></div>
+                                            <div id="fileSize" class="text-gray-400 text-xs"></div>
+                                        </div>
+                                    </div>
+                                    <button type="button" id="removeFileBtn" class="text-red-400 hover:text-red-300">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Message Body -->
+                    <div>
+                        <label for="messageBody" class="block text-sm font-medium text-gray-300 mb-2">
+                            Message Body <span class="text-red-400">*</span>
+                        </label>
+                        <textarea id="messageBody" name="messageBody" maxlength="1024" rows="4" required
+                                  placeholder="Type your message here..."
+                                  class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                        <div class="text-xs text-gray-400 mt-1">
+                            Characters: <span id="messageBodyCount">0</span> / 1024
+                        </div>
+                        <div class="text-xs text-gray-400 mt-1">
+                            Use dynamic variables like {{1}}, {{2}}, etc. for personalization
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Variables Section -->
+                    <div id="dynamicVariablesSection" class="hidden">
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Variable Values
+                        </label>
+                        <div id="variableInputsContainer" class="space-y-3">
+                            <!-- Dynamic variable inputs will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Footer Text -->
+                    <div>
+                        <label for="footerText" class="block text-sm font-medium text-gray-300 mb-2">
+                            Footer Text
+                        </label>
+                        <input type="text" id="footerText" name="footerText" maxlength="60"
+                               placeholder="Enter footer text"
+                               class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <div class="text-xs text-gray-400 mt-1">
+                            Characters: <span id="footerTextCount">0</span> / 60
+                        </div>
+                    </div>
+
+                    <!-- Button Type -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Button <span class="text-red-400">*</span>
+                        </label>
+                        <div class="flex space-x-4 mb-4">
+                            <button type="button" id="buttonNone" class="button-type-btn px-6 py-3 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700 transition-colors duration-200" data-button="NONE">
+                                None
+                            </button>
+                            <button type="button" id="buttonCTA" class="button-type-btn px-6 py-3 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700 transition-colors duration-200" data-button="CTA">
+                                CTA
+                            </button>
+                            <button type="button" id="buttonQuickReply" class="button-type-btn px-6 py-3 rounded-lg border border-gray-600 bg-blue-600 text-white" data-button="QUICK_REPLY">
+                                Quick Reply
+                            </button>
+                        </div>
+
+                        <!-- CTA Buttons Section -->
+                        <div id="ctaSection" class="hidden space-y-4">
+                            <div class="relative">
+                                <button type="button" id="addCTABtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center transition-colors duration-200">
+                                    <i class="fas fa-plus mr-2"></i>
+                                    Add Call to Action
+                                    <i class="fas fa-chevron-down ml-2"></i>
+                                </button>
+
+                                <!-- CTA Dropdown -->
+                                <div id="ctaDropdown" class="absolute top-full left-0 mt-2 w-64 bg-gray-700 border border-gray-600 rounded-lg shadow-lg z-10 hidden">
+                                    <div class="p-2">
+                                        <button type="button" class="cta-option w-full text-left px-3 py-2 hover:bg-gray-600 rounded flex items-center" data-cta="VISIT_WEBSITE">
+                                            <i class="fas fa-globe mr-3"></i>
+                                            <div>
+                                                <div class="text-white">Visit Website</div>
+                                                <div class="text-xs text-gray-400">2 buttons maximum</div>
+                                            </div>
+                                        </button>
+                                        <button type="button" class="cta-option w-full text-left px-3 py-2 hover:bg-gray-600 rounded flex items-center" data-cta="CALL_PHONE">
+                                            <i class="fas fa-phone mr-3"></i>
+                                            <div>
+                                                <div class="text-white">Call Phone Number</div>
+                                                <div class="text-xs text-gray-400">1 button maximum</div>
+                                            </div>
+                                        </button>
+                                        <button type="button" class="cta-option w-full text-left px-3 py-2 hover:bg-gray-600 rounded flex items-center" data-cta="VIEW_CART">
+                                            <i class="fas fa-shopping-cart mr-3"></i>
+                                            <div>
+                                                <div class="text-white">View Cart</div>
+                                                <div class="text-xs text-gray-400">1 button maximum</div>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CTA Buttons Container -->
+                            <div id="ctaButtonsContainer" class="space-y-4"></div>
+                        </div>
+
+                        <!-- Quick Reply Section -->
+                        <div id="quickReplySection" class="space-y-4">
+                            <button type="button" id="addQuickReplyBtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center transition-colors duration-200">
+                                <i class="fas fa-plus mr-2"></i>
+                                Add Quick Reply Button
+                                <span class="ml-2 text-xs">8 buttons maximum</span>
+                            </button>
+
+                            <!-- Quick Reply Buttons Container -->
+                            <div id="quickReplyButtonsContainer" class="space-y-4"></div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-6">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-lg transition-colors duration-200">
+                            Submit
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Why WhatsApp template rejected? -->
+                <div class="mt-12 bg-gray-800 rounded-lg p-6 border border-gray-700">
+                    <div class="flex items-center justify-between mb-4 cursor-pointer" onclick="toggleRejectionReasons()">
+                        <h3 class="text-lg font-semibold text-white">Why WhatsApp template rejected?</h3>
+                        <i id="rejectionToggle" class="fas fa-chevron-down text-gray-400"></i>
+                    </div>
+
+                    <div id="rejectionReasons" class="space-y-4">
+                        <h4 class="text-sm font-medium text-gray-300">Common Rejection Reasons</h4>
+                        <p class="text-sm text-gray-400">Submissions are commonly rejected for the following reasons, so make sure you avoid these mistakes:</p>
+
+                        <ol class="text-sm text-gray-400 space-y-3 list-decimal list-inside">
+                            <li>
+                                The message template contains content that violates <a href="#" class="text-blue-400 hover:text-blue-300">WhatsApp's Commerce Policy</a>. When you offer goods or services for sale, we consider all messages and media related to your goods or services, including any descriptions, prices, fees, taxes and/or any required legal disclosures, to constitute transactions. Transactions must comply with the WhatsApp Commerce Policy.
+                            </li>
+                            <li>
+                                The message template contains content that violates the <a href="#" class="text-blue-400 hover:text-blue-300">WhatsApp Business Policy</a>. Do not request sensitive identifiers from users. For example, do not ask people to share full/long individual payment card numbers, National Identification numbers, or other sensitive identifiers. This also includes not requesting documents from users that might contain sensitive identifiers. Requesting partial identifiers (ex: last 4 digits of their Social Security number) is OK.
+                            </li>
+                            <li>
+                                The content contains potentially abusive or threatening content, such as threatening a customer with legal action or threatening to publicly shame them.
+                            </li>
+                            <li>
+                                The message template is a duplicate of an existing template. If a template is submitted with the same wording in the body and footer of an existing template, the duplicate template will be rejected.
+                            </li>
+                        </ol>
+
+                        <div class="mt-6 p-4 bg-gray-900 rounded border border-gray-600">
+                            <p class="text-sm text-gray-400">
+                                A rejection notification that includes the rejection reason will appear in 
+                                <a href="#" class="text-blue-400 hover:text-blue-300">Business Support Home</a>. 
+                                You can view rejections in the Business Support Home by navigating to 
+                                <strong>Account Overview → View My Accounts [button] → [Your Meta Business Account] → [Your WABA] → Rejected message templates</strong>. 
+                                Rejection info will also be sent via email.
+                            </p>
+                            <p class="text-sm text-gray-400 mt-2">
+                                You can refer to the Business Support Home notification to see the name and language of the existing template with the same content as the rejected duplicate template. You may also choose to edit the template and resubmit.
+                            </p>
+                            <p class="text-sm text-gray-400 mt-2">
+                                This check does not apply to templates categorized as <strong>AUTHENTICATION</strong>.
+                            </p>
+                            <a href="#" class="text-blue-400 hover:text-blue-300 text-sm">Read more</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side - Mobile Preview -->
+            <div class="lg:sticky lg:top-8">
+                <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                    <h3 class="text-lg font-semibold text-white mb-6 text-center">Preview</h3>
+
+                    <!-- Mobile Frame -->
+                    <div class="mx-auto" style="width: 280px;">
+                        <div class="bg-black rounded-3xl p-4 shadow-2xl">
+                            <!-- Phone Status Bar -->
+                            <div class="flex justify-between items-center text-white text-xs mb-4 px-2">
+                                <div class="flex items-center space-x-1">
+                                    <i class="fas fa-signal"></i>
+                                    <i class="fas fa-wifi"></i>
+                                    <i class="fas fa-battery-three-quarters"></i>
+                                </div>
+                                <div class="font-medium">12:30</div>
+                            </div>
+
+                            <!-- WhatsApp Header -->
+                            <div class="bg-green-600 text-white p-3 rounded-t-lg flex justify-between items-center">
+                                <div class="flex items-center space-x-2">
+                                    <i class="fas fa-arrow-left"></i>
+                                    <div class="w-8 h-8 bg-gray-300 rounded-full"></div>
+                                    <div>
+                                        <div class="font-medium text-sm">Business Name</div>
+                                        <div class="text-xs opacity-75">11:57 AM</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-video"></i>
+                                    <i class="fas fa-phone"></i>
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </div>
+                            </div>
+
+                            <!-- Chat Content -->
+                            <div class="bg-gray-100 min-h-96 p-4 rounded-b-lg">
+                                <!-- Message Bubble -->
+                                <div class="bg-white rounded-lg p-3 shadow-sm max-w-64">
+                                    <!-- Header Preview -->
+                                    <div id="previewHeader" class="hidden mb-2">
+                                        <div id="previewHeaderText" class="font-medium text-gray-800 text-sm"></div>
+                                        <div id="previewHeaderMedia" class="w-full h-24 bg-gray-200 rounded flex items-center justify-center text-gray-500 text-xs hidden">
+                                            Media Preview
+                                        </div>
+                                    </div>
+
+                                    <!-- Body Preview -->
+                                    <div id="previewBody" class="text-gray-800 text-sm leading-relaxed mb-2">
+                                        Your message will appear here...
+                                    </div>
+
+                                    <!-- Footer Preview -->
+                                    <div id="previewFooter" class="text-gray-500 text-xs hidden"></div>
+
+                                    <!-- Buttons Preview -->
+                                    <div id="previewButtons" class="mt-3 space-y-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let selectedCategory = 'MARKETING';
+        let selectedButtonType = 'QUICK_REPLY';
+        let ctaButtons = [];
+        let quickReplyButtons = [];
+        let ctaCounters = { VISIT_WEBSITE: 0, CALL_PHONE: 0, VIEW_CART: 0 };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+            updatePreview();
+            initializeDynamicVariables();
+            updateButtonTypeButtons(); // Set initial button state
+            updateButtonSections();   // Show/hide sections based on initial state
+        });
+
+        function initializeEventListeners() {
+            // Character counters
+            setupCharacterCounter('templateName', 'templateNameCount');
+            setupCharacterCounter('headerText', 'headerTextCount');
+            setupCharacterCounter('messageBody', 'messageBodyCount');
+            setupCharacterCounter('footerText', 'footerTextCount');
+
+            // Category buttons
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    selectedCategory = this.dataset.category;
+                    updateCategoryButtons();
+                });
+            });
+
+            // Button type buttons
+            document.querySelectorAll('.button-type-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    selectedButtonType = this.dataset.button;
+                    updateButtonTypeButtons();
+                    updateButtonSections();
+                });
+            });
+
+            // Header type change
+            document.getElementById('headerType').addEventListener('change', function() {
+                // Clear uploaded file data when header type changes
+                window.uploadedImageData = null;
+                window.uploadedVideoData = null;
+                window.uploadedAudioData = null;
+                window.uploadedFileName = null;
+                document.getElementById('headerMedia').value = '';
+                document.getElementById('filePreviewContainer').classList.add('hidden');
+
+                toggleHeaderTextSection();
+                updatePreview();
+            });
+
+            // CTA dropdown
+            document.getElementById('addCTABtn').addEventListener('click', function() {
+                document.getElementById('ctaDropdown').classList.toggle('hidden');
+            });
+
+            // CTA options
+            document.querySelectorAll('.cta-option').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    addCTAButton(this.dataset.cta);
+                    document.getElementById('ctaDropdown').classList.add('hidden');
+                });
+            });
+
+            // Quick reply button
+            document.getElementById('addQuickReplyBtn').addEventListener('click', function() {
+                addQuickReplyButton();
+            });
+
+            // Form inputs for preview update with multiple event types for better responsiveness
+            ['templateName', 'headerText', 'messageBody', 'footerText'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', function() {
+                        if (id === 'messageBody') {
+                            detectAndUpdateVariables();
+                        }
+                        updatePreview();
+                    });
+                    element.addEventListener('keyup', updatePreview);
+                    element.addEventListener('paste', function() {
+                        setTimeout(() => {
+                            if (id === 'messageBody') {
+                                detectAndUpdateVariables();
+                            }
+                            updatePreview();
+                        }, 1);
+                    });
+                }
+            });
+
+            // File upload handling
+            const headerMediaInput = document.getElementById('headerMedia');
+            if (headerMediaInput) {
+                headerMediaInput.addEventListener('change', handleFileUpload);
+            }
+            const removeFileBtn = document.getElementById('removeFileBtn');
+            if (removeFileBtn) {
+                removeFileBtn.addEventListener('click', removeFile);
+            }
+
+            // Form submission (handled by onsubmit attribute in HTML for the form)
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                const ctaDropdown = document.getElementById('ctaDropdown');
+                const addCTABtn = document.getElementById('addCTABtn');
+                if (ctaDropdown && addCTABtn && !e.target.closest('#addCTABtn') && !e.target.closest('#ctaDropdown')) {
+                    ctaDropdown.classList.add('hidden');
+                }
+            });
+        }
+
+        function setupCharacterCounter(inputId, counterId) {
+            const input = document.getElementById(inputId);
+            const counter = document.getElementById(counterId);
+
+            if (input && counter) {
+                input.addEventListener('input', function() {
+                    counter.textContent = this.value.length;
+                });
+            }
+        }
+
+        function updateCategoryButtons() {
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                if (btn.dataset.category === selectedCategory) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                    btn.classList.remove('text-gray-300', 'border-gray-600');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('text-gray-300', 'border-gray-600');
+                }
+            });
+        }
+
+        function updateButtonTypeButtons() {
+            document.querySelectorAll('.button-type-btn').forEach(btn => {
+                if (btn.dataset.button === selectedButtonType) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                    btn.classList.remove('text-gray-300', 'bg-gray-700');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('text-gray-300', 'bg-gray-700');
+                }
+            });
+        }
+
+        function updateButtonSections() {
+            const ctaSection = document.getElementById('ctaSection');
+            const quickReplySection = document.getElementById('quickReplySection');
+
+            if (selectedButtonType === 'CTA') {
+                ctaSection.classList.remove('hidden');
+                quickReplySection.classList.add('hidden');
+            } else if (selectedButtonType === 'QUICK_REPLY') {
+                ctaSection.classList.add('hidden');
+                quickReplySection.classList.remove('hidden');
+            } else { // NONE
+                ctaSection.classList.add('hidden');
+                quickReplySection.classList.add('hidden');
+            }
+            updatePreview();
+        }
+
+        function toggleHeaderTextSection() {
+            const headerType = document.getElementById('headerType').value;
+            const headerTextSection = document.getElementById('headerTextSection');
+            const headerMediaSection = document.getElementById('headerMediaSection');
+            const headerMediaLabel = document.getElementById('headerMediaLabel');
+            const headerMediaInput = document.getElementById('headerMedia');
+            const headerMediaHint = document.getElementById('headerMediaHint');
+
+            // Hide both sections first
+            headerTextSection.classList.add('hidden');
+            headerMediaSection.classList.add('hidden');
+
+            if (headerType === 'TEXT') {
+                headerTextSection.classList.remove('hidden');
+            } else if (headerType === 'IMAGE') {
+                headerMediaSection.classList.remove('hidden');
+                headerMediaLabel.textContent = 'Header Image';
+                headerMediaInput.accept = 'image/jpeg,image/png,image/gif,image/jpg';
+                headerMediaHint.textContent = 'Only image files are allowed (e.g., JPEG, PNG, GIF). The maximum file size is 5 MB';
+            } else if (headerType === 'VIDEO') {
+                headerMediaSection.classList.remove('hidden');
+                headerMediaLabel.textContent = 'Header Video';
+                headerMediaInput.accept = 'video/mp4,video/avi,video/mov,video/mkv';
+                headerMediaHint.textContent = 'Only video files are allowed (e.g., MP4, AVI, MOV). The maximum file size is 16 MB';
+            } else if (headerType === 'AUDIO') {
+                headerMediaSection.classList.remove('hidden');
+                headerMediaLabel.textContent = 'Header Audio';
+                headerMediaInput.accept = 'audio/mp3,audio/wav,audio/ogg,audio/m4a';
+                headerMediaHint.textContent = 'Only audio files are allowed (e.g., MP3, WAV, OGG). The maximum file size is 16 MB';
+            } else if (headerType === 'DOCUMENT') {
+                headerMediaSection.classList.remove('hidden');
+                headerMediaLabel.textContent = 'Header Document';
+                headerMediaInput.accept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt';
+                headerMediaHint.textContent = 'Only document files are allowed (e.g., PDF, DOC, XLS, PPT). The maximum file size is 100 MB';
+            }
+        }
+
+        function addCTAButton(type) {
+            const maxLimits = { VISIT_WEBSITE: 2, CALL_PHONE: 1, VIEW_CART: 1 };
+
+            if (ctaCounters[type] >= maxLimits[type]) {
+                alert('Maximum ' + maxLimits[type] + ' ' + type.replace('_', ' ').toLowerCase() + ' button(s) allowed');
+                return;
+            }
+
+            const buttonId = 'cta_' + type + '_' + Date.now();
+            const container = document.getElementById('ctaButtonsContainer');
+
+            let buttonHTML = '';
+            if (type === 'VISIT_WEBSITE') {
+                buttonHTML = '<div id="' + buttonId + '" class="grid grid-cols-12 gap-4 items-end">' +
+                    '<div class="col-span-3">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Type of Action<span class="text-red-400">*</span></label>' +
+                        '<select class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm" onchange="updatePreview()">' +
+                            '<option>Visit Website</option>' +
+                        '</select>' +
+                    '</div>' +
+                    '<div class="col-span-3">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Button Text<span class="text-red-400">*</span></label>' +
+                        '<input type="text" placeholder="Enter button text" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm" onchange="updatePreview()">' +
+                    '</div>' +
+                    '<div class="col-span-5">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Website URL<span class="text-red-400">*</span></label>' +
+                        '<input type="url" placeholder="Enter website URL" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm" onchange="updatePreview()">' +
+                    '</div>' +
+                    '<div class="col-span-1">' +
+                        '<button type="button" onclick="removeCTAButton(\'' + buttonId + '\', \'' + type + '\')" class="bg-red-600 hover:bg-red-700 text-white p-2 rounded-lg">' +
+                            '<i class="fas fa-trash text-sm"></i>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
+            } else if (type === 'CALL_PHONE') {
+                buttonHTML = '<div id="' + buttonId + '" class="grid grid-cols-12 gap-4 items-end">' +
+                    '<div class="col-span-3">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Type of Action<span class="text-red-400">*</span></label>' +
+                        '<select class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm" onchange="updatePreview()">' +
+                            '<option>Call Phone Number</option>' +
+                        '</select>' +
+                    '</div>' +
+                    '<div class="col-span-3">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Button Text<span class="text-red-400">*</span></label>' +
+                        '<input type="text" placeholder="Enter button text" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm" onchange="updatePreview()">' +
+                    '</div>' +
+                    '<div class="col-span-5">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Phone Number<span class="text-red-400">*</span></label>' +
+                        '<input type="tel" placeholder="Enter phone number" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm" onchange="updatePreview()">' +
+                    '</div>' +
+                    '<div class="col-span-1">' +
+                        '<button type="button" onclick="removeCTAButton(\'' + buttonId + '\', \'' + type + '\')" class="bg-red-600 hover:bg-red-700 text-white p-2 rounded-lg">' +
+                            '<i class="fas fa-trash text-sm"></i>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
+            } else if (type === 'VIEW_CART') {
+                buttonHTML = '<div id="' + buttonId + '" class="grid grid-cols-12 gap-4 items-end">' +
+                    '<div class="col-span-3">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Type of Action<span class="text-red-400">*</span></label>' +
+                        '<select class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm" onchange="updatePreview()">' +
+                            '<option>View Cart</option>' +
+                        '</select>' +
+                    '</div>' +
+                    '<div class="col-span-8">' +
+                        '<label class="block text-sm text-gray-300 mb-1">Button Text<span class="text-red-400">*</span></label>' +
+                        '<input type="text" placeholder="Enter button text" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm" onchange="updatePreview()">' +
+                    '</div>' +
+                    '<div class="col-span-1">' +
+                        '<button type="button" onclick="removeCTAButton(\'' + buttonId + '\', \'' + type + '\')" class="bg-red-600 hover:bg-red-700 text-white p-2 rounded-lg">' +
+                            '<i class="fas fa-trash text-sm"></i>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
+            }
+
+            container.insertAdjacentHTML('beforeend', buttonHTML);
+            ctaCounters[type]++;
+
+            // Add real-time event listener to the newly created input
+            const buttonTextInput = document.querySelector('#' + buttonId + ' input[placeholder="Enter button text"]');
+            if (buttonTextInput) {
+                buttonTextInput.addEventListener('input', updatePreview);
+                buttonTextInput.addEventListener('keyup', updatePreview);
+                buttonTextInput.addEventListener('paste', function() {
+                    setTimeout(updatePreview, 1);
+                });
+            }
+            const urlOrPhoneInput = document.querySelector('#' + buttonId + ' input[type="url"], #' + buttonId + ' input[type="tel"]');
+            if (urlOrPhoneInput) {
+                urlOrPhoneInput.addEventListener('input', updatePreview);
+                urlOrPhoneInput.addEventListener('keyup', updatePreview);
+                urlOrPhoneInput.addEventListener('paste', function() {
+                    setTimeout(updatePreview, 1);
+                });
+            }
+
+            updatePreview();
+        }
+
+        function removeCTAButton(buttonId, type) {
+            document.getElementById(buttonId).remove();
+            ctaCounters[type]--;
+            updatePreview();
+        }
+
+        function addQuickReplyButton() {
+            if (quickReplyButtons.length >= 8) {
+                alert('Maximum 8 quick reply buttons allowed');
+                return;
+            }
+
+            const buttonId = 'quickreply_' + Date.now();
+            const container = document.getElementById('quickReplyButtonsContainer');
+
+            const buttonHTML = '<div id="' + buttonId + '" class="flex items-center space-x-4">' +
+                '<div class="flex-1">' +
+                    '<label class="block text-sm text-gray-300 mb-1">Button Text<span class="text-red-400">*</span></label>' +
+                    '<input type="text" placeholder="Enter button text" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm" onchange="updatePreview()">' +
+                '</div>' +
+                '<button type="button" onclick="removeQuickReplyButton(\'' + buttonId + '\')" class="bg-red-600 hover:bg-red-700 text-white p-2 rounded-lg mt-6">' +
+                    '<i class="fas fa-trash text-sm"></i>' +
+                '</button>' +
+            '</div>';
+
+            container.insertAdjacentHTML('beforeend', buttonHTML);
+            quickReplyButtons.push(buttonId);
+
+            // Add real-time event listener to the newly created input
+            const newInput = document.querySelector('#' + buttonId + ' input');
+            if (newInput) {
+                newInput.addEventListener('input', updatePreview);
+                newInput.addEventListener('keyup', updatePreview);
+                newInput.addEventListener('paste', function() {
+                    setTimeout(updatePreview, 1);
+                });
+            }
+
+            updatePreview();
+        }
+
+        function removeQuickReplyButton(buttonId) {
+            document.getElementById(buttonId).remove();
+            quickReplyButtons = quickReplyButtons.filter(id => id !== buttonId);
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const headerType = document.getElementById('headerType').value;
+            const headerText = document.getElementById('headerText').value;
+            const messageBody = document.getElementById('messageBody').value;
+            const footerText = document.getElementById('footerText').value;
+
+            // Update header
+            const previewHeader = document.getElementById('previewHeader');
+            const previewHeaderText = document.getElementById('previewHeaderText');
+            const previewHeaderMedia = document.getElementById('previewHeaderMedia');
+            const headerMediaInput = document.getElementById('headerMedia');
+
+            if (headerType === 'TEXT' && headerText) {
+                previewHeader.classList.remove('hidden');
+                previewHeaderText.classList.remove('hidden');
+                previewHeaderMedia.classList.add('hidden');
+                previewHeaderText.textContent = replaceVariablesInText(headerText);
+            } else if (headerType !== 'NONE' && headerType !== 'TEXT') {
+                previewHeader.classList.remove('hidden');
+                previewHeaderText.classList.add('hidden');
+                previewHeaderMedia.classList.remove('hidden');
+
+                // Show actual image preview or file info
+                if (headerType === 'IMAGE' && window.uploadedImageData) {
+                    // Show actual image with better styling
+                    previewHeaderMedia.innerHTML = `<img src="${window.uploadedImageData}" alt="Header Image" class="w-full h-32 object-cover rounded-lg">`;
+                } else if (headerType === 'VIDEO' && window.uploadedVideoData) {
+                    // Show video preview
+                    previewHeaderMedia.innerHTML = `<video class="w-full h-32 object-cover rounded-lg" controls>
+                        <source src="${window.uploadedVideoData}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>`;
+                } else if (headerType === 'AUDIO' && window.uploadedAudioData) {
+                    // Show audio preview
+                    previewHeaderMedia.innerHTML = `<div class="w-full h-20 bg-gray-200 rounded-lg flex items-center justify-center">
+                        <audio controls class="w-full">
+                            <source src="${window.uploadedAudioData}">
+                            Your browser does not support the audio element.
+                        </audio>
+                    </div>`;
+                } else if (headerMediaInput.files && headerMediaInput.files[0]) {
+                    const file = headerMediaInput.files[0];
+                    const mediaIcons = {
+                        'IMAGE': { icon: '🖼️', color: 'text-blue-500' },
+                        'VIDEO': { icon: '🎥', color: 'text-purple-500' },
+                        'AUDIO': { icon: '🎵', color: 'text-green-500' },
+                        'DOCUMENT': { icon: '📄', color: 'text-red-500' }
+                    };
+                    const mediaInfo = mediaIcons[headerType] || { icon: '📎', color: 'text-gray-500' };
+                    previewHeaderMedia.innerHTML = `<div class="flex items-center justify-center h-24 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300">
+                        <div class="text-center">
+                            <div class="text-3xl mb-2 ${mediaInfo.color}">${mediaInfo.icon}</div>
+                            <div class="text-xs text-gray-600 font-medium">${file.name}</div>
+                            <div class="text-xs text-gray-500">${formatFileSize(file.size)}</div>
+                        </div>
+                    </div>`;
+                } else {
+                    previewHeaderMedia.innerHTML = `<div class="flex items-center justify-center h-24 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 text-gray-500 text-xs">${headerType} Preview</div>`;
+                }
+            } else {
+                previewHeader.classList.add('hidden');
+            }
+
+            // Update body with variable replacement
+            const previewBody = document.getElementById('previewBody');
+            const processedMessageBody = messageBody ? replaceVariablesInText(messageBody) : 'Your message will appear here...';
+            previewBody.textContent = processedMessageBody;
+
+            // Update footer
+            const previewFooter = document.getElementById('previewFooter');
+            if (footerText) {
+                previewFooter.classList.remove('hidden');
+                previewFooter.textContent = replaceVariablesInText(footerText);
+            } else {
+                previewFooter.classList.add('hidden');
+            }
+
+            // Update buttons
+            updatePreviewButtons();
+        }
+
+        function updatePreviewButtons() {
+            const previewButtons = document.getElementById('previewButtons');
+            previewButtons.innerHTML = '';
+
+            if (selectedButtonType === 'CTA') {
+                // Get all CTA buttons
+                const ctaContainer = document.getElementById('ctaButtonsContainer');
+                const ctaElements = ctaContainer.querySelectorAll('[id^="cta_"]');
+
+                ctaElements.forEach(element => {
+                    const buttonTextInput = element.querySelector('input[placeholder="Enter button text"]');
+                    const buttonText = buttonTextInput && buttonTextInput.value ? buttonTextInput.value : 'Call to Action';
+                    const buttonHTML = '<button class="w-full bg-blue-500 text-white py-2 rounded text-sm font-medium">' +
+                        buttonText +
+                    '</button>';
+                    previewButtons.insertAdjacentHTML('beforeend', buttonHTML);
+                });
+            } else if (selectedButtonType === 'QUICK_REPLY') {
+                // Get all Quick Reply buttons or show default if none
+                const quickReplyContainer = document.getElementById('quickReplyButtonsContainer');
+                const quickReplyElements = quickReplyContainer.querySelectorAll('[id^="quickreply_"]');
+
+                if (quickReplyElements.length === 0) {
+                    // Show default Quick Reply button when no buttons are added
+                    const buttonHTML = '<button class="w-full bg-blue-500 text-white py-1.5 px-3 rounded-full text-xs font-medium">' +
+                        'Quick Reply' +
+                    '</button>';
+                    previewButtons.insertAdjacentHTML('beforeend', buttonHTML);
+                } else {
+                    quickReplyElements.forEach(element => {
+                        const buttonTextInput = element.querySelector('input[placeholder="Enter button text"]');
+                        const buttonText = buttonTextInput && buttonTextInput.value ? buttonTextInput.value : 'Quick Reply';
+                        const buttonHTML = '<button class="w-full bg-blue-500 text-white py-1.5 px-3 rounded-full text-xs font-medium">' +
+                            buttonText +
+                        '</button>';
+                        previewButtons.insertAdjacentHTML('beforeend', buttonHTML);
+                    });
+                }
+            }
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const headerType = document.getElementById('headerType').value;
+
+            // Validate file size based on type
+            const maxSizes = {
+                'IMAGE': 5 * 1024 * 1024,    // 5 MB
+                'VIDEO': 16 * 1024 * 1024,   // 16 MB
+                'AUDIO': 16 * 1024 * 1024,   // 16 MB
+                'DOCUMENT': 100 * 1024 * 1024 // 100 MB
+            };
+
+            if (headerType && maxSizes[headerType] && file.size > maxSizes[headerType]) {
+                alert(`File size exceeds the maximum limit of ${maxSizes[headerType] / (1024 * 1024)} MB for ${headerType.toLowerCase()} files.`);
+                event.target.value = '';
+                return;
+            }
+
+            // Show file preview
+            showFilePreview(file, headerType);
+            updatePreview();
+        }
+
+        function showFilePreview(file, headerType) {
+            const filePreviewContainer = document.getElementById('filePreviewContainer');
+            const fileNameElem = document.getElementById('fileName');
+            const fileSizeElem = document.getElementById('fileSize');
+            const fileIconElem = document.getElementById('fileIcon');
+
+            // Set file info
+            fileNameElem.textContent = file.name;
+            fileSizeElem.textContent = formatFileSize(file.size);
+
+            // Set appropriate icon
+            const iconClasses = {
+                'IMAGE': 'fas fa-image text-green-400',
+                'VIDEO': 'fas fa-video text-blue-400',
+                'AUDIO': 'fas fa-music text-purple-400',
+                'DOCUMENT': 'fas fa-file-pdf text-red-400'
+            };
+
+            fileIconElem.className = iconClasses[headerType] || 'fas fa-file text-white';
+
+            // Show preview container
+            filePreviewContainer.classList.remove('hidden');
+
+            // Create preview for mobile preview section
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if (headerType === 'IMAGE') {
+                    window.uploadedImageData = e.target.result;
+                } else if (headerType === 'VIDEO') {
+                    window.uploadedVideoData = e.target.result;
+                } else if (headerType === 'AUDIO') {
+                    window.uploadedAudioData = e.target.result;
+                } else {
+                    window.uploadedFileName = file.name;
+                }
+                updatePreview();
+            };
+
+            if (headerType === 'IMAGE' || headerType === 'VIDEO' || headerType === 'AUDIO') {
+                reader.readAsDataURL(file);
+            } else {
+                // For documents, just store the file name
+                window.uploadedFileName = file.name;
+                updatePreview();
+            }
+        }
+
+        function removeFile() {
+            const fileInput = document.getElementById('headerMedia');
+            const filePreviewContainer = document.getElementById('filePreviewContainer');
+
+            if (fileInput) fileInput.value = '';
+            if (filePreviewContainer) filePreviewContainer.classList.add('hidden');
+
+            // Clear all stored media data
+            window.uploadedImageData = null;
+            window.uploadedVideoData = null;
+            window.uploadedAudioData = null;
+            window.uploadedFileName = null;
+
+            updatePreview();
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function toggleRejectionReasons() {
+            const reasons = document.getElementById('rejectionReasons');
+            const toggle = document.getElementById('rejectionToggle');
+
+            if (reasons.style.display === 'none' || reasons.style.display === '') {
+                reasons.style.display = 'block';
+                toggle.classList.remove('fa-chevron-down');
+                toggle.classList.add('fa-chevron-up');
+            } else {
+                reasons.style.display = 'none';
+                toggle.classList.remove('fa-chevron-up');
+                toggle.classList.add('fa-chevron-down');
+            }
+        }
+
+        // Form submission function
+        async function submitTemplate(event) {
+            event.preventDefault();
+
+            const form = event.target;
+            const formData = new FormData(form);
+
+            // Collect all form data
+            const templateData = {
+                name: formData.get('name'),
+                category: selectedCategory, // Use the tracked selected category
+                language: formData.get('language'),
+                header_type: formData.get('headerType'),
+                header_text: formData.get('headerText'),
+                message_body: formData.get('messageBody'),
+                footer_text: formData.get('footerText'),
+                button_type: selectedButtonType,
+                cta_buttons: getCTAButtonsData(),
+                quick_reply_buttons: getQuickReplyButtonsData()
+            };
+
+            // Handle file uploads separately if necessary, or ensure they are part of the form data submission
+            // For this example, we assume file is handled by the backend or via a separate API call if not using multipart/form-data for the main API call.
+            // If the API expects files in the main POST, the form should be multipart/form-data and files added to formData.
+
+            // For now, assuming the API handles file uploads via separate mechanisms or expects file info in JSON.
+            // If files need to be uploaded with the JSON, use FormData and append them.
+            // Example: if headerMedia is an image, append it:
+            const headerMediaInput = document.getElementById('headerMedia');
+            if (headerMediaInput && headerMediaInput.files && headerMediaInput.files[0]) {
+                // If the API expects files in JSON, this part needs careful consideration on how to send file data (e.g., base64)
+                // For typical file uploads with JSON, a separate FormData object is often used.
+                // For simplicity, we'll assume the backend handles it or expects file info in a specific way if not direct upload.
+            }
+
+            console.log('Submitting template data:', templateData);
+
+            try {
+                const response = await fetch('/api/create-template', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(templateData)
+                });
+
+                const result = await response.json();
+                console.log('Server response:', result);
+
+                if (result.success) {
+                    alert('Template created successfully!');
+                    // Redirect to templates page or appropriate success location
+                    if (result.redirect_url) {
+                        window.location.href = result.redirect_url;
+                    } else {
+                        window.location.href = '/templates'; // Fallback redirect
+                    }
+                } else {
+                    // Show more informative error message
+                    let errorMessage = result.error || 'Unknown error occurred';
+                    if (errorMessage.includes('WhatsApp Business account')) {
+                        errorMessage += '\n\nPlease:\n1. Go to Home page\n2. Click "Connect WhatsApp Business"\n3. Complete the OAuth flow\n4. Then try creating templates again';
+                    }
+                    alert('❌ Error creating template:\n\n' + errorMessage);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while creating the template. Please check your connection and try again.');
+            }
+
+            return false; // Prevent default form submission
+        }
+
+        function getCTAButtonsData() {
+            const ctaContainer = document.getElementById('ctaButtonsContainer');
+            const ctaElements = ctaContainer.querySelectorAll('[id^="cta_"]');
+            const ctaData = [];
+
+            ctaElements.forEach(element => {
+                const typeSelect = element.querySelector('select');
+                const buttonTextInput = element.querySelector('input[placeholder="Enter button text"]');
+                const urlInput = element.querySelector('input[placeholder="Enter website URL"]');
+                const phoneInput = element.querySelector('input[placeholder="Enter phone number"]');
+
+                const buttonData = {
+                    type: typeSelect.value.replace(' ', '_').toUpperCase(),
+                    text: buttonTextInput.value
+                };
+
+                if (urlInput && urlInput.value) buttonData.url = urlInput.value;
+                if (phoneInput && phoneInput.value) buttonData.phone_number = phoneInput.value; // Corrected key to phone_number
+
+                ctaData.push(buttonData);
+            });
+
+            return ctaData;
+        }
+
+        function getQuickReplyButtonsData() {
+            const quickReplyContainer = document.getElementById('quickReplyButtonsContainer');
+            const quickReplyElements = quickReplyContainer.querySelectorAll('[id^="quickreply_"]');
+            const quickReplyData = [];
+
+            quickReplyElements.forEach(element => {
+                const buttonTextInput = element.querySelector('input[placeholder="Enter button text"]');
+                if (buttonTextInput.value) {
+                    quickReplyData.push({
+                        text: buttonTextInput.value
+                    });
+                }
+            });
+
+            return quickReplyData;
+        }
+
+        // Dynamic Variables Management
+        let variableValues = {};
+
+        function initializeDynamicVariables() {
+            const messageBodyTextarea = document.getElementById('messageBody');
+            if (messageBodyTextarea) {
+                messageBodyTextarea.addEventListener('input', function() {
+                    detectAndUpdateVariables();
+                    updatePreview();
+                });
+                // Initial call to set up variables based on pre-filled content if any
+                detectAndUpdateVariables();
+            }
+        }
+
+        function detectAndUpdateVariables() {
+            const messageBody = document.getElementById('messageBody').value;
+            const variablePattern = /\{\{(\d+)\}\}/g;
+            const foundVariables = new Set();
+            let match;
+
+            // Find all variables in double braces
+            while ((match = variablePattern.exec(messageBody)) !== null) {
+                foundVariables.add(match[1]);
+            }
+
+            // Convert to sorted array
+            const sortedVariables = Array.from(foundVariables).sort((a, b) => parseInt(a) - parseInt(b));
+
+            // Update variable inputs
+            updateVariableInputs(sortedVariables);
+
+            // Show/hide the variables section
+            const variablesSection = document.getElementById('dynamicVariablesSection');
+            if (sortedVariables.length > 0) {
+                variablesSection.classList.remove('hidden');
+            } else {
+                variablesSection.classList.add('hidden');
+            }
+        }
+
+        function updateVariableInputs(variables) {
+            const container = document.getElementById('variableInputsContainer');
+
+            // Clear existing inputs
+            container.innerHTML = '';
+
+            // Create inputs for each variable
+            variables.forEach(varNum => {
+                const inputDiv = document.createElement('div');
+                inputDiv.className = 'variable-input-group';
+                inputDiv.innerHTML = '<label class="block text-sm text-gray-300 mb-1">' +
+                    'Value for variable ' + '{{' + varNum + '}}' + ' <span class="text-red-400">*</span>' +
+                '</label>' +
+                '<input type="text" id="variable_' + varNum + '" placeholder="Enter example text for ' + '{{' + varNum + '}}"' +
+                    ' value="' + (variableValues[varNum] || '') + '"' +
+                    ' class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">';
+
+                container.appendChild(inputDiv);
+
+                // Add event listener for real-time updates with immediate feedback
+                const input = inputDiv.querySelector('#variable_' + varNum);
+                if (input) {
+                    input.addEventListener('input', function() {
+                        variableValues[varNum] = this.value;
+                        updatePreview(); // This will immediately update the preview
+                    });
+
+                    // Also trigger on keyup for more responsive updates
+                    input.addEventListener('keyup', function() {
+                        variableValues[varNum] = this.value;
+                        updatePreview();
+                    });
+
+                    // Trigger on paste events
+                    input.addEventListener('paste', function() {
+                        setTimeout(() => {
+                            variableValues[varNum] = this.value;
+                            updatePreview();
+                        }, 1);
+                    });
+                }
+            });
+
+            // Clean up old variable values that are no longer needed
+            Object.keys(variableValues).forEach(varNum => {
+                if (!variables.includes(varNum)) {
+                    delete variableValues[varNum];
+                }
+            });
+        }
+
+        function replaceVariablesInText(text) {
+            if (!text) return text;
+
+            let replacedText = text;
+
+            // First pass: replace variables that have values
+            Object.keys(variableValues).forEach(varNum => {
+                const placeholder = '{{' + varNum + '}}';
+                const value = variableValues[varNum];
+                if (value && value.trim() !== '') {
+                    // Only replace if there's actually a value
+                    replacedText = replacedText.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), 'g'), value);
+                }
+            });
+
+            // Second pass: handle empty variables by keeping the placeholder visible
+            const variablePattern = /\{\{(\d+)\}\}/g;
+            replacedText = replacedText.replace(variablePattern, function(match, varNum) {
+                const value = variableValues[varNum];
+                if (value && value.trim() !== '') {
+                    return value; // This was already replaced in first pass
+                } else {
+                    return match; // Keep the placeholder if no value
+                }
+            });
+
+            return replacedText;
+        }
+
+        // Initialize the form elements based on default selections
+        updateCategoryButtons();
+        updateButtonTypeButtons();
+        updateButtonSections();
+        toggleHeaderTextSection();
+    </script>
+</body>
+</html>

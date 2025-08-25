@@ -1,0 +1,415 @@
+
+{% extends "layout.html" %}
+
+{% block title %}Cart Reminders - WhatsApp Automation{% endblock %}
+
+{% block content %}
+<div class="p-8">
+    <!-- Header Section -->
+    <div class="flex justify-between items-start mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-2">Abandoned Cart Flow</h1>
+            <p class="text-gray-400 max-w-2xl">Manage your cart reminder templates and intervals.</p>
+        </div>
+        
+        <!-- Add Template Button -->
+        <button id="addTemplateBtn" class="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-3 rounded-lg transition-colors duration-200 flex items-center">
+            <i class="fas fa-plus mr-2"></i>
+            Add Template
+        </button>
+    </div>
+
+    <!-- Cart Reminders Table Section -->
+    <div class="bg-gray-800 rounded-xl shadow-sm border border-gray-700 overflow-hidden">
+        <!-- Table Controls -->
+        <div class="p-6 border-b border-gray-700">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center">
+                    <label class="text-gray-300 text-sm mr-2">Show</label>
+                    <select class="bg-gray-700 border border-gray-600 rounded-md px-3 py-1 text-sm text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span class="text-gray-300 text-sm ml-2">entries</span>
+                </div>
+                
+                <div class="flex items-center">
+                    <label class="text-gray-300 text-sm mr-2">Search:</label>
+                    <input type="text" placeholder="" class="bg-gray-700 border border-gray-600 rounded-md px-3 py-1 text-sm w-40 text-gray-300 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-700 border-b border-gray-600">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">#</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Template</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Interval</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Promo Code</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Interval Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reminderTableBody" class="bg-gray-800">
+                    <!-- Empty State -->
+                    <tr id="emptyState">
+                        <td colspan="6" class="px-6 py-16 text-center">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                                    <i class="fas fa-clock text-gray-500 text-2xl"></i>
+                                </div>
+                                <p class="text-gray-400 font-medium mb-1">No reminders yet</p>
+                                <p class="text-gray-500 text-sm">Click 'Add Template' to create one.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Table Footer -->
+        <div class="px-6 py-4 border-t border-gray-700 bg-gray-700">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="text-sm text-gray-300">
+                    Showing 0 to 0 of 0 entries
+                </div>
+                
+                <div class="flex items-center space-x-1">
+                    <button class="px-3 py-1 text-sm text-gray-400 bg-gray-800 border border-gray-600 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Previous
+                    </button>
+                    <button class="px-3 py-1 text-sm text-white bg-blue-600 border border-blue-600 rounded-md">
+                        1
+                    </button>
+                    <button class="px-3 py-1 text-sm text-gray-400 bg-gray-800 border border-gray-600 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cart Notification Modal -->
+<div id="cartNotificationModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto border border-gray-700">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-700">
+            <h3 class="text-lg font-semibold text-white">Cart Notification</h3>
+            <button id="closeModalBtn" class="text-gray-400 hover:text-gray-300 transition-colors">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="p-6">
+            <form id="cartNotificationForm">
+                <!-- Abandoned Cart Flow -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Abandoned Cart Flow <span class="text-red-500">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="abandonedCartFlowInput"
+                        placeholder="Enter Flow Name" 
+                        required
+                        class="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                </div>
+
+                <!-- Template -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Template <span class="text-red-500">*</span>
+                    </label>
+                    <select 
+                        id="templateSelect" 
+                        required 
+                        class="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                        <option value="">Select Template</option>
+                    </select>
+                    <div id="noTemplatesMessage" class="text-sm text-gray-400 mt-1 hidden">
+                        No templates created. <a href="{{ url_for('templates') }}" class="text-blue-400 hover:text-blue-300">Create templates</a> first.
+                    </div>
+                </div>
+
+                <!-- Promo Code and Interval -->
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Promo Code
+                        </label>
+                        <input 
+                            type="text" 
+                            id="promoCodeInput"
+                            placeholder="Enter Promo Code" 
+                            class="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Interval <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="number" 
+                            id="intervalInput"
+                            placeholder="Enter Number" 
+                            required 
+                            min="1"
+                            class="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                    </div>
+                </div>
+
+                <!-- Interval Type -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Interval Type <span class="text-red-500">*</span>
+                    </label>
+                    <select 
+                        id="intervalTypeSelect" 
+                        required 
+                        class="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                        <option value="">Select Interval Type</option>
+                        <option value="minutes">minutes</option>
+                        <option value="hours">hours</option>
+                        <option value="days">days</option>
+                    </select>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex justify-end">
+                    <button 
+                        type="submit" 
+                        class="px-6 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors duration-200"
+                    >
+                        Submit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Modal functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const addTemplateBtn = document.getElementById('addTemplateBtn');
+    const modal = document.getElementById('cartNotificationModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const form = document.getElementById('cartNotificationForm');
+    const templateSelect = document.getElementById('templateSelect');
+    const noTemplatesMessage = document.getElementById('noTemplatesMessage');
+
+    // Load templates when modal opens
+    async function loadTemplates() {
+        try {
+            // For now, using sample data. In a real implementation, 
+            // you would fetch from your templates API endpoint
+            const response = await fetch('/api/templates');
+            let templates = [];
+            
+            if (response.ok) {
+                const data = await response.json();
+                templates = data.templates || [];
+            } else {
+                // Fallback to sample templates for demonstration
+                templates = [
+                    { id: 'template_1', name: 'abandoned_cart_test' },
+                    { id: 'template_2', name: 'abandoned_cart_reminder' },
+                    { id: 'template_3', name: 'cart_recovery_flow' }
+                ];
+            }
+
+            // Clear existing options (except the first placeholder)
+            templateSelect.innerHTML = '<option value="">Select Template</option>';
+            
+            if (templates.length === 0) {
+                // Show no templates message
+                noTemplatesMessage.classList.remove('hidden');
+                templateSelect.disabled = true;
+            } else {
+                // Hide no templates message and populate dropdown
+                noTemplatesMessage.classList.add('hidden');
+                templateSelect.disabled = false;
+                
+                templates.forEach(template => {
+                    const option = document.createElement('option');
+                    option.value = template.id;
+                    option.textContent = template.name;
+                    templateSelect.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Error loading templates:', error);
+            // Show fallback message
+            noTemplatesMessage.classList.remove('hidden');
+            templateSelect.disabled = true;
+        }
+    }
+
+    // Open modal
+    addTemplateBtn.addEventListener('click', function() {
+        modal.classList.remove('hidden');
+        loadTemplates(); // Load templates when modal opens
+    });
+
+    // Close modal
+    function closeModal() {
+        modal.classList.add('hidden');
+        form.reset();
+        noTemplatesMessage.classList.add('hidden');
+    }
+
+    closeModalBtn.addEventListener('click', closeModal);
+
+    // Close modal when clicking outside
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+            closeModal();
+        }
+    });
+
+    // Handle form submission
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Get form values
+        const abandonedCartFlow = document.getElementById('abandonedCartFlowInput').value;
+        const template = document.getElementById('templateSelect').value;
+        const promoCode = document.getElementById('promoCodeInput').value;
+        const interval = document.getElementById('intervalInput').value;
+        const intervalType = document.getElementById('intervalTypeSelect').value;
+
+        // Validate required fields
+        if (!abandonedCartFlow || !template || !interval || !intervalType) {
+            alert('Please fill in all required fields.');
+            return;
+        }
+
+        // Validate interval is a positive number
+        if (parseInt(interval) <= 0) {
+            alert('Interval must be a positive number.');
+            return;
+        }
+
+        // Show success message and close modal
+        alert('Cart reminder template added successfully!');
+        closeModal();
+        
+        // Add the new reminder to the table
+        addReminderToTable({
+            abandonedCartFlow,
+            template,
+            promoCode,
+            interval,
+            intervalType
+        });
+        
+        console.log('Form submitted:', {
+            abandonedCartFlow,
+            template,
+            promoCode,
+            interval,
+            intervalType
+        });
+    });
+
+    // Function to add reminder to table
+    function addReminderToTable(reminderData) {
+        const tableBody = document.getElementById('reminderTableBody');
+        const emptyState = document.getElementById('emptyState');
+        
+        // Hide empty state if it's visible
+        if (emptyState) {
+            emptyState.style.display = 'none';
+        }
+        
+        // Create new row
+        const newRow = document.createElement('tr');
+        newRow.className = 'border-b border-gray-700';
+        
+        // Get current row count for ID
+        const currentRows = tableBody.querySelectorAll('tr:not(#emptyState)');
+        const rowId = currentRows.length + 1;
+        
+        newRow.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${rowId}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${reminderData.abandonedCartFlow}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${reminderData.interval}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${reminderData.promoCode || '-'}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${reminderData.intervalType}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                <div class="flex space-x-2">
+                    <button class="text-blue-400 hover:text-blue-300 transition-colors" onclick="editReminder(this)">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="text-red-400 hover:text-red-300 transition-colors" onclick="deleteReminder(this)">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+        
+        // Add to table (before empty state if it exists)
+        if (emptyState) {
+            tableBody.insertBefore(newRow, emptyState);
+        } else {
+            tableBody.appendChild(newRow);
+        }
+        
+        // Update table footer count
+        updateTableFooter();
+    }
+    
+    // Function to update table footer
+    function updateTableFooter() {
+        const tableBody = document.getElementById('reminderTableBody');
+        const rows = tableBody.querySelectorAll('tr:not(#emptyState)');
+        const count = rows.length;
+        
+        const footerText = document.querySelector('.px-6.py-4.border-t .text-sm.text-gray-300');
+        if (footerText) {
+            footerText.textContent = `Showing ${count > 0 ? '1' : '0'} to ${count} of ${count} entries`;
+        }
+    }
+});
+
+// Global functions for edit and delete actions
+function editReminder(button) {
+    alert('Edit functionality will be implemented soon!');
+}
+
+function deleteReminder(button) {
+    if (confirm('Are you sure you want to delete this reminder?')) {
+        const row = button.closest('tr');
+        row.remove();
+        
+        // Show empty state if no rows left
+        const tableBody = document.getElementById('reminderTableBody');
+        const remainingRows = tableBody.querySelectorAll('tr:not(#emptyState)');
+        
+        if (remainingRows.length === 0) {
+            const emptyState = document.getElementById('emptyState');
+            if (emptyState) {
+                emptyState.style.display = 'table-row';
+            }
+        }
+        
+        // Update table footer
+        const footerText = document.querySelector('.px-6.py-4.border-t .text-sm.text-gray-300');
+        if (footerText) {
+            const count = remainingRows.length;
+            footerText.textContent = `Showing ${count > 0 ? '1' : '0'} to ${count} of ${count} entries`;
+        }
+    }
+}
+</script>
+{% endblock %}

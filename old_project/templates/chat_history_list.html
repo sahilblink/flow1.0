@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+
+{% block title %}Chat History - Blink.AI{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-8">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-2">Chat History</h1>
+            <p class="text-gray-400 mb-1">View real-time chat logs from Blink.AI</p>
+            <p class="text-gray-300 text-sm">Showing chats from: +{{ user_phone_number }}</p>
+        </div>
+
+        <!-- Top-Right Controls -->
+        <div class="flex items-center space-x-3">
+            <!-- Refresh Button -->
+            <button onclick="window.location.reload()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                <i class="fas fa-sync-alt"></i>
+                <span>Refresh</span>
+            </button>
+
+            <!-- Export Button -->
+            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                <i class="fas fa-download"></i>
+                <span>Export</span>
+            </button>
+
+            <!-- Results Per Page Dropdown -->
+            <div class="relative">
+                <select class="bg-gray-700 border border-gray-600 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8">
+                    <option value="10">10 per page</option>
+                    <option value="20" selected>20 per page</option>
+                    <option value="50">50 per page</option>
+                    <option value="100">100 per page</option>
+                </select>
+                <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                    <i class="fas fa-chevron-down text-gray-400 text-sm"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="bg-gray-800 rounded-xl border border-gray-700 min-h-96">
+    {% if conversations and conversations|length > 0 %}
+        <!-- Conversation List -->
+        <div class="p-6">
+            <div class="space-y-4">
+                {% for phone_number, conversation in conversations.items() %}
+                    <div class="bg-gray-700 rounded-lg p-4 border border-gray-600 hover:bg-gray-650 transition-colors">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <span class="text-blue-400 font-medium">{{ conversation.phone_number }}</span>
+                                        <span class="text-gray-400 text-sm">{{ conversation.formatted_time }}</span>
+                                        <span class="px-2 py-1 bg-gray-600 text-gray-300 text-xs rounded">{{ conversation.message_count }} msgs</span>
+                                    </div>
+                                    <div class="text-white truncate max-w-md">{{ conversation.last_message }}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <a href="{{ url_for('chat_conversation', phone_number=conversation.phone_number) }}" 
+                                   class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm transition-colors">
+                                    View Conversation
+                                </a>
+                                <button onclick="confirmDeleteConversation('{{ conversation.phone_number }}')" 
+                                        class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-sm transition-colors"
+                                        title="Delete conversation">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-6 flex justify-between items-center">
+                <p class="text-gray-400 text-sm">
+                    Showing {{ conversations|length }} conversations
+                </p>
+                <p class="text-gray-400 text-sm">
+                    Total conversations loaded from database
+                </p>
+            </div>
+        </div>
+    {% else %}
+        <!-- Empty State -->
+        <div class="flex flex-col items-center justify-center py-16">
+            <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-comments text-gray-400 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-white mb-2">No conversations found</h3>
+            <p class="text-gray-400 text-center max-w-md">
+                No conversations have been made from this number yet.
+            </p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Bottom-Right Footer -->
+<div class="mt-6 flex justify-end">
+    <p class="text-gray-400 text-sm">
+        Logged in as: <span class="text-white">{{ session.get('user_email', 'No user logged in') }}</span>
+    </p>
+</div>
+
+<script>
+function confirmDeleteConversation(phoneNumber) {
+    if (confirm(`Are you sure you want to permanently delete all conversations with ${phoneNumber}? This action cannot be undone.`)) {
+        deleteConversation(phoneNumber);
+    }
+}
+
+function deleteConversation(phoneNumber) {
+    fetch(`/api/delete-conversation/${phoneNumber}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Reload the page to show updated list
+            window.location.reload();
+        } else {
+            alert('Failed to delete conversation: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while deleting the conversation.');
+    });
+}
+</script>
+{% endblock %}
