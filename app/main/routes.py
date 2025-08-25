@@ -132,6 +132,15 @@ def create_template():
         
     return render_template('create_template.html')
 
+@bp.route('/create-carousel-template')
+def create_carousel_template():
+    """Create carousel template page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('create_carousel_template.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
