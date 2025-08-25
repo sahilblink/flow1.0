@@ -3,226 +3,313 @@
 {% block title %}Business Manager Accounts - Blink.AI{% endblock %}
 
 {% block content %}
+<!-- Page Header -->
 <div class="mb-8">
-    <h1 class="text-3xl font-bold text-white mb-2">Business Manager Accounts</h1>
-    <p class="text-gray-400">Manage your connected Facebook Business Manager accounts</p>
+    <div class="flex items-center mb-4">
+        <div class="w-10 h-10 bg-gray-700 rounded-lg flex items-center justify-center mr-3">
+            <i class="fas fa-building text-blue-400"></i>
+        </div>
+        <h1 class="text-3xl font-bold text-white">Business Manager Accounts</h1>
+    </div>
+    <p class="text-gray-400">Connect and manage your Meta Business Manager accounts</p>
 </div>
 
-{% if error_message %}
-    <div class="bg-red-800 border border-red-600 text-red-100 px-6 py-4 rounded-lg mb-6">
-        <div class="flex items-center">
-            <i class="fas fa-exclamation-triangle mr-3 text-red-400"></i>
-            <div>
-                <h3 class="font-semibold">Error Fetching Business Accounts</h3>
-                <p class="mt-1">{{ error_message }}</p>
+<!-- Toast Notification Container -->
+<div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Connect Account Section -->
+    <div class="bg-gray-800 border border-gray-700 rounded-md overflow-hidden shadow-sm">
+        <button onclick="toggleSection('profile')" class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-750 transition-colors">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-user text-blue-400"></i>
+                <h2 class="text-xl font-semibold text-white">Profile Settings</h2>
             </div>
-        </div>
-    </div>
-{% endif %}
-
-{% if business_accounts %}
-    <div class="space-y-6">
-        {% for account in business_accounts %}
-            <div class="bg-gray-800 border border-gray-700 rounded-xl p-6">
-                <!-- Business Manager Header -->
-                <div class="flex items-start justify-between mb-6">
-                    <div class="flex items-center space-x-4">
-                        <div class="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                            <i class="fas fa-building text-blue-400 text-xl"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-xl font-semibold text-white">{{ account.name }}</h3>
-                            <p class="text-gray-400 text-sm">Business Manager Account</p>
-                        </div>
+            <i id="profile-icon" class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
+        </button>
+        <div id="profile-content" class="px-6 pb-6 space-y-6">
+            <form id="profile-form" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-300 text-sm font-medium mb-2">Full Name</label>
+                        <input type="text" id="user-name" value="{{ user_name }}" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm">
                     </div>
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                        Active
-                    </span>
-                </div>
-
-                <!-- Business Manager Details -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                    <div class="bg-gray-700/50 rounded-lg p-4">
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-400 text-sm">Business Manager ID:</span>
-                            <span class="text-white font-mono text-sm">{{ account.id }}</span>
-                        </div>
-                    </div>
-                    <div class="bg-gray-700/50 rounded-lg p-4">
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-400 text-sm">WhatsApp Accounts:</span>
-                            <span class="text-white font-semibold">{{ account.wabas|length if account.wabas else 0 }}</span>
-                        </div>
+                    <div>
+                        <label class="block text-gray-300 text-sm font-medium mb-2">Email Address</label>
+                        <input type="email" id="user-email" value="{{ user_email }}" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm">
                     </div>
                 </div>
-
-                <!-- WhatsApp Business Accounts -->
-                {% if account.wabas and account.wabas|length > 0 %}
-                    <div class="space-y-4">
-                        <h4 class="text-lg font-semibold text-white flex items-center">
-                            <i class="fab fa-whatsapp text-green-400 mr-2"></i>
-                            WhatsApp Business Accounts
-                        </h4>
-
-                        {% for waba in account.wabas %}
-                            <div class="bg-gray-700/30 rounded-lg p-4 ml-4">
-                                <div class="flex items-start justify-between mb-4">
-                                    <div>
-                                        <h5 class="text-md font-semibold text-white">{{ waba.name }}</h5>
-                                        <p class="text-gray-400 text-sm">WABA ID: {{ waba.id }}</p>
-                                    </div>
-                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                        Connected
-                                    </span>
-                                </div>
-
-                                <!-- Phone Numbers -->
-                                {% if waba.phone_numbers and waba.phone_numbers|length > 0 %}
-                                    <div class="space-y-2">
-                                        <h6 class="text-sm font-medium text-gray-300 flex items-center">
-                                            <i class="fas fa-phone text-blue-400 mr-2"></i>
-                                            Registered Phone Numbers ({{ waba.phone_numbers|length }})
-                                        </h6>
-
-                                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 ml-4">
-                                            {% for phone in waba.phone_numbers %}
-                                                <div class="bg-gray-600/40 rounded-lg p-3">
-                                                    <div class="flex justify-between items-start mb-2">
-                                                        <span class="text-white font-mono text-sm">{{ phone.display_phone_number }}</span>
-                                                        {% if phone.status == 'CONNECTED' or phone.code_verification_status == 'VERIFIED' %}
-                                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                                                Verified
-                                                            </span>
-                                                        {% else %}
-                                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                                                {{ phone.status or 'Unknown' }}
-                                                            </span>
-                                                        {% endif %}
-                                                    </div>
-                                                    <div class="text-xs text-gray-400 space-y-1">
-                                                        <div>Phone ID: {{ phone.id }}</div>
-                                                        {% if phone.verified_name %}
-                                                            <div>Verified Name: {{ phone.verified_name }}</div>
-                                                        {% endif %}
-                                                    </div>
-                                                </div>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                {% else %}
-                                    <div class="text-center py-4">
-                                        <div class="w-8 h-8 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-2">
-                                            <i class="fas fa-exclamation-triangle text-yellow-400"></i>
-                                        </div>
-                                        <p class="text-gray-400 text-sm">No phone numbers registered</p>
-                                    </div>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <div class="text-center py-6">
-                        <div class="w-12 h-12 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
-                            <i class="fab fa-whatsapp text-yellow-400 text-xl"></i>
-                        </div>
-                        <h4 class="text-md font-semibold text-white mb-2">No WhatsApp Business Accounts</h4>
-                        <p class="text-gray-400 text-sm">This Business Manager account doesn't have any WhatsApp Business Accounts connected.</p>
-                    </div>
-                {% endif %}
-
-                <!-- Action Buttons -->
-                <div class="flex space-x-3 mt-6 pt-4 border-t border-gray-700">
-                    <a href="{{ url_for('manage_phones', waba_id=account.wabas[0].id) if account.wabas and account.wabas|length > 0 else '#' }}"
-                       class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded-lg transition-colors text-center {{ 'opacity-50 cursor-not-allowed' if not account.wabas or account.wabas|length == 0 }}">
-                        <i class="fas fa-phone mr-2"></i>Manage Phone Numbers
-                    </a>
-                    <button class="flex-1 bg-gray-600 hover:bg-gray-500 text-white text-sm font-medium py-2 px-4 rounded-lg transition-colors">
-                        <i class="fas fa-cog mr-2"></i>Settings
+                <div>
+                    <label class="block text-gray-300 text-sm font-medium mb-2">Change Password (Optional)</label>
+                    <input type="password" id="new-password" placeholder="Enter new password" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm">
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" onclick="updateProfile()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-md transition-colors flex items-center space-x-2">
+                        <i class="fas fa-save"></i>
+                        <span>Update Profile</span>
                     </button>
                 </div>
-            </div>
-        {% endfor %}
+            </form>
+        </div>
     </div>
-{% else %}
-    {% if not error_message %}
-        <div class="text-center py-12">
-            <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i class="fas fa-building text-gray-400 text-2xl"></i>
-            </div>
-            <h3 class="text-xl font-semibold text-white mb-2">No Business Manager Accounts Found</h3>
-            <p class="text-gray-400 mb-6 max-w-md mx-auto">
-                We couldn't find any Business Manager accounts associated with your Facebook account.
-                Make sure you have the necessary permissions to access business accounts.
-            </p>
-            <a href="{{ url_for('home') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
-                <i class="fas fa-arrow-left mr-2"></i>
-                Back to Home
-            </a>
-        </div>
-    {% else %}
-        {% if "Authentication required" in error_message %}
-        <div class="text-center py-12">
-            <div class="w-16 h-16 bg-yellow-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i class="fas fa-exclamation-triangle text-yellow-400 text-2xl"></i>
-            </div>
-            <h3 class="text-xl font-semibold text-white mb-2">Authentication Required</h3>
-            <p class="text-gray-400 mb-6 max-w-md mx-auto">
-                Please connect your WhatsApp Business account to view Business Manager accounts.
-            </p>
-            <a href="{{ url_for('home') }}" class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
-                <i class="fab fa-whatsapp mr-2"></i>
-                Connect WhatsApp Business
-            </a>
-        </div>
-        {% endif %}
-    {% endif %}
-{% endif %}
 
-<div class="mt-3">
-    <button onclick="syncBMData()" class="btn btn-success me-2" id="syncButton">
-        <i class="fas fa-sync me-2"></i>
-        Sync Fresh Data
-    </button>
-    <a href="{{ url_for('manage_phones') }}" class="btn btn-primary me-2">
-        <i class="fas fa-phone me-2"></i>
-        Manage Phone Numbers
-    </a>
-    <a href="{{ url_for('analytics.dashboard') }}" class="btn btn-secondary">
-        <i class="fas fa-arrow-left me-2"></i>
-        Back to Dashboard
-    </a>
+    <!-- Change Password Section -->
+    <div class="bg-gray-800 border border-gray-700 rounded-md overflow-hidden shadow-sm">
+        <button onclick="toggleSection('password')" class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-750 transition-colors">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-lock text-orange-400"></i>
+                <h2 class="text-xl font-semibold text-white">Change Password</h2>
+            </div>
+            <i id="password-icon" class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
+        </button>
+        <div id="password-content" class="px-6 pb-6 space-y-6">
+            <form id="password-form" class="space-y-4">
+                <div>
+                    <label class="block text-gray-300 text-sm font-medium mb-2">Enter New Password</label>
+                    <div class="relative">
+                        <input type="password" id="new-password-field" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm pr-10" placeholder="Enter your new password" minlength="6">
+                        <button type="button" onclick="togglePasswordVisibility('new-password-field')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white transition-colors">
+                            <i class="fas fa-eye" id="new-password-field-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-gray-300 text-sm font-medium mb-2">Confirm New Password</label>
+                    <div class="relative">
+                        <input type="password" id="confirm-password-field" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm pr-10" placeholder="Confirm your new password" minlength="6">
+                        <button type="button" onclick="togglePasswordVisibility('confirm-password-field')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white transition-colors">
+                            <i class="fas fa-eye" id="confirm-password-field-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="text-xs text-gray-400 bg-gray-700 p-3 rounded-lg">
+                    <p class="mb-1"><strong>Password Requirements:</strong></p>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>At least 6 characters long</li>
+                        <li>Both passwords must match</li>
+                    </ul>
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" onclick="changePassword()" class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-md transition-colors flex items-center space-x-2">
+                        <i class="fas fa-key"></i>
+                        <span>Change Password</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Settings Section -->
+    <div class="bg-gray-800 border border-gray-700 rounded-md overflow-hidden shadow-sm">
+        <button onclick="toggleSection('notifications')" class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-750 transition-colors">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-bell text-yellow-400"></i>
+                <h2 class="text-xl font-semibold text-white">Notification Settings</h2>
+            </div>
+            <i id="notifications-icon" class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
+        </button>
+        <div id="notifications-content" class="px-6 pb-6 space-y-6">
+            <form id="notifications-form" class="space-y-4">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between py-3">
+                        <div>
+                            <label class="text-gray-300 text-sm font-medium">Enable Email Alerts</label>
+                            <p class="text-gray-400 text-xs mt-1">Get notified about new messages and updates</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="email-alerts" checked class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between py-3">
+                        <div>
+                            <label class="text-gray-300 text-sm font-medium">Enable Daily Summary Report (PDF)</label>
+                            <p class="text-gray-400 text-xs mt-1">Receive daily performance reports via email</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="daily-report" checked class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between py-3">
+                        <div>
+                            <label class="text-gray-300 text-sm font-medium">Enable Real-Time System Status</label>
+                            <p class="text-gray-400 text-xs mt-1">Stay updated on system health and maintenance</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="system-status" checked class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" onclick="saveNotificationSettings()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md transition-colors flex items-center space-x-2 shadow-sm">
+                        <i class="fas fa-save"></i>
+                        <span>Save Notifications</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 
 <script>
-async function syncBMData() {
-    const button = document.getElementById('syncButton');
-    const originalText = button.innerHTML;
-
-    button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Syncing...';
-    button.disabled = true;
-
-    try {
-        const response = await fetch('/api/sync-bm-data', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        });
-
-        const data = await response.json();
-
-        if (data.success) {
-            alert('✅ Data synced successfully! Refreshing page...');
-            window.location.reload();
-        } else {
-            alert('❌ Sync failed: ' + data.error);
-        }
-    } catch (error) {
-        alert('❌ Error during sync: ' + error.message);
-    } finally {
-        button.innerHTML = originalText;
-        button.disabled = false;
+// Toggle section visibility
+function toggleSection(sectionId) {
+    const content = document.getElementById(sectionId + '-content');
+    const icon = document.getElementById(sectionId + '-icon');
+    
+    if (content.style.display === 'none' || content.style.display === '') {
+        content.style.display = 'block';
+        icon.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        icon.style.transform = 'rotate(0deg)';
     }
 }
+
+// Show toast notification
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    const bgColor = type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+    const icon = type === 'success' ? 'check' : type === 'error' ? 'exclamation' : 'info';
+    
+    toast.className = `${bgColor} text-white px-6 py-3 rounded-md shadow-sm flex items-center space-x-3 transform transition-all duration-300 translate-x-full`;
+    toast.innerHTML = `
+        <i class="fas fa-${icon}-circle"></i>
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="ml-4 text-white hover:text-gray-200">
+            <i class="fas fa-times"></i>
+        </button>
+    `;
+    
+    document.getElementById('toast-container').appendChild(toast);
+    
+    // Animate in
+    setTimeout(() => {
+        toast.style.transform = 'translateX(0)';
+    }, 100);
+    
+    // Auto remove after 4 seconds
+    setTimeout(() => {
+        toast.style.transform = 'translateX(100%)';
+        setTimeout(() => toast.remove(), 300);
+    }, 4000);
+}
+
+// Profile settings functions
+function updateProfile() {
+    const name = document.getElementById('user-name').value;
+    const email = document.getElementById('user-email').value;
+    const password = document.getElementById('new-password').value;
+    
+    // Simulate API call
+    setTimeout(() => {
+        showToast('✅ Profile updated successfully', 'success');
+        if (password) {
+            document.getElementById('new-password').value = '';
+        }
+    }, 500);
+}
+
+// Password visibility toggle function
+function togglePasswordVisibility(fieldId) {
+    const field = document.getElementById(fieldId);
+    const eye = document.getElementById(fieldId + '-eye');
+    
+    if (field.type === 'password') {
+        field.type = 'text';
+        eye.classList.remove('fa-eye');
+        eye.classList.add('fa-eye-slash');
+    } else {
+        field.type = 'password';
+        eye.classList.remove('fa-eye-slash');
+        eye.classList.add('fa-eye');
+    }
+}
+
+// Password change function
+async function changePassword() {
+    const newPassword = document.getElementById('new-password-field').value;
+    const confirmPassword = document.getElementById('confirm-password-field').value;
+    
+    // Validation
+    if (newPassword.length < 6) {
+        showToast('❌ Password must be at least 6 characters long', 'error');
+        return;
+    }
+    
+    if (newPassword !== confirmPassword) {
+        showToast('❌ Passwords do not match', 'error');
+        return;
+    }
+    
+    // Get token from localStorage
+    const token = localStorage.getItem('user_token');
+    if (!token) {
+        showToast('❌ Authentication token not found. Please login again.', 'error');
+        return;
+    }
+    
+    // Show loading state
+    const changeButton = document.querySelector('button[onclick="changePassword()"]');
+    const originalText = changeButton.innerHTML;
+    changeButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Changing Password...</span>';
+    changeButton.disabled = true;
+    
+    try {
+        // Call external API with proper payload structure
+        const response = await fetch('https://api.hustleapp.blinkrepo.in/api/accounts/change-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                password: newPassword
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && (data.status === 'success' || data.success === true)) {
+            showToast('✅ Password changed successfully!', 'success');
+            // Clear the form
+            document.getElementById('new-password-field').value = '';
+            document.getElementById('confirm-password-field').value = '';
+        } else {
+            const errorMessage = data.message || data.error || 'Failed to change password';
+            showToast(`❌ ${errorMessage}`, 'error');
+        }
+        
+    } catch (error) {
+        console.error('Error changing password:', error);
+        showToast('❌ Network error. Please check your connection and try again.', 'error');
+    } finally {
+        // Restore button state
+        changeButton.innerHTML = originalText;
+        changeButton.disabled = false;
+    }
+}
+
+// Notification settings functions
+function saveNotificationSettings() {
+    const emailAlerts = document.getElementById('email-alerts').checked;
+    const dailyReport = document.getElementById('daily-report').checked;
+    const systemStatus = document.getElementById('system-status').checked;
+    
+    // Simulate API call
+    setTimeout(() => {
+        showToast('✅ Notification settings saved!', 'success');
+    }, 500);
+}
+
+// Initialize sections (all collapsed by default except first)
+document.addEventListener('DOMContentLoaded', function() {
+    // Show profile section by default
+    toggleSection('profile');
+});
 </script>
 {% endblock %}

@@ -14,7 +14,7 @@ from app.extensions import db
 @bp.route('/api-check', methods=['GET', 'POST']) 
 def api_check():
     """API Testing page - renamed from webhook for frontend compatibility"""
-    return render_template('whatsapp/api_check.html')
+    return render_template('api_check.html')
 
 @bp.route('/webhook', methods=['GET', 'POST'])
 def webhook():

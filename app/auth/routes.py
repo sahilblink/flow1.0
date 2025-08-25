@@ -95,6 +95,23 @@ def signup():
 
     return render_template('auth/signup.html')
 
+@bp.route('/bm-accounts')
+def bm_accounts():
+    """Business Manager accounts page"""
+    try:
+        user_id = session.get('user_id')
+        waba_options = []
+        
+        if user_id:
+            # Get user's WABA options from session or database
+            from app.whatsapp.services import get_waba_options
+            waba_options = get_waba_options()
+        
+        return render_template('bm_accounts.html', waba_options=waba_options)
+    except Exception as e:
+        current_app.logger.error(f"❌ BM accounts page error: {str(e)}")
+        return render_template('bm_accounts.html', waba_options=[], error=str(e))
+
 @bp.route('/authorize')
 def authorize():
     """Redirect to Meta OAuth authorization"""

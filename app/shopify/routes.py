@@ -84,11 +84,11 @@ def integration():
         # Get existing integration
         integration = get_shopify_integration(user_id)
         
-        return render_template('shopify_integration.html', integration=integration)
+        return render_template('select_integration.html', integration=integration)
     
     except Exception as e:
         current_app.logger.error(f"❌ Shopify integration page error: {str(e)}")
-        return render_template('shopify_integration.html', error=str(e))
+        return render_template('select_integration.html', error=str(e))
 
 @bp.route('/api/integration', methods=['POST'])
 def api_setup_integration():
