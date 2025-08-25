@@ -161,6 +161,15 @@ def contact_lists():
     contact_lists_data = []
     return render_template('contact_lists.html', contact_lists=contact_lists_data)
 
+@bp.route('/abandoned_cart')
+def abandoned_cart():
+    """Abandoned cart page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('abandoned_cart.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
