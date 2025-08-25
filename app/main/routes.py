@@ -106,6 +106,15 @@ def campaigns():
         
     return render_template('campaigns.html')
 
+@bp.route('/templates')
+def templates():
+    """Templates management page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('templates.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
