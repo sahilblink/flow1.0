@@ -55,7 +55,7 @@ endblock %} {% block content %}
             <div>
                 Phone:
                 <span class="text-white"
-                    >{{ phone_number or '+91 82384 57781' }}</span
+                    >{{ phone_number or 'Not Found' }}</span
                 >
             </div>
             <div>
@@ -120,9 +120,7 @@ endblock %} {% block content %}
         >
             <div class="flex items-center space-x-4">
                 <h1 class="text-lg font-bold">
-                    {% if pathway_id %} Pathway for {{ phone_number or '+91
-                    82384 57781' }} {% else %} Flow Builder - {{ phone_number or
-                    '+91 82384 57781' }} {% endif %}
+                    {% if pathway_id %} Pathway for {{ phone_number or 'Not Found' }} {% else %} Flow Builder - {{ phone_number or 'Not Found' }} {% endif %}
                 </h1>
                 <div
                     id="flowchartStatus"
