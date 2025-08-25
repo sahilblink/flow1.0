@@ -11,8 +11,20 @@
 
     <!-- Business Manager Accounts List -->
     <div class="bg-gray-800 rounded-lg border border-gray-700">
+        <!-- Empty State -->
+        <div class="p-8 text-center">
+            <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-building text-gray-400 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-white mb-2">No Business Manager Accounts Found</h3>
+            <p class="text-gray-400 mb-6 max-w-md mx-auto">
+                We couldn't find any Business Manager accounts associated with your Facebook account. 
+                Make sure you have the necessary permissions to access business accounts.
+            </p>
+        </div>
+        
         <!-- Account Items will be populated dynamically -->
-        <div id="business-accounts-list">
+        <div id="business-accounts-list" class="hidden">
             <!-- Accounts will be loaded here via JavaScript -->
         </div>
     </div>
