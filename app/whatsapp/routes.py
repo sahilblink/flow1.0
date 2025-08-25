@@ -916,7 +916,7 @@ def cart_reminders():
     if not user_id:
         return redirect(url_for('main.index'))
         
-    return render_template('whatsapp/cart_reminders.html')
+    return render_template('cart_reminders.html')
 
 # Additional missing routes for frontend navigation
 
