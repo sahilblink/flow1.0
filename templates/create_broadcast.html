@@ -1,0 +1,424 @@
+{% extends "layout.html" %}
+
+{% block title %}Create New Broadcast - Blink.AI{% endblock %}
+
+{% block content %}
+<div class="bg-gray-900 min-h-screen">
+    <!-- Header with Back Button -->
+    <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center space-x-4">
+            <button onclick="window.location.href='/broadcast'" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+                <i class="fas fa-arrow-left text-sm"></i>
+                <span>Back to Broadcasts</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Card -->
+    <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-xl">
+        <!-- Card Header -->
+        <div class="px-6 py-4 border-b border-gray-700 bg-gray-750">
+            <h1 class="text-2xl font-bold text-white">Create New Broadcast</h1>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-6">
+            <form id="broadcastForm" class="space-y-6">
+                <!-- Broadcast Details Section -->
+                <div class="mb-8">
+                    <h2 class="text-xl font-semibold text-white mb-4">Broadcast Details</h2>
+
+                    <!-- Broadcast Name -->
+                    <div class="mb-4">
+                        <label for="broadcastName" class="block text-gray-300 text-sm font-medium mb-2">
+                            Broadcast Name <span class="text-red-400">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="broadcastName" 
+                            name="broadcastName"
+                            placeholder="Enter broadcast name"
+                            class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required
+                        >
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-4">
+                        <label for="description" class="block text-gray-300 text-sm font-medium mb-2">
+                            Description
+                        </label>
+                        <textarea 
+                            id="description" 
+                            name="description"
+                            rows="3"
+                            placeholder="Enter broadcast description"
+                            class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Broadcast Template(s) Section -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-xl font-semibold text-white">Broadcast Template(s)</h2>
+                            <p class="text-gray-400 text-sm mt-1">Add WhatsApp message templates for this broadcast campaign</p>
+                        </div>
+                        <button 
+                            type="button" 
+                            id="addTemplateBtn"
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                        >
+                            <i class="fas fa-plus text-sm"></i>
+                            <span>Add Template</span>
+                        </button>
+                    </div>
+
+                    <!-- Template Table Header -->
+                    <div class="bg-gray-750 rounded-t-lg border border-gray-600">
+                        <div class="grid grid-cols-3 gap-4 p-4">
+                            <div class="text-gray-300 font-semibold text-sm">Step</div>
+                            <div class="text-gray-300 font-semibold text-sm">Template</div>
+                            <div class="text-gray-300 font-semibold text-sm">Delay</div>
+                        </div>
+                    </div>
+
+                    <!-- Template List Container -->
+                    <div id="templateContainer" class="bg-gray-800 border-l border-r border-b border-gray-600 rounded-b-lg min-h-[200px]">
+                        <!-- Empty State -->
+                        <div id="emptyTemplateState" class="flex flex-col items-center justify-center py-16">
+                            <div class="w-16 h-16 bg-gray-700 rounded-lg flex items-center justify-center mb-4">
+                                <svg class="w-8 h-8 text-gray-500" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                                </svg>
+                            </div>
+                            <p class="text-gray-400 text-center">
+                                No templates added yet. Click the button above to add one.
+                            </p>
+                        </div>
+
+                        <!-- Template Items will be dynamically added here -->
+                        <div id="templateItems" class="hidden">
+                            <!-- Template for template items -->
+                        </div>
+                    </div></div>
+
+                        <!-- Template Items will be dynamically added here -->
+                        <div id="templateItems" class="hidden">
+                            <!-- Template for template items -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-between pt-6 border-t border-gray-700">
+                    <button 
+                        type="button" 
+                        onclick="window.location.href='/broadcast'"
+                        class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button 
+                        type="button"
+                        id="launchBroadcastBtn" 
+                        class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                        disabled
+                    >
+                        <i class="fas fa-rocket text-sm"></i>
+                        <span>Launch the Broadcast</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Template Modal -->
+<div id="addTemplateModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 w-full max-w-md mx-4">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-semibold text-white">Add Template</h3>
+            <button id="closeModalBtn" class="text-gray-400 hover:text-white">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="addTemplateForm" class="space-y-4">
+            <div>
+                <label for="templateSelect" class="block text-gray-300 text-sm font-medium mb-2">
+                    Select Template
+                </label>
+                <select 
+                    id="templateSelect" 
+                    class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    required
+                >
+                    <option value="">Loading templates...</option>
+                </select>
+                <div id="templateLoadError" class="hidden mt-2">
+                    <p class="text-red-400 text-sm">
+                        Failed to load templates. 
+                        <a href="/templates" class="text-blue-400 hover:text-blue-300">Create templates first</a>
+                    </p>
+                </div>
+            </div>
+
+            <div>
+                <label for="delayInput" class="block text-gray-300 text-sm font-medium mb-2">
+                    Delay (minutes)
+                </label>
+                <input 
+                    type="number" 
+                    id="delayInput" 
+                    min="0" 
+                    value="0"
+                    placeholder="0"
+                    class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+            </div>
+
+            <div class="flex items-center space-x-3 pt-4">
+                <button 
+                    type="button" 
+                    id="cancelAddTemplate"
+                    class="flex-1 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors"
+                >
+                    Cancel
+                </button>
+                <button 
+                    type="submit"
+                    class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
+                >
+                    Add Template
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Custom styles for better dark theme integration */
+.bg-gray-750 {
+    background-color: #374151;
+}
+
+/* Modal backdrop blur effect */
+#addFlowModal.flex {
+    backdrop-filter: blur(4px);
+}
+
+/* Form validation styles */
+input:invalid {
+    border-color: #ef4444;
+}
+
+input:valid {
+    border-color: #10b981;
+}
+
+/* Button disabled state */
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button:disabled:hover {
+    transform: none;
+}
+
+/* Smooth transitions */
+* {
+    transition: all 0.2s ease-in-out;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addTemplateBtn = document.getElementById('addTemplateBtn');
+    const addTemplateModal = document.getElementById('addTemplateModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const cancelAddTemplate = document.getElementById('cancelAddTemplate');
+    const addTemplateForm = document.getElementById('addTemplateForm');
+    const templateContainer = document.getElementById('templateContainer');
+    const emptyTemplateState = document.getElementById('emptyTemplateState');
+    const templateItems = document.getElementById('templateItems');
+    const launchBroadcastBtn = document.getElementById('launchBroadcastBtn');
+    const broadcastForm = document.getElementById('broadcastForm');
+    const templateSelect = document.getElementById('templateSelect');
+    const templateLoadError = document.getElementById('templateLoadError');
+
+    let templateCounter = 0;
+    let templates = [];
+    let availableTemplates = [];
+
+    // Load available templates
+    async function loadTemplates() {
+        try {
+            templateSelect.innerHTML = '<option value="">Loading templates...</option>';
+            templateLoadError.classList.add('hidden');
+
+            const response = await fetch('/api/broadcast/templates');
+            const data = await response.json();
+
+            if (data.success && data.templates.length > 0) {
+                availableTemplates = data.templates;
+                templateSelect.innerHTML = '<option value="">Choose a template...</option>' +
+                    data.templates.map(template => {
+                        const displayName = template.display_name || template.name || 'Unnamed Template';
+                        const templateName = template.name || 'Unnamed Template';
+                        const templateCategory = template.category || 'MARKETING';
+                        
+                        return `<option value="${template.id}" data-name="${templateName}" data-category="${templateCategory}">
+                            ${displayName}
+                         </option>`;
+                    }).join('');
+            } else {
+                templateSelect.innerHTML = '<option value="">No approved templates found</option>';
+                templateLoadError.classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Error loading templates:', error);
+            templateSelect.innerHTML = '<option value="">Error loading templates</option>';
+            templateLoadError.classList.remove('hidden');
+        }
+    }
+
+    // Modal controls
+    addTemplateBtn.addEventListener('click', () => {
+        loadTemplates(); // Load templates when modal opens
+        addTemplateModal.classList.remove('hidden');
+        addTemplateModal.classList.add('flex');
+    });
+
+    const closeModal = () => {
+        addTemplateModal.classList.add('hidden');
+        addTemplateModal.classList.remove('flex');
+        addTemplateForm.reset();
+    };
+
+    closeModalBtn.addEventListener('click', closeModal);
+    cancelAddTemplate.addEventListener('click', closeModal);
+
+    // Add template functionality
+    addTemplateForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const delayInput = document.getElementById('delayInput');
+        const selectedOption = templateSelect.options[templateSelect.selectedIndex];
+
+        if (!templateSelect.value || !selectedOption) return;
+
+        templateCounter++;
+        const newTemplate = {
+            id: templateCounter,
+            step: templateCounter,
+            name: selectedOption.getAttribute('data-name'),
+            category: selectedOption.getAttribute('data-category'),
+            templateId: templateSelect.value,
+            delay: parseInt(delayInput.value) || 0,
+            displayName: selectedOption.text
+        };
+
+        templates.push(newTemplate);
+        renderTemplates();
+        updateLaunchButton();
+        closeModal();
+    });
+
+    // Render templates
+    function renderTemplates() {
+        if (templates.length === 0) {
+            emptyTemplateState.classList.remove('hidden');
+            templateItems.classList.add('hidden');
+        } else {
+            emptyTemplateState.classList.add('hidden');
+            templateItems.classList.remove('hidden');
+
+            templateItems.innerHTML = templates.map(template => `
+                <div class="grid grid-cols-3 gap-4 p-4 border-b border-gray-700 last:border-b-0 hover:bg-gray-750 transition-colors" data-template-id="${template.id}">
+                    <div class="text-white font-medium">Step ${template.step}</div>
+                    <div class="text-white">
+                        <div class="font-medium">${template.name}</div>
+                        <div class="text-gray-400 text-sm">${template.category}</div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-white">${template.delay} min</span>
+                        <button 
+                            type="button" 
+                            onclick="removeTemplate(${template.id})"
+                            class="text-red-400 hover:text-red-300 ml-2"
+                            title="Remove template"
+                        >
+                            <i class="fas fa-trash text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // Remove template (global function)
+    window.removeTemplate = function(templateId) {
+        templates = templates.filter(template => template.id !== templateId);
+        // Re-number steps
+        templates.forEach((template, index) => {
+            template.step = index + 1;
+        });
+        renderTemplates();
+        updateLaunchButton();
+    };
+
+    // Update launch button state
+    function updateLaunchButton() {
+        const broadcastName = document.getElementById('broadcastName').value.trim();
+        const hasTemplates = templates.length > 0;
+
+        launchBroadcastBtn.disabled = !(broadcastName && hasTemplates);
+    }
+
+    // Monitor form changes
+    document.getElementById('broadcastName').addEventListener('input', updateLaunchButton);
+
+    // Launch broadcast
+    launchBroadcastBtn.addEventListener('click', async () => {
+        try {
+            launchBroadcastBtn.disabled = true;
+            launchBroadcastBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+
+            const formData = new FormData(broadcastForm);
+            const broadcastData = {
+                name: formData.get('broadcastName'),
+                description: formData.get('description'),
+                templates: templates
+            };
+
+            const response = await fetch('/api/broadcast/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(broadcastData)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                alert('Broadcast created successfully!');
+                window.location.href = result.redirect_url || '/broadcast';
+            } else {
+                alert('Error creating broadcast: ' + result.error);
+                launchBroadcastBtn.disabled = false;
+                launchBroadcastBtn.innerHTML = '<i class="fas fa-rocket text-sm"></i><span>Launch the Broadcast</span>';
+            }
+        } catch (error) {
+            console.error('Error creating broadcast:', error);
+            alert('Error creating broadcast. Please try again.');
+            launchBroadcastBtn.disabled = false;
+            launchBroadcastBtn.innerHTML = '<i class="fas fa-rocket text-sm"></i><span>Launch the Broadcast</span>';
+        }
+    });
+});
+</script>
+{% endblock %}

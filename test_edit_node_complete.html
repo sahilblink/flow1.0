@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Edit Node Modal Test - Blink AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #111827; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <div class="container mx-auto p-8">
+        <h1 class="text-3xl font-bold mb-6">Edit Node Modal - Complete Test</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-gray-800 p-6 rounded-lg">
+                <h2 class="text-xl font-semibold mb-4">Test Scenarios</h2>
+                <div class="space-y-3">
+                    <button id="testBasicNode" class="w-full bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">
+                        <i class="fas fa-edit mr-2"></i>Test Basic Node
+                    </button>
+                    <button id="testAdvancedNode" class="w-full bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded">
+                        <i class="fas fa-cogs mr-2"></i>Test Advanced Node
+                    </button>
+                    <button id="testVariableNode" class="w-full bg-green-600 hover:bg-green-700 px-4 py-2 rounded">
+                        <i class="fas fa-database mr-2"></i>Test Variable Extraction
+                    </button>
+                    <button id="testCompleteNode" class="w-full bg-orange-600 hover:bg-orange-700 px-4 py-2 rounded">
+                        <i class="fas fa-star mr-2"></i>Test Complete Node
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-gray-800 p-6 rounded-lg">
+                <h2 class="text-xl font-semibold mb-4">Test Results</h2>
+                <div id="testResults" class="space-y-2 text-sm">
+                    <div class="text-gray-400">Click a test button to begin...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-gray-800 p-6 rounded-lg">
+            <h2 class="text-xl font-semibold mb-4">Features to Test</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                <div class="space-y-2">
+                    <h3 class="font-semibold text-blue-400">Basic Features</h3>
+                    <ul class="space-y-1 text-gray-300">
+                        <li>• Node Type Selection</li>
+                        <li>• Node Name Input</li>
+                        <li>• Prompt Textarea</li>
+                        <li>• Loop Condition Toggle</li>
+                        <li>• Global Node Toggle</li>
+                    </ul>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="font-semibold text-purple-400">Advanced Options</h3>
+                    <ul class="space-y-1 text-gray-300">
+                        <li>• Temperature Control</li>
+                        <li>• Dynamic Interruption</li>
+                        <li>• Skip User Response</li>
+                        <li>• Block Interruptions</li>
+                        <li>• Disable Repeat</li>
+                        <li>• Condition Override</li>
+                    </ul>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="font-semibold text-green-400">Variable Extraction</h3>
+                    <ul class="space-y-1 text-gray-300">
+                        <li>• Extract Variables Toggle</li>
+                        <li>• Add/Remove Variables</li>
+                        <li>• Variable Types</li>
+                        <li>• Extraction Prompts</li>
+                        <li>• Custom Prompts</li>
+                        <li>• Ignore Previously Extracted</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas for FlowchartBuilder -->
+    <div id="flowchartCanvas" class="hidden"></div>
+    <svg id="connectionsSvg" class="hidden"></svg>
+
+    <!-- Include FlowchartBuilder -->
+    <script src="/static/js/flow_builder.js"></script>
+
+    <script>
+        // Initialize FlowchartBuilder for testing
+        let flowchartBuilder;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Create a minimal FlowchartBuilder instance for testing
+            flowchartBuilder = new FlowchartBuilder();
+            
+            // Create test nodes
+            const testNodes = [
+                {
+                    id: 'test-basic',
+                    type: 'default',
+                    position: { x: 100, y: 100 },
+                    data: {
+                        name: 'Basic Test Node',
+                        prompt: 'This is a basic test node for testing the edit modal.',
+                        isStart: false,
+                        extractVars: [],
+                        modelOptions: { newTemperature: 0.7 }
+                    },
+                    style: { backgroundColor: 'rgb(59, 130, 246)', color: 'white' }
+                },
+                {
+                    id: 'test-advanced',
+                    type: 'greeting',
+                    position: { x: 300, y: 100 },
+                    data: {
+                        name: 'Advanced Test Node',
+                        prompt: 'This is an advanced test node with all features enabled.',
+                        isStart: false,
+                        extractVars: [],
+                        modelOptions: { newTemperature: 0.3 },
+                        loopCondition: true,
+                        loopConditionText: 'Wait until user provides their name',
+                        globalNode: true,
+                        dynamicInterruption: true,
+                        skipUserResponse: false,
+                        blockInterruptions: true,
+                        disableRepeat: false,
+                        conditionOverride: true,
+                        tagName: 'Important',
+                        tagColor: '#ff0000'
+                    },
+                    style: { backgroundColor: 'rgb(34, 197, 94)', color: 'white' }
+                },
+                {
+                    id: 'test-variables',
+                    type: 'response',
+                    position: { x: 500, y: 100 },
+                    data: {
+                        name: 'Variable Extraction Node',
+                        prompt: 'This node tests variable extraction functionality.',
+                        isStart: false,
+                        extractVars: [
+                            { field: 'user_name', type: 'String', description: 'Customer name' },
+                            { field: 'user_age', type: 'Number', description: 'Customer age' },
+                            { field: 'is_interested', type: 'Boolean', description: 'Interest status' }
+                        ],
+                        extractSettings: {
+                            extractionPrompt: 'custom',
+                            customPrompt: 'Extract the customer information from the conversation.',
+                            ignorePreviouslyExtracted: true
+                        },
+                        modelOptions: { newTemperature: 0.5 }
+                    },
+                    style: { backgroundColor: 'rgb(234, 179, 8)', color: 'white' }
+                },
+                {
+                    id: 'test-complete',
+                    type: 'transfer',
+                    position: { x: 700, y: 100 },
+                    data: {
+                        name: 'Complete Feature Node',
+                        prompt: 'This node has all features enabled for comprehensive testing.',
+                        isStart: false,
+                        extractVars: [
+                            { field: 'contact_reason', type: 'String', description: 'Reason for contact' },
+                            { field: 'priority_level', type: 'Number', description: 'Priority from 1-10' }
+                        ],
+                        extractSettings: {
+                            extractionPrompt: 'detailed',
+                            ignorePreviouslyExtracted: false
+                        },
+                        modelOptions: { newTemperature: 0.8 },
+                        loopCondition: true,
+                        loopConditionText: 'Continue until all required information is collected',
+                        globalNode: false,
+                        dynamicInterruption: false,
+                        skipUserResponse: true,
+                        blockInterruptions: false,
+                        disableRepeat: true,
+                        conditionOverride: false,
+                        tagName: 'Critical',
+                        tagColor: '#ff6600'
+                    },
+                    style: { backgroundColor: 'rgb(249, 115, 22)', color: 'white' }
+                }
+            ];
+            
+            // Add test nodes to FlowchartBuilder
+            flowchartBuilder.nodes = testNodes;
+            
+            // Set up test button event listeners
+            setupTestButtons();
+        });
+        
+        function setupTestButtons() {
+            document.getElementById('testBasicNode').addEventListener('click', () => {
+                testEditModal('test-basic', 'Basic Node Test');
+            });
+            
+            document.getElementById('testAdvancedNode').addEventListener('click', () => {
+                testEditModal('test-advanced', 'Advanced Node Test');
+            });
+            
+            document.getElementById('testVariableNode').addEventListener('click', () => {
+                testEditModal('test-variables', 'Variable Extraction Test');
+            });
+            
+            document.getElementById('testCompleteNode').addEventListener('click', () => {
+                testEditModal('test-complete', 'Complete Feature Test');
+            });
+        }
+        
+        function testEditModal(nodeId, testName) {
+            logTest(`Starting ${testName}...`);
+            
+            try {
+                // Open the edit modal
+                flowchartBuilder.showEditNodeModal(nodeId);
+                
+                // Test that modal is visible
+                const modal = document.getElementById('editNodeModal');
+                if (modal) {
+                    logTest(`✅ Modal created and visible`, 'success');
+                    
+                    // Test form elements
+                    testFormElements(modal, nodeId);
+                    
+                } else {
+                    logTest(`❌ Modal not found`, 'error');
+                }
+                
+            } catch (error) {
+                logTest(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+        
+        function testFormElements(modal, nodeId) {
+            const node = flowchartBuilder.nodes.find(n => n.id === nodeId);
+            let passedTests = 0;
+            let totalTests = 0;
+            
+            // Test basic form elements
+            const elements = [
+                'nodeTypeSelect', 'nodeTitleInput', 'nodePromptInput',
+                'loopConditionToggle', 'globalNodeToggle', 'nodeTagName', 'nodeTagColor'
+            ];
+            
+            elements.forEach(elementId => {
+                totalTests++;
+                const element = modal.querySelector(`#${elementId}`);
+                if (element) {
+                    passedTests++;
+                    logTest(`✅ ${elementId} found and accessible`);
+                } else {
+                    logTest(`❌ ${elementId} not found`, 'error');
+                }
+            });
+            
+            // Test advanced options
+            const advancedElements = [
+                'nodeTemperature', 'dynamicInterruptionToggle', 'skipUserResponseToggle',
+                'blockInterruptionsToggle', 'disableRepeatToggle', 'conditionOverrideToggle'
+            ];
+            
+            advancedElements.forEach(elementId => {
+                totalTests++;
+                const element = modal.querySelector(`#${elementId}`);
+                if (element) {
+                    passedTests++;
+                    logTest(`✅ Advanced: ${elementId} found`);
+                } else {
+                    logTest(`❌ Advanced: ${elementId} not found`, 'error');
+                }
+            });
+            
+            // Test variable extraction elements
+            const extractElements = [
+                'extractVariablesToggle', 'variablesList', 'addVariableBtn',
+                'extractionPromptSelect', 'ignorePreviouslyExtracted'
+            ];
+            
+            extractElements.forEach(elementId => {
+                totalTests++;
+                const element = modal.querySelector(`#${elementId}`);
+                if (element) {
+                    passedTests++;
+                    logTest(`✅ Extract: ${elementId} found`);
+                } else {
+                    logTest(`❌ Extract: ${elementId} not found`, 'error');
+                }
+            });
+            
+            // Test buttons
+            const buttons = ['saveNodeEdit', 'cancelNodeEdit', 'deleteNodeBtn', 'closeEditNodeModal'];
+            buttons.forEach(buttonId => {
+                totalTests++;
+                const button = modal.querySelector(`#${buttonId}`);
+                if (button) {
+                    passedTests++;
+                    logTest(`✅ Button: ${buttonId} found`);
+                } else {
+                    logTest(`❌ Button: ${buttonId} not found`, 'error');
+                }
+            });
+            
+            // Summary
+            const percentage = Math.round((passedTests / totalTests) * 100);
+            if (percentage === 100) {
+                logTest(`🎉 ALL TESTS PASSED! (${passedTests}/${totalTests})`, 'success');
+            } else if (percentage >= 80) {
+                logTest(`⚠️ Most tests passed (${passedTests}/${totalTests} - ${percentage}%)`, 'warning');
+            } else {
+                logTest(`❌ Many tests failed (${passedTests}/${totalTests} - ${percentage}%)`, 'error');
+            }
+        }
+        
+        function logTest(message, type = 'info') {
+            const resultsDiv = document.getElementById('testResults');
+            const div = document.createElement('div');
+            
+            let className = 'text-gray-300';
+            if (type === 'success') className = 'text-green-400';
+            if (type === 'error') className = 'text-red-400';
+            if (type === 'warning') className = 'text-yellow-400';
+            
+            div.className = className;
+            div.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+            
+            resultsDiv.appendChild(div);
+            resultsDiv.scrollTop = resultsDiv.scrollHeight;
+            
+            console.log(message);
+        }
+    </script>
+</body>
+</html>

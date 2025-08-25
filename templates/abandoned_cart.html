@@ -1,0 +1,194 @@
+
+{% extends "layout.html" %}
+
+{% block title %}Abandoned Cart Campaign - WhatsApp Automation{% endblock %}
+
+{% block content %}
+<div class="p-8">
+    <!-- Header Section -->
+    <div class="flex justify-between items-start mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-2">Abandoned Cart Campaign</h1>
+            <p class="text-gray-400 max-w-2xl">Automatically recover lost sales by sending targeted messages to users who didn't complete their purchase.</p>
+        </div>
+        
+        <!-- Cart Reminders Button -->
+        <a href="{{ url_for('cart_reminders') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-3 rounded-lg transition-colors duration-200 flex items-center">
+            <i class="fas fa-shopping-cart mr-2"></i>
+            Cart reminders
+        </a>
+    </div>
+
+    <!-- Metrics Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <!-- Abandoned Carts -->
+        <div class="bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-red-900/30 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-shopping-cart text-red-400 text-lg"></i>
+                        </div>
+                        <div class="text-3xl font-bold text-red-400">0</div>
+                    </div>
+                    <p class="text-gray-300 font-medium">Abandoned Carts</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Received -->
+        <div class="bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-yellow-900/30 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-credit-card text-yellow-400 text-lg"></i>
+                        </div>
+                        <div class="text-lg font-semibold text-gray-300">₹ 0.00 INR</div>
+                    </div>
+                    <p class="text-gray-300 font-medium">Order Received</p>
+                    <p class="text-xs text-gray-500">0 of ₹0 • 0 Reminders</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Conversion -->
+        <div class="bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-green-900/30 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-filter text-green-400 text-lg"></i>
+                        </div>
+                        <div class="text-3xl font-bold text-green-400">0.00%</div>
+                    </div>
+                    <p class="text-gray-300 font-medium">Order Conversion</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delivered To -->
+        <div class="bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-orange-900/30 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-truck text-orange-400 text-lg"></i>
+                        </div>
+                        <div class="text-3xl font-bold text-orange-400">0.00%</div>
+                    </div>
+                    <p class="text-gray-300 font-medium">Delivered To</p>
+                    <p class="text-xs text-gray-500">0 of ₹0 • 0 Reminders</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Read By -->
+        <div class="bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-blue-900/30 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-envelope-open text-blue-400 text-lg"></i>
+                        </div>
+                        <div class="text-3xl font-bold text-blue-400">0.00%</div>
+                    </div>
+                    <p class="text-gray-300 font-medium">Read By</p>
+                    <p class="text-xs text-gray-500">0 of ₹0 • 0 Reminders</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clicked By -->
+        <div class="bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-purple-900/30 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-mouse-pointer text-purple-400 text-lg"></i>
+                        </div>
+                        <div class="text-3xl font-bold text-purple-400">0.00%</div>
+                    </div>
+                    <p class="text-gray-300 font-medium">Clicked By</p>
+                    <p class="text-xs text-gray-500">0 of ₹0 • 0 Reminders</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Data Table Section -->
+    <div class="bg-gray-800 rounded-xl shadow-sm border border-gray-700 overflow-hidden">
+        <!-- Table Controls -->
+        <div class="p-6 border-b border-gray-700">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center">
+                    <label class="text-gray-300 text-sm mr-2">Show</label>
+                    <select class="bg-gray-700 border border-gray-600 rounded-md px-3 py-1 text-sm text-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option>25</option>
+                        <option>50</option>
+                        <option>100</option>
+                    </select>
+                    <span class="text-gray-300 text-sm ml-2">entries</span>
+                </div>
+                
+                <div class="flex items-center">
+                    <label class="text-gray-300 text-sm mr-2">Search:</label>
+                    <input type="text" placeholder="" class="bg-gray-700 border border-gray-600 rounded-md px-3 py-1 text-sm w-40 text-gray-300 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-700 border-b border-gray-600">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Contact</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Number</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Cart ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Total</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Reminders</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Click</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Order ID</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-gray-800">
+                    <!-- Empty State -->
+                    <tr>
+                        <td colspan="7" class="px-6 py-16 text-center">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                                    <i class="fas fa-shopping-cart text-gray-500 text-2xl"></i>
+                                </div>
+                                <p class="text-gray-400 font-medium mb-1">No abandoned carts yet</p>
+                                <p class="text-gray-500 text-sm">Data will appear here once users abandon their carts.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Table Footer -->
+        <div class="px-6 py-4 border-t border-gray-700 bg-gray-700">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="text-sm text-gray-300">
+                    Showing 0 to 0 of 0 entries
+                </div>
+                
+                <div class="flex items-center space-x-1">
+                    <button class="px-3 py-1 text-sm text-gray-400 bg-gray-800 border border-gray-600 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Previous
+                    </button>
+                    <button class="px-3 py-1 text-sm text-white bg-blue-600 border border-blue-600 rounded-md">
+                        1
+                    </button>
+                    <button class="px-3 py-1 text-sm text-gray-400 bg-gray-800 border border-gray-600 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

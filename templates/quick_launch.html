@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Launch - WhatsApp Broadcast</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .quick-launch-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: var(--bs-gray-800);
+            border-radius: 10px;
+        }
+
+        .step {
+            padding: 0.75rem 1.5rem;
+            margin: 0 0.5rem;
+            border-radius: 25px;
+            background: var(--bs-gray-700);
+            color: var(--bs-gray-400);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .step.active {
+            background: var(--bs-primary);
+            color: white;
+            box-shadow: 0 4px 8px rgba(13, 110, 253, 0.3);
+        }
+
+        .step.completed {
+            background: var(--bs-success);
+            color: white;
+        }
+
+        .preview-panel {
+            position: sticky;
+            top: 2rem;
+            height: fit-content;
+        }
+
+        .whatsapp-preview {
+            background: #128C7E;
+            border-radius: 15px;
+            padding: 1rem;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .message-bubble {
+            background: #DCF8C6;
+            color: #000;
+            padding: 0.75rem;
+            border-radius: 10px;
+            margin: 0.5rem 0;
+            max-width: 280px;
+            word-wrap: break-word;
+        }
+
+        .variable-mapping {
+            background: var(--bs-gray-800);
+            border: 1px solid var(--bs-gray-600);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .mapping-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .mapping-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .placeholder-badge {
+            background: var(--bs-primary);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.875rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .validation-issues {
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .success-alert {
+            background: rgba(25, 135, 84, 0.1);
+            border: 1px solid rgba(25, 135, 84, 0.3);
+        }
+
+        .error-alert {
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn-launch {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            border: none;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-launch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .contact-stats {
+            background: var(--bs-gray-800);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--bs-primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="quick-launch-container">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-rocket text-primary me-2"></i>Quick Launch</h1>
+            <div>
+                <a href="/broadcast" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-list me-1"></i>View Broadcasts
+                </a>
+                <a href="/templates" class="btn btn-outline-primary">
+                    <i class="fas fa-file-alt me-1"></i>Manage Templates
+                </a>
+            </div>
+        </div>
+
+        <!-- Step Indicator -->
+        <div class="step-indicator">
+            <div class="step active" id="step-template">
+                <i class="fas fa-file-alt me-2"></i>Template
+            </div>
+            <div class="step" id="step-contacts">
+                <i class="fas fa-users me-2"></i>Contacts
+            </div>
+            <div class="step" id="step-mapping">
+                <i class="fas fa-map me-2"></i>Variables
+            </div>
+            <div class="step" id="step-launch">
+                <i class="fas fa-rocket me-2"></i>Launch
+            </div>
+        </div>
+
+        <!-- Error/Success Messages -->
+        <div id="alert-container"></div>
+
+        <!-- Main Content Grid -->
+        <div class="row">
+            <!-- Left Column: Configuration -->
+            <div class="col-lg-8">
+                <!-- Step 1: Template Selection -->
+                <div class="card mb-4" id="template-section">
+                    <div class="card-header">
+                        <h5><i class="fas fa-file-alt me-2"></i>Select Template</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="template-select" class="form-label">Choose WhatsApp Template</label>
+                            <select class="form-select" id="template-select">
+                                <option value="">Loading templates...</option>
+                            </select>
+                            <div class="form-text">Only approved templates are shown</div>
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn btn-primary" onclick="proceedToContacts()" id="proceed-contacts-btn">
+                                Next: Select Contacts <i class="fas fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Contact Selection -->
+                <div class="card mb-4" id="contacts-section" style="display: none;">
+                    <div class="card-header">
+                        <h5><i class="fas fa-users me-2"></i>Select Contact List</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="contact-list-select" class="form-label">Choose Contact List</label>
+                            <select class="form-select" id="contact-list-select">
+                                <option value="">Loading contact lists...</option>
+                            </select>
+                        </div>
+
+                        <div id="contact-validation-container" style="display: none;">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-info-circle me-2"></i>Contact Validation</h6>
+                                <div id="validation-summary"></div>
+                            </div>
+
+                            <div id="validation-issues" class="validation-issues" style="display: none;">
+                                <div class="alert alert-warning">
+                                    <h6><i class="fas fa-exclamation-triangle me-2"></i>Issues Found</h6>
+                                    <ul id="issues-list" class="mb-0"></ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <button type="button" class="btn btn-secondary" onclick="backToTemplate()">
+                                <i class="fas fa-arrow-left me-1"></i> Back
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="proceedToMapping()" id="proceed-mapping-btn" disabled>
+                                Next: Map Variables <i class="fas fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Variable Mapping -->
+                <div class="card mb-4" id="mapping-section" style="display: none;">
+                    <div class="card-header">
+                        <h5><i class="fas fa-map me-2"></i>Map Template Variables</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="mapping-container">
+                            <div class="text-center text-muted">
+                                <div class="loading-spinner"></div>
+                                <p class="ms-2 d-inline">Loading template variables...</p>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <button type="button" class="btn btn-secondary" onclick="backToContacts()">
+                                <i class="fas fa-arrow-left me-1"></i> Back
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="proceedToLaunch()" id="proceed-launch-btn" disabled>
+                                Next: Launch <i class="fas fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Launch -->
+                <div class="card mb-4" id="launch-section" style="display: none;">
+                    <div class="card-header">
+                        <h5><i class="fas fa-rocket me-2"></i>Ready to Launch</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="broadcast-name" class="form-label">Broadcast Name</label>
+                            <input type="text" class="form-control" id="broadcast-name" placeholder="Enter broadcast name">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="broadcast-description" class="form-label">Description (Optional)</label>
+                            <textarea class="form-control" id="broadcast-description" rows="2" placeholder="Brief description of this broadcast"></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button type="button" class="btn btn-secondary" onclick="backToMapping()">
+                                <i class="fas fa-arrow-left me-1"></i> Back
+                            </button>
+                            <button type="button" class="btn btn-launch" onclick="launchBroadcast()" id="launch-btn">
+                                <i class="fas fa-rocket me-2"></i>Launch Broadcast
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Preview & Summary -->
+            <div class="col-lg-4">
+                <div class="preview-panel">
+                    <!-- Template Preview -->
+                    <div class="card mb-3" id="template-preview" style="display: none;">
+                        <div class="card-header">
+                            <h6><i class="fas fa-eye me-2"></i>Template Preview</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="whatsapp-preview">
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fab fa-whatsapp me-2"></i>
+                                    <strong>WhatsApp Business</strong>
+                                </div>
+                                <div id="preview-content">
+                                    <div class="message-bubble">
+                                        Select a template to see preview
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Summary -->
+                    <div class="card mb-3" id="contact-summary" style="display: none;">
+                        <div class="card-header">
+                            <h6><i class="fas fa-users me-2"></i>Contact Summary</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="contact-stats">
+                                <div class="stat-number" id="contact-count">0</div>
+                                <div class="text-muted">Contacts Selected</div>
+                            </div>
+                            <div id="contact-details">
+                                <small class="text-muted">Select a contact list to see details</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Launch Summary -->
+                    <div class="card" id="launch-summary" style="display: none;">
+                        <div class="card-header">
+                            <h6><i class="fas fa-clipboard-check me-2"></i>Launch Summary</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <strong>Template:</strong>
+                                <span id="summary-template" class="text-muted">None selected</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Variables:</strong>
+                                <span id="summary-variables" class="text-muted">None mapped</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Contacts:</strong>
+                                <span id="summary-contacts" class="text-muted">None selected</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loadingModal" class="modal fade" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center">
+                    <div class="loading-spinner mb-3"></div>
+                    <h5 id="loading-text">Launching broadcast...</h5>
+                    <p class="text-muted mb-0">Please wait while we process your broadcast</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% raw %}
+    <script>
+        // Global state
+        let selectedTemplate = null;
+        let selectedContactList = null;
+        let contactLists = [];
+        let templates = [];
+        let variableMapping = {};
+        let templatePlaceholders = [];
+        let contactColumns = [];
+        let previewContact = null;
+        let loadingModal = null;
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+            loadTemplates();
+            loadContactLists();
+            resetSteps(); // Initialize steps
+        });
+
+        // Step navigation functions
+        function proceedToContacts() {
+            if (!selectedTemplate) {
+                showAlert('error', 'Please select a template first.');
+                return;
+            }
+
+            hideSection('template-section');
+            showSection('contacts-section');
+            updateStepProgress('template', 'completed');
+            updateStepProgress('contacts', 'active');
+        }
+
+        function proceedToMapping() {
+            if (!selectedContactList) {
+                showAlert('error', 'Please select a contact list first.');
+                return;
+            }
+
+            hideSection('contacts-section');
+            showSection('mapping-section');
+            updateStepProgress('contacts', 'completed');
+            updateStepProgress('mapping', 'active');
+
+            loadTemplateVariables();
+        }
+
+        function proceedToLaunch() {
+            if (!validateVariableMapping()) {
+                showAlert('error', 'Please complete all variable mappings.');
+                return;
+            }
+
+            hideSection('mapping-section');
+            showSection('launch-section');
+            updateStepProgress('mapping', 'completed');
+            updateStepProgress('launch', 'active');
+
+            updateLaunchSummary();
+            document.getElementById('launch-summary').style.display = 'block';
+        }
+
+
+        // Back navigation
+        function backToTemplate() {
+            hideSection('contacts-section');
+            showSection('template-section');
+            updateStepProgress('contacts', '');
+            updateStepProgress('template', 'active');
+        }
+
+        function backToContacts() {
+            hideSection('mapping-section');
+            showSection('contacts-section');
+            updateStepProgress('mapping', '');
+            updateStepProgress('contacts', 'active');
+        }
+
+        function backToMapping() {
+            hideSection('launch-section');
+            showSection('mapping-section');
+            updateStepProgress('launch', '');
+            updateStepProgress('mapping', 'active');
+        }
+
+        // Load data functions
+        async function loadTemplates() {
+            try {
+                const response = await fetch('/api/broadcast/templates');
+                const data = await response.json();
+
+                if (data.success) {
+                    templates = data.templates;
+                    populateTemplateSelect();
+                } else {
+                    showAlert('error', 'Failed to load templates: ' + data.error);
+                }
+            } catch (error) {
+                showAlert('error', 'Error loading templates: ' + error.message);
+            }
+        }
+
+        async function loadContactLists() {
+            try {
+                const response = await fetch('/api/contact-lists');
+                const data = await response.json();
+
+                if (data.success) {
+                    contactLists = data.contact_lists;
+                    populateContactListSelect();
+                } else {
+                    showAlert('error', 'Failed to load contact lists: ' + data.error);
+                }
+            } catch (error) {
+                showAlert('error', 'Error loading contact lists: ' + error.message);
+            }
+        }
+
+        async function loadTemplateVariables() {
+            if (!selectedTemplate) return;
+
+            try {
+                const response = await fetch(`/api/templates/${selectedTemplate.id}/placeholders`);
+                const data = await response.json();
+
+                if (data.success) {
+                    templatePlaceholders = data.placeholders;
+                    renderVariableMapping();
+                    updatePreview();
+                } else {
+                    showAlert('error', 'Failed to load template variables: ' + data.error);
+                }
+            } catch (error) {
+                showAlert('error', 'Error loading template variables: ' + error.message);
+            }
+        }
+
+        async function loadContactColumns() {
+            if (!selectedContactList) return;
+
+            try {
+                const response = await fetch(`/api/contact-lists/${selectedContactList}/columns`);
+                const data = await response.json();
+
+                if (data.success) {
+                    contactColumns = data.columns;
+                    loadPreviewContact();
+                    validateContactData();
+                } else {
+                    showAlert('error', 'Failed to load contact columns: ' + data.error);
+                }
+            } catch (error) {
+                showAlert('error', 'Error loading contact columns: ' + error.message);
+            }
+        }
+
+        async function loadPreviewContact() {
+            if (!selectedContactList) return;
+
+            try {
+                const response = await fetch(`/api/contact-lists/${selectedContactList}/preview`);
+                const data = await response.json();
+
+                if (data.success) {
+                    previewContact = data.preview_contact;
+                    updatePreview();
+                } else {
+                    console.warn('Failed to load preview contact:', data.error);
+                }
+            } catch (error) {
+                console.warn('Error loading preview contact:', error.message);
+            }
+        }
+
+        // UI population functions
+        function populateTemplateSelect() {
+            const select = document.getElementById('template-select');
+            select.innerHTML = '<option value="">Select a template...</option>';
+
+            templates.forEach(template => {
+                const option = document.createElement('option');
+                option.value = template.id;
+                option.textContent = `${template.name} (${template.category})`;
+                select.appendChild(option);
+            });
+        }
+
+        function populateContactListSelect() {
+            const select = document.getElementById('contact-list-select');
+            select.innerHTML = '<option value="">Select a contact list...</option>';
+
+            contactLists.forEach(list => {
+                const option = document.createElement('option');
+                option.value = list.id;
+                option.textContent = `${list.name} (${list.contact_count} contacts)`;
+                select.appendChild(option);
+            });
+        }
+
+        function renderVariableMapping() {
+            const container = document.getElementById('mapping-container');
+
+            if (templatePlaceholders.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-success">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <p>This template has no variables to map. You can proceed to the next step.</p>
+                    </div>
+                `;
+                document.getElementById('proceed-launch-btn').disabled = false;
+                return;
+            }
+
+            let html = '<div class="mb-3"><h6>Map each placeholder to a contact field or fixed value:</h6></div>';
+
+            templatePlaceholders.forEach(placeholder => {
+                const placeholderKey = placeholder.toString();
+                html += `
+                    <div class="variable-mapping">
+                        <div class="mapping-row">
+                            <div class="placeholder-badge">\{\{${placeholder}\}\}</div>
+                            <div class="flex-grow-1">
+                                <select class="form-select" id="mapping-type-${placeholder}" onchange="onMappingTypeChange(${JSON.stringify(placeholder)})">
+                                    <option value="">Select mapping type...</option>
+                                    <option value="column">Contact Field</option>
+                                    <option value="fixed">Fixed Value</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mapping-row" id="mapping-value-row-${placeholder}" style="display: none;">
+                            <div style="min-width: 60px;"></div>
+                            <div class="flex-grow-1">
+                                <select class="form-select" id="mapping-value-${placeholder}" style="display: none;">
+                                    <option value="">Select field...</option>
+                                </select>
+                                <input type="text" class="form-control" id="mapping-fixed-${placeholder}" placeholder="Enter fixed value" style="display: none;">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // Load contact columns for dropdowns
+            if (contactColumns.length > 0) {
+                updateContactFieldOptions();
+            }
+        }
+
+        function updateContactFieldOptions() {
+            templatePlaceholders.forEach(placeholder => {
+                const select = document.getElementById(`mapping-value-${placeholder}`);
+                if (select) {
+                    select.innerHTML = '<option value="">Select field...</option>';
+                    contactColumns.forEach(column => {
+                        const option = document.createElement('option');
+                        option.value = column;
+                        option.textContent = column.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        select.appendChild(option);
+                    });
+                }
+            });
+        }
+
+        // Event handlers
+        document.getElementById('template-select').addEventListener('change', function() {
+            const templateId = this.value;
+            selectedTemplate = templates.find(t => t.id == templateId);
+
+            if (selectedTemplate) {
+                document.getElementById('proceed-contacts-btn').disabled = false;
+                document.getElementById('template-preview').style.display = 'block';
+                updatePreview();
+            } else {
+                document.getElementById('proceed-contacts-btn').disabled = true;
+                document.getElementById('template-preview').style.display = 'none';
+                selectedTemplate = null;
+            }
+        });
+
+        document.getElementById('contact-list-select').addEventListener('change', function() {
+            const listId = this.value;
+            const list = contactLists.find(l => l.id === listId);
+
+            if (list) {
+                selectedContactList = listId;
+                document.getElementById('proceed-mapping-btn').disabled = false;
+                document.getElementById('contact-summary').style.display = 'block';
+                document.getElementById('contact-count').textContent = list.contact_count;
+                document.getElementById('contact-details').innerHTML = `
+                    <div><strong>List:</strong> ${list.name}</div>
+                    <div class="text-muted small">Created: ${list.created_at || 'Unknown'}</div>
+                `;
+                loadContactColumns();
+            } else {
+                selectedContactList = null;
+                document.getElementById('proceed-mapping-btn').disabled = true;
+                document.getElementById('contact-summary').style.display = 'none';
+            }
+        });
+
+        function onMappingTypeChange(placeholder) {
+            const type = document.getElementById(`mapping-type-${placeholder}`).value;
+            const valueRow = document.getElementById(`mapping-value-row-${placeholder}`);
+            const selectField = document.getElementById(`mapping-value-${placeholder}`);
+            const fixedField = document.getElementById(`mapping-fixed-${placeholder}`);
+
+            // Clear previous listeners to avoid duplicates
+            selectField.onchange = null;
+            fixedField.oninput = null;
+
+            if (type === 'column') {
+                valueRow.style.display = 'flex';
+                selectField.style.display = 'block';
+                fixedField.style.display = 'none';
+                selectField.addEventListener('change', () => updateVariableMapping(placeholder));
+            } else if (type === 'fixed') {
+                valueRow.style.display = 'flex';
+                selectField.style.display = 'none';
+                fixedField.style.display = 'block';
+                fixedField.addEventListener('input', () => updateVariableMapping(placeholder));
+            } else {
+                valueRow.style.display = 'none';
+                delete variableMapping[placeholder];
+            }
+
+            updateVariableMapping(placeholder);
+            updatePreview();
+            validateMappingCompletion();
+        }
+
+        function updateVariableMapping(placeholder) {
+            const type = document.getElementById(`mapping-type-${placeholder}`).value;
+            let value = '';
+
+            if (type === 'column') {
+                value = document.getElementById(`mapping-value-${placeholder}`).value;
+            } else if (type === 'fixed') {
+                value = document.getElementById(`mapping-fixed-${placeholder}`).value;
+            }
+
+            if (type && value) {
+                variableMapping[placeholder] = { type, value };
+            } else {
+                delete variableMapping[placeholder];
+            }
+
+            validateMappingCompletion();
+        }
+
+        function validateMappingCompletion() {
+            const allMapped = templatePlaceholders.every(placeholder =>
+                variableMapping.hasOwnProperty(placeholder) && variableMapping[placeholder].value
+            );
+            document.getElementById('proceed-launch-btn').disabled = !allMapped;
+        }
+
+        function validateVariableMapping() {
+            return templatePlaceholders.every(placeholder =>
+                variableMapping.hasOwnProperty(placeholder) &&
+                variableMapping[placeholder].value
+            );
+        }
+
+        async function validateContactData() {
+            if (!selectedContactList || templatePlaceholders.length === 0) return;
+
+            try {
+                const mappedColumns = Object.values(variableMapping)
+                    .filter(m => m.type === 'column')
+                    .map(m => m.value);
+
+                const response = await fetch(`/api/contact-lists/${selectedContactList}/validate-columns`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mapped_columns: mappedColumns })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showValidationResults(data);
+                }
+            } catch (error) {
+                console.warn('Contact validation failed:', error.message);
+            }
+        }
+
+        function showValidationResults(validation) {
+            const container = document.getElementById('contact-validation-container');
+            const summary = document.getElementById('validation-summary');
+            const issues = document.getElementById('validation-issues');
+            const issuesList = document.getElementById('issues-list');
+
+            container.style.display = 'block';
+
+            summary.innerHTML = `
+                <strong>${validation.valid_contacts}/${validation.total_contacts}</strong> contacts have all required data
+            `;
+
+            if (validation.hasIssues) {
+                issues.style.display = 'block';
+                let issuesHtml = '';
+
+                if (validation.missing_columns.length > 0) {
+                    issuesHtml += `<li>Missing columns: ${validation.missing_columns.join(', ')}</li>`;
+                }
+
+                if (validation.empty_columns.length > 0) {
+                    issuesHtml += `<li>Columns with empty values: ${validation.empty_columns.join(', ')}</li>`;
+                }
+
+                issuesList.innerHTML = issuesHtml;
+            } else {
+                issues.style.display = 'none';
+            }
+        }
+
+        function updatePreview() {
+            if (!selectedTemplate) return;
+
+            let previewText = selectedTemplate.name;
+
+            if (previewContact && Object.keys(variableMapping).length > 0) {
+                previewText = `Sample message with mapped variables:\n`;
+                Object.entries(variableMapping).forEach(([placeholder, mapping]) => {
+                    let value = mapping.value;
+                    if (mapping.type === 'column' && previewContact && previewContact.hasOwnProperty(mapping.value)) {
+                        value = previewContact[mapping.value] || mapping.value;
+                    }
+                    previewText += `{{${placeholder}}} → ${value}\n`;
+                });
+            } else if (selectedTemplate && templatePlaceholders.length > 0) {
+                previewText = "Mapping variables will update this preview.";
+            } else if (selectedTemplate && templatePlaceholders.length === 0) {
+                previewText = "This template has no variables to map.";
+            }
+
+
+            document.getElementById('preview-content').innerHTML = `
+                <div class="message-bubble">${previewText.replace(/\n/g, '<br>')}</div>
+            `;
+        }
+
+        function updateLaunchSummary() {
+            document.getElementById('summary-template').textContent = selectedTemplate ? selectedTemplate.name : 'None selected';
+            document.getElementById('summary-variables').textContent = Object.keys(variableMapping).length + ' mapped';
+
+            const selectedList = contactLists.find(l => l.id === selectedContactList);
+            document.getElementById('summary-contacts').textContent = selectedList ?
+                `${selectedList.name} (${selectedList.contact_count} contacts)` : 'None selected';
+        }
+
+        async function launchBroadcast() {
+            const broadcastName = document.getElementById('broadcast-name').value.trim();
+            const broadcastDescription = document.getElementById('broadcast-description').value.trim();
+
+            if (!broadcastName) {
+                showAlert('error', 'Please enter a broadcast name.');
+                return;
+            }
+
+            if (!selectedTemplate || !selectedContactList) {
+                showAlert('error', 'Please complete all steps before launching.');
+                return;
+            }
+
+            showLoadingModal();
+
+            try {
+                const createResponse = await fetch('/api/broadcast/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: broadcastName,
+                        description: broadcastDescription,
+                        templates: [{
+                            templateId: selectedTemplate.id,
+                            delay: 0,
+                            variable_map: variableMapping
+                        }]
+                    })
+                });
+
+                const createResult = await createResponse.json();
+
+                if (!createResult.success) {
+                    throw new Error(createResult.error);
+                }
+
+                const launchResponse = await fetch('/api/broadcast/launch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        broadcast_id: createResult.broadcast_id,
+                        contact_list_id: selectedContactList,
+                        template_id: selectedTemplate.id,
+                        variable_map: variableMapping
+                    })
+                });
+
+                const launchResult = await launchResponse.json();
+
+                if (launchResult.success) {
+                    hideLoadingModal();
+                    showAlert('success', `Broadcast launched successfully! ${launchResult.contacts_count} contacts will receive the message.`);
+                    setTimeout(() => {
+                        window.location.href = '/broadcast';
+                    }, 2000);
+                } else {
+                    throw new Error(launchResult.error);
+                }
+
+            } catch (error) {
+                hideLoadingModal();
+                showAlert('error', 'Failed to launch broadcast: ' + error.message);
+            }
+        }
+
+        // Utility functions
+        function showSection(sectionId) {
+            document.getElementById(sectionId).style.display = 'block';
+        }
+
+        function hideSection(sectionId) {
+            document.getElementById(sectionId).style.display = 'none';
+        }
+
+        function updateStepProgress(stepName, status) {
+            const step = document.getElementById(`step-${stepName}`);
+            step.className = `step ${status}`;
+        }
+
+        function resetSteps() {
+            // Set initial active step to Template
+            updateStepProgress('template', 'active');
+            // Ensure other steps are not marked as active or completed initially
+            updateStepProgress('contacts', '');
+            updateStepProgress('mapping', '');
+            updateStepProgress('launch', '');
+        }
+
+        function showAlert(type, message) {
+            const alertContainer = document.getElementById('alert-container');
+            const alertClass = type === 'error' ? 'alert-danger error-alert' : 'alert-success success-alert';
+            const icon = type === 'error' ? 'fas fa-exclamation-triangle' : 'fas fa-check-circle';
+
+            alertContainer.innerHTML = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                    <i class="${icon} me-2"></i>${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    const alert = alertContainer.querySelector('.alert');
+                    if (alert) {
+                        bootstrap.Alert.getInstance(alert)?.close();
+                    }
+                }, 5000);
+            }
+        }
+
+        function showLoadingModal() {
+            loadingModal.show();
+        }
+
+        function hideLoadingModal() {
+            loadingModal.hide();
+        }
+    </script>
+    {% endraw %}
+</body>
+</html>

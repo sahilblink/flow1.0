@@ -1,54 +1,40 @@
-# Hello World Flask Application
+# WhatsApp Business OAuth Integration
 
 ## Overview
-
-This is a simple Flask web application that demonstrates basic web development concepts with Python. The application serves a "Hello World" page with interactive elements, combining server-side Python with client-side HTML, CSS, and JavaScript. It features a clean, modern interface using Bootstrap with a dark theme, interactive buttons for displaying dynamic messages, and a REST API endpoint for demonstrating backend functionality.
+This project is a Flask-based web application designed to integrate with Meta's WhatsApp Business API via OAuth. Its primary purpose is to enable businesses to connect their WhatsApp Business accounts for automated messaging and customer management. The application aims to provide a streamlined interface for OAuth authentication, paving the way for advanced communication features and enhanced customer engagement.
 
 ## User Preferences
-
 Preferred communication style: Simple, everyday language.
 
 ## System Architecture
+The application employs a server-side rendered architecture using Flask for the backend and Jinja2 templates with Tailwind CSS for the frontend. Data persistence is managed via PostgreSQL with SQLAlchemy ORM. The core authentication mechanism utilizes the OAuth 2.0 flow with Meta's platform, including session management. The application features a base layout template with flash message support for user feedback. Key architectural decisions include:
 
-### Frontend Architecture
-- **Template Engine**: Uses Flask's built-in Jinja2 templating system to render HTML templates
-- **CSS Framework**: Bootstrap 5 with Replit's dark theme for consistent styling and responsive design
-- **JavaScript**: Vanilla JavaScript for client-side interactivity, including dynamic message display and API calls
-- **Icons**: Feather Icons library for scalable vector icons throughout the interface
-- **Static Assets**: Organized into separate directories for CSS and JavaScript files
-
-### Backend Architecture
-- **Web Framework**: Flask - a lightweight Python web framework chosen for its simplicity and ease of use
-- **Application Structure**: Single-file application (app.py) with clean separation of routes and logic
-- **Configuration**: Environment-based configuration for session secrets and deployment settings
-- **Logging**: Built-in Python logging configured for debugging and development
-- **Development Server**: Flask's built-in development server with debug mode enabled
-
-### API Design
-- **REST Endpoint**: Simple JSON API endpoint (`/api/hello`) that returns structured data
-- **Response Format**: Consistent JSON responses with message and status fields
-- **Error Handling**: Basic Flask error handling with debug mode for development
-
-### Static File Serving
-- **CSS Organization**: Custom styles in separate CSS file with CSS custom properties for theming
-- **JavaScript Modules**: Modular JavaScript with DOM manipulation and event handling
-- **Asset Management**: Flask's url_for() function for proper static file URL generation
+-   **Frontend**: Jinja2 templates with Tailwind CSS for styling and responsive design.
+-   **Backend**: Flask application responsible for routing, server-side template rendering, and API interactions.
+-   **Database**: PostgreSQL with SQLAlchemy ORM for managing user data, chat logs, flowchart templates, and business account details.
+    -   **Models**: User, ChatLog, FlowchartTemplate, BusinessAccount.
+-   **Authentication**: Implements OAuth 2.0 with Meta (Facebook) as the provider, configured with specific scopes (`business_management`, `whatsapp_business_management`, `whatsapp_business_messaging`) for comprehensive WhatsApp Business API access.
+-   **Session Management**: Configured with a secret key for secure user sessions.
+-   **UI/UX**: Emphasis on a professional dark theme, conditional button displays based on authentication state, and an integrated alert system for user feedback.
+-   **Technical Implementations**:
+    -   **Flask Application Core**: Handles OAuth configuration, database integration, CORS support, and logging.
+    -   **Data Flow**: Designed for user-initiated OAuth authentication, redirection to Meta, authorization, and subsequent token exchange (pending full implementation).
+    -   **Flowchart Management**: Supports AI-generated conversation flowcharts, their persistence, and dynamic loading for conversational automation. Includes features for node editing, drag & drop, and real-time simulation.
+    -   **WhatsApp Integration**: Built with production-ready webhook integration for live flowchart-driven conversations, chat logging, and smart replies using an LLM.
+    -   **API Integration**: Core functionality revolves around API interactions for flowchart generation, saving, and testing.
 
 ## External Dependencies
+The project integrates with the following external services and libraries:
 
-### CDN Dependencies
-- **Bootstrap CSS**: Replit's custom dark theme variant for consistent styling
-- **Feather Icons**: Lightweight icon library loaded from unpkg.com CDN
-
-### Python Dependencies
-- **Flask**: Core web framework for routing, templating, and request handling
-- **Python Standard Library**: Uses os and logging modules for configuration and debugging
-
-### Development Dependencies
-- **Flask Debug Mode**: Built-in development server with hot reloading and error debugging
-- **Environment Variables**: Support for SESSION_SECRET configuration through environment variables
-
-### Hosting Requirements
-- **Python Runtime**: Requires Python 3.x environment
-- **Port Configuration**: Configured to run on port 5000 with host binding to 0.0.0.0 for container deployment
-- **Static File Serving**: Requires web server capable of serving static assets from /static directory
+-   **Python Packages**:
+    -   `Flask`: Web framework.
+    -   `Flask-CORS`: Cross-Origin Resource Sharing support.
+    -   `SQLAlchemy`: ORM for database interaction.
+-   **CDN Resources**:
+    -   `Bootstrap`: UI framework (Replit-hosted dark theme variant).
+    -   `Font Awesome`: Icon library.
+-   **Third-Party Services**:
+    -   **Meta for Developers**: OAuth provider and platform for WhatsApp Business API access.
+    -   **Replit**: Hosting platform.
+    -   **OpenRouter API**: For LLM integrations (e.g., `openai/gpt-4o-mini`) used in smart replies and AI flowchart generation.
+    -   **PostgreSQL**: Database solution.

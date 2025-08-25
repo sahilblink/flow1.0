@@ -1,0 +1,187 @@
+{% extends "layout.html" %}
+
+{% block title %}AI Generator - Blink.AI{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header Section -->
+        <div class="mb-8">
+            <div class="flex items-center mb-4">
+                <a href="/generate-pathway" class="text-gray-400 hover:text-white mr-4">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                </a>
+                <h1 class="text-2xl font-bold text-white">Generate WhatsApp Chatbot Flow with AI</h1>
+            </div>
+        </div>
+
+        <!-- Form Section -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-8">
+            <form id="aiGeneratorForm" onsubmit="generateFlowchart(event)">
+                <div class="mb-6">
+                    <label for="prompt" class="block text-sm font-medium text-gray-300 mb-2">Prompt</label>
+                    <h2 class="text-xl font-semibold text-white mb-4">Describe Your WhatsApp Chatbot Flow</h2>
+                    <p class="text-gray-400 mb-4">Provide a detailed description of what you want your WhatsApp chatbot to do. Include the purpose (lead capture, onboarding, customer service), target audience, and key information you want to collect.</p>
+
+                    <div class="mb-4">
+                        <label for="prompt" class="block text-sm font-medium text-gray-300 mb-2">Use Case Description</label>
+                        <textarea 
+                            id="prompt" 
+                            name="prompt" 
+                            rows="8" 
+                            class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Example: I want a chatbot to qualify leads for interior design services. It should ask about their space type (residential/commercial), budget range, timeline, and style preferences, then collect contact information for qualified prospects."
+                            required></textarea>
+                    </div>
+                </div>
+
+                <!-- AI Model Selection -->
+                <div class="mb-6">
+                    <label for="model" class="block text-sm font-medium text-gray-300 mb-2">AI Model (Speed vs Quality)</label>
+                    <select id="model" name="model" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="meta-llama/llama-3.1-70b-instruct">🚀 Llama 3.1 70B (Fastest, Recommended)</option>
+                        <option value="anthropic/claude-3.5-sonnet">⚡ Claude 3.5 Sonnet (Fast & Reliable)</option>
+                        <option value="google/gemini-pro-1.5">🔥 Gemini Pro 1.5 (Google, Fast)</option>
+                        <option value="meta-llama/llama-3.1-8b-instruct">⚡ Llama 3.1 8B (Ultra Fast)</option>
+                        <option value="openai/gpt-4o-mini">🐌 GPT-4o Mini (Slower, Original)</option>
+                    </select>
+                    <p class="text-gray-400 text-sm mt-2">Choose a faster model to avoid timeouts. Llama 3.1 70B is recommended for best speed-quality balance.</p>
+                </div>
+
+                <!-- Debug Mode -->
+                <div class="mb-6">
+                    <label class="flex items-center">
+                        <input type="checkbox" name="debug_mode" value="true" class="mr-2 text-blue-500 bg-gray-700 border-gray-600 rounded focus:ring-blue-500">
+                        <span class="text-gray-300">🔍 Debug Mode</span>
+                    </label>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex justify-end">
+                    <button type="submit" id="generateFlowBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg flex items-center">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        Generate WhatsApp Flow
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Example Prompts Section -->
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h3 class="text-lg font-semibold text-white mb-4">Example Prompts</h3>
+            <p class="text-gray-400 mb-4">Click on any of these examples to use them as a starting point.</p>
+
+            <div class="space-y-4">
+                <div class="bg-gray-700 p-4 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors" onclick="setPrompt('I want a chatbot to qualify leads for interior design services. It should ask about their space type (residential/commercial), budget range, timeline, and style preferences, then collect contact information for qualified prospects.')">
+                    <h4 class="font-medium text-white mb-2">🏠 Interior Design Lead Qualification</h4>
+                    <p class="text-sm text-gray-300">"I want a chatbot to qualify leads for interior design services. It should ask about their space type (residential/commercial), budget range, timeline, and style preferences, then collect contact information for qualified prospects."</p>
+                </div>
+
+                <div class="bg-gray-700 p-4 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors" onclick="setPrompt('Create a WhatsApp chatbot for restaurant reservations. Ask for party size, preferred date and time, any dietary restrictions, and collect customer name and phone number. If fully booked, offer alternative times.')">
+                    <h4 class="font-medium text-white mb-2">🍽️ Restaurant Reservations</h4>
+                    <p class="text-sm text-gray-300">"Create a WhatsApp chatbot for restaurant reservations. Ask for party size, preferred date and time, any dietary restrictions, and collect customer name and phone number. If fully booked, offer alternative times."</p>
+                </div>
+
+                <div class="bg-gray-700 p-4 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors" onclick="setPrompt('Build a WhatsApp chatbot for a fitness studio to handle class bookings. Ask about fitness level, preferred class types, schedule availability, and collect member details. Offer trial classes to new members.')">
+                    <h4 class="font-medium text-white mb-2">💪 Fitness Studio Booking</h4>
+                    <p class="text-sm text-gray-300">"Build a WhatsApp chatbot for a fitness studio to handle class bookings. Ask about fitness level, preferred class types, schedule availability, and collect member details. Offer trial classes to new members."</p>
+                </div>
+
+                <div class="bg-gray-700 p-4 rounded-lg cursor-pointer hover:bg-gray-600 transition-colors" onclick="setPrompt('Design a WhatsApp chatbot for e-commerce customer support. Handle order inquiries, track shipments, process returns, and escalate complex issues to human agents. Be empathetic and solution-focused.')">
+                    <h4 class="font-medium text-white mb-2">📦 E-commerce Support</h4>
+                    <p class="text-sm text-gray-300">"Design a WhatsApp chatbot for e-commerce customer support. Handle order inquiries, track shipments, process returns, and escalate complex issues to human agents. Be empathetic and solution-focused."</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setPrompt(promptText) {
+    document.getElementById('prompt').value = promptText;
+}
+
+function generateFlowchart(event) {
+    event.preventDefault();
+
+    const btn = event.target.querySelector('button[type="submit"]');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...';
+    btn.disabled = true;
+
+    const formData = new FormData(event.target);
+    const prompt = formData.get('prompt');
+    const model = formData.get('model'); // Get the selected model
+
+    if (!prompt.trim()) {
+        showErrorToast('⚠️ Please enter a prompt');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        return false;
+    }
+
+    fetch('/generate-ai-flowchart', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            goal: prompt.substring(0, 100), // Use first part as goal
+            use_case: prompt, // Use full prompt as use case
+            model: model // Pass selected model
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Always redirect to flow builder with the generated flowchart
+            if (data.redirect_url) {
+                showSuccessToast('✅ Flowchart generated successfully! Redirecting...');
+                setTimeout(() => {
+                    window.location.href = data.redirect_url;
+                }, 1000);
+            } else {
+                showErrorToast('⚠️ Flowchart generated but no redirect URL provided');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        } else {
+            const errorMsg = data.error || 'Unknown error';
+            showErrorToast(`⚠️ Error generating flowchart: ${errorMsg}`);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showErrorToast('⚠️ Failed to generate flowchart. Please try again.');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+
+    return false;
+}
+
+// Helper function to show error toasts
+function showErrorToast(message) {
+    const toast = document.createElement("div");
+    toast.className = "fixed top-4 right-4 bg-red-600 text-white px-4 py-2 rounded-lg shadow-lg z-50";
+    toast.innerHTML = `<i class="fas fa-exclamation-circle mr-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 5000);
+}
+
+// Helper function to show success toasts (if needed elsewhere)
+function showSuccessToast(message) {
+    const toast = document.createElement("div");
+    toast.className = "fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg z-50";
+    toast.innerHTML = `<i class="fas fa-check-circle mr-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+</script>
+{% endblock %}

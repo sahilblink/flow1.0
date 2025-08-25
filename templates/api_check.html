@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Testing Dashboard - Blink AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .api-success { border-left: 4px solid #10b981; }
+        .api-error { border-left: 4px solid #ef4444; }
+        .api-warning { border-left: 4px solid #f59e0b; }
+        .api-pending { border-left: 4px solid #6366f1; }
+        
+        .response-container {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #1f2937;
+            color: #f9fafb;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 12px;
+        }
+        
+        .loader {
+            border: 2px solid #f3f4f6;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                <i class="fas fa-flask text-blue-600 mr-3"></i>
+                API Testing Dashboard
+            </h1>
+            <p class="text-gray-600">Test all external and internal APIs in your Blink AI system</p>
+            
+            <!-- Overall Status -->
+            <div class="mt-4 flex items-center space-x-4">
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                    <span class="text-sm text-gray-600">Healthy: <span id="healthy-count">0</span></span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                    <span class="text-sm text-gray-600">Failed: <span id="failed-count">0</span></span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                    <span class="text-sm text-gray-600">Warning: <span id="warning-count">0</span></span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
+                    <span class="text-sm text-gray-600">Pending: <span id="pending-count">0</span></span>
+                </div>
+            </div>
+            
+            <!-- Test All Button -->
+            <div class="mt-6">
+                <button onclick="testAllAPIs()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                    <i class="fas fa-play mr-2"></i>
+                    Test All APIs
+                </button>
+                <button onclick="clearResults()" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg font-medium transition-colors ml-3">
+                    <i class="fas fa-trash mr-2"></i>
+                    Clear Results
+                </button>
+            </div>
+        </div>
+
+        <!-- External APIs Section -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-cloud text-purple-600 mr-3"></i>
+                External APIs
+            </h2>
+            
+            <!-- Meta WhatsApp Business API -->
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Meta WhatsApp Business API</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Token Validation -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="meta-token-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">Token Validation</h4>
+                            <button onclick="testMetaToken()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Test if META_ACCESS_TOKEN is valid</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="meta-token-response"></div>
+                    </div>
+                    
+                    <!-- Get Business Accounts -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="meta-business-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">Business Accounts</h4>
+                            <button onclick="testMetaBusiness()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Fetch business manager accounts</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="meta-business-response"></div>
+                    </div>
+                    
+                    <!-- Get WABA Phone Numbers -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="meta-phones-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">WABA Phone Numbers</h4>
+                            <button onclick="testMetaPhones()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Get phone numbers for WABA</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="meta-phones-response"></div>
+                    </div>
+                    
+                    <!-- Send Test Message -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="meta-send-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">Send Test Message</h4>
+                            <button onclick="testMetaSend()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Send test WhatsApp message</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="meta-send-response"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- OpenRouter AI API -->
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">OpenRouter AI API</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Chat Completion -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="openrouter-chat-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">Chat Completion</h4>
+                            <button onclick="testOpenRouterChat()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Test openai/gpt-4o-mini model</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="openrouter-chat-response"></div>
+                    </div>
+                    
+                    <!-- Flowchart Generation -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="openrouter-flowchart-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">Flowchart Generation</h4>
+                            <button onclick="testOpenRouterFlowchart()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Generate AI flowchart structure</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="openrouter-flowchart-response"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Internal APIs Section -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-server text-green-600 mr-3"></i>
+                Internal APIs
+            </h2>
+            
+            <!-- Database APIs -->
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Database Health</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Database Connection -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="db-connection-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">Database Connection</h4>
+                            <button onclick="testDbConnection()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Test PostgreSQL connection</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="db-connection-response"></div>
+                    </div>
+                    
+                    <!-- Database Schema -->
+                    <div class="api-test-card bg-gray-50 p-4 rounded-lg api-pending" id="db-schema-test">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900">Database Schema</h4>
+                            <button onclick="testDbSchema()" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Check database tables</p>
+                        <div class="api-status text-sm font-medium text-blue-600">Ready to test</div>
+                        <div class="response-container mt-2 p-2 rounded hidden" id="db-schema-response"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to Dashboard Button -->
+        <div class="text-center">
+            <a href="{{ url_for('dashboard') }}" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg font-medium transition-colors inline-block">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Status counters
+        let statusCounts = {
+            healthy: 0,
+            failed: 0,
+            warning: 0,
+            pending: 0
+        };
+
+        // Update status counters
+        function updateStatusCounters() {
+            document.getElementById('healthy-count').textContent = statusCounts.healthy;
+            document.getElementById('failed-count').textContent = statusCounts.failed;
+            document.getElementById('warning-count').textContent = statusCounts.warning;
+            document.getElementById('pending-count').textContent = statusCounts.pending;
+        }
+
+        // Update test status
+        function updateTestStatus(testId, status, message, response = null) {
+            const card = document.getElementById(testId);
+            const statusEl = card.querySelector('.api-status');
+            const responseEl = card.querySelector('.response-container');
+            
+            // Remove all status classes
+            card.classList.remove('api-success', 'api-error', 'api-warning', 'api-pending');
+            
+            // Add new status class
+            card.classList.add(`api-${status}`);
+            
+            // Update status message
+            statusEl.textContent = message;
+            statusEl.className = `api-status text-sm font-medium text-${status === 'success' ? 'green' : status === 'error' ? 'red' : status === 'warning' ? 'yellow' : 'blue'}-600`;
+            
+            // Update response
+            if (response) {
+                responseEl.innerHTML = `<pre>${JSON.stringify(response, null, 2)}</pre>`;
+                responseEl.classList.remove('hidden');
+            } else {
+                responseEl.classList.add('hidden');
+            }
+        }
+
+        // Show loader
+        function showLoader(testId) {
+            const card = document.getElementById(testId);
+            const statusEl = card.querySelector('.api-status');
+            statusEl.innerHTML = '<div class="loader inline-block mr-2"></div>Testing...';
+        }
+
+        // Test Meta Token
+        async function testMetaToken() {
+            showLoader('meta-token-test');
+            try {
+                const response = await fetch('/api/test/meta-token', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success && data.token_valid) {
+                    updateTestStatus('meta-token-test', 'success', 'Token is valid', data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('meta-token-test', 'error', 'Token validation failed', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('meta-token-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test Meta Business
+        async function testMetaBusiness() {
+            showLoader('meta-business-test');
+            try {
+                const response = await fetch('/api/test/meta-business', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateTestStatus('meta-business-test', 'success', `Found ${data.count} accounts`, data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('meta-business-test', 'error', 'Failed to fetch accounts', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('meta-business-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test Meta Phones
+        async function testMetaPhones() {
+            showLoader('meta-phones-test');
+            try {
+                const response = await fetch('/api/test/meta-phones', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateTestStatus('meta-phones-test', 'success', `Found ${data.count} phone numbers`, data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('meta-phones-test', 'error', 'Failed to fetch phone numbers', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('meta-phones-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test Meta Send
+        async function testMetaSend() {
+            showLoader('meta-send-test');
+            try {
+                const response = await fetch('/api/test/meta-send', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ to: '+1234567890', message: 'API Test Message' })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateTestStatus('meta-send-test', 'success', 'Message API validated', data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('meta-send-test', 'error', 'Message API validation failed', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('meta-send-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test OpenRouter Chat
+        async function testOpenRouterChat() {
+            showLoader('openrouter-chat-test');
+            try {
+                const response = await fetch('/api/test/openrouter-chat', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: 'Hello, this is a test message.' })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateTestStatus('openrouter-chat-test', 'success', 'Chat completion successful', data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('openrouter-chat-test', 'error', 'Chat completion failed', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('openrouter-chat-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test OpenRouter Flowchart
+        async function testOpenRouterFlowchart() {
+            showLoader('openrouter-flowchart-test');
+            try {
+                const response = await fetch('/api/test/openrouter-flowchart', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: 'Create a simple test flowchart for a restaurant.' })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateTestStatus('openrouter-flowchart-test', 'success', 'Flowchart generation successful', data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('openrouter-flowchart-test', 'error', 'Flowchart generation failed', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('openrouter-flowchart-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test Database Connection
+        async function testDbConnection() {
+            showLoader('db-connection-test');
+            try {
+                const response = await fetch('/api/test/db-connection', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateTestStatus('db-connection-test', 'success', 'Database connection active', data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('db-connection-test', 'error', 'Database connection failed', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('db-connection-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test Database Schema
+        async function testDbSchema() {
+            showLoader('db-schema-test');
+            try {
+                const response = await fetch('/api/test/db-schema', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateTestStatus('db-schema-test', 'success', `Found ${data.table_count} tables`, data);
+                    statusCounts.healthy++;
+                } else {
+                    updateTestStatus('db-schema-test', 'error', 'Schema check failed', data);
+                    statusCounts.failed++;
+                }
+            } catch (error) {
+                updateTestStatus('db-schema-test', 'error', 'Request failed', { error: error.message });
+                statusCounts.failed++;
+            }
+            updateStatusCounters();
+        }
+
+        // Test All APIs
+        async function testAllAPIs() {
+            clearResults();
+            
+            // Run all tests
+            await testMetaToken();
+            await testMetaBusiness();
+            await testMetaPhones();
+            await testMetaSend();
+            await testOpenRouterChat();
+            await testOpenRouterFlowchart();
+            await testDbConnection();
+            await testDbSchema();
+        }
+
+        // Clear Results
+        function clearResults() {
+            statusCounts = { healthy: 0, failed: 0, warning: 0, pending: 0 };
+            updateStatusCounters();
+            
+            // Reset all test cards
+            const testCards = document.querySelectorAll('.api-test-card');
+            testCards.forEach(card => {
+                card.classList.remove('api-success', 'api-error', 'api-warning');
+                card.classList.add('api-pending');
+                
+                const statusEl = card.querySelector('.api-status');
+                statusEl.textContent = 'Ready to test';
+                statusEl.className = 'api-status text-sm font-medium text-blue-600';
+                
+                const responseEl = card.querySelector('.response-container');
+                responseEl.classList.add('hidden');
+            });
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStatusCounters();
+        });
+    </script>
+</body>
+</html>

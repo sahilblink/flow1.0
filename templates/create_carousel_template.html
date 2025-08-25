@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create WhatsApp Carousel Template - Blink.AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <!-- Top Navigation -->
+    <nav class="bg-gray-800 border-b border-gray-700 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-8">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bolt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-white">Blink.AI</span>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="{{ url_for('dashboard') }}" class="text-gray-300 hover:text-white transition-colors">Dashboard</a>
+                    <a href="{{ url_for('campaigns') }}" class="text-gray-300 hover:text-white transition-colors">Campaigns</a>
+                    <a href="{{ url_for('templates') }}" class="text-gray-300 hover:text-white transition-colors">Templates</a>
+                    <span class="text-white font-medium">Create Carousel Template</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="{{ url_for('templates') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 flex items-center">
+                    <i class="fas fa-list mr-2"></i>
+                    Template List
+                </a>
+                <div class="relative">
+                    <button class="flex items-center space-x-2 text-gray-300 hover:text-white">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-sm"></i>
+                        </div>
+                        <span class="hidden md:inline">{{ session.get('user_email', 'No user logged in') }}</span>
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-white mb-2">Create WhatsApp Carousel Template</h1>
+            <p class="text-gray-400 mb-4">
+                Create carousel templates with multiple media cards for rich customer engagement.
+            </p>
+        </div>
+
+        <!-- Main Container -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Side - Form -->
+            <div class="space-y-6">
+                <form id="carouselTemplateForm" class="space-y-6">
+                    <!-- Carousel Template Name -->
+                    <div>
+                        <label for="carouselTemplateName" class="block text-sm font-medium text-gray-300 mb-2">
+                            Carousel Template Name <span class="text-red-400">*</span>
+                        </label>
+                        <input type="text" id="carouselTemplateName" name="carouselTemplateName" maxlength="512" required
+                               placeholder="Enter template name"
+                               class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <div class="text-xs text-gray-400 mt-1">
+                            Characters: <span id="carouselTemplateNameCount">0</span> / 512
+                        </div>
+                    </div>
+
+                    <!-- Locale -->
+                    <div>
+                        <label for="carouselLocale" class="block text-sm font-medium text-gray-300 mb-2">
+                            Locale <span class="text-red-400">*</span>
+                        </label>
+                        <select id="carouselLocale" name="carouselLocale" required
+                                class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="en">English</option>
+                            <option value="en_US">English (US)</option>
+                            <option value="en_GB">English (UK)</option>
+                            <option value="es">Spanish</option>
+                            <option value="fr">French</option>
+                            <option value="de">German</option>
+                            <option value="it">Italian</option>
+                            <option value="pt">Portuguese</option>
+                            <option value="ru">Russian</option>
+                            <option value="ar">Arabic</option>
+                            <option value="hi">Hindi</option>
+                            <option value="zh">Chinese</option>
+                        </select>
+                    </div>
+
+                    <!-- Template Category -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Template Category <span class="text-red-400">*</span>
+                            <a href="#" class="text-blue-400 hover:text-blue-300 ml-2 text-xs">Learn more about categories</a>
+                        </label>
+                        <div class="flex space-x-4">
+                            <button type="button" id="carouselCategoryMarketing" class="category-btn px-6 py-3 rounded-lg border border-gray-600 bg-blue-600 text-white" data-category="MARKETING">
+                                Marketing
+                            </button>
+                            <button type="button" id="carouselCategoryUtility" class="category-btn px-6 py-3 rounded-lg border border-gray-600 text-gray-300 hover:bg-gray-700 transition-colors duration-200" data-category="UTILITY">
+                                Utility
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Message Body -->
+                    <div>
+                        <label for="carouselMessageBody" class="block text-sm font-medium text-gray-300 mb-2">
+                            Message Body <span class="text-red-400">*</span>
+                        </label>
+                        <textarea id="carouselMessageBody" name="carouselMessageBody" maxlength="1024" rows="4" required
+                                  placeholder="Type your message here..."
+                                  class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                        <div class="text-xs text-gray-400 mt-1">
+                            Characters: <span id="carouselMessageBodyCount">0</span> / 1024
+                        </div>
+                    </div>
+
+                    <!-- Apply button type to all cards -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                            Apply button type to all cards
+                        </label>
+                        <div class="space-y-3">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" name="buttonTypes" value="quick_reply" 
+                                       class="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 focus:ring-blue-500 focus:ring-2 button-type-checkbox">
+                                <span class="text-gray-300">Quick Reply</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" name="buttonTypes" value="call_to_action"
+                                       class="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 focus:ring-blue-500 focus:ring-2 button-type-checkbox">
+                                <span class="text-gray-300">Call to action (CTA)</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" name="buttonTypes" value="call_phone"
+                                       class="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 focus:ring-blue-500 focus:ring-2 button-type-checkbox">
+                                <span class="text-gray-300">Call Phone</span>
+                            </label>
+                        </div>
+                        <div id="buttonTypeWarning" class="text-red-400 text-sm mt-2 hidden">
+                            You can only select up to 2 button types.
+                        </div>
+                    </div>
+
+                    <!-- Media Card Carousel Section -->
+                    <div id="mediaCardsContainer" class="space-y-6">
+                        <!-- Initial Media Card -->
+                        <div class="media-card bg-gray-800 border border-gray-700 rounded-lg p-6 relative">
+                            <!-- Delete Button -->
+                            <button type="button" class="delete-card-btn absolute top-4 right-4 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm transition-colors duration-200" onclick="deleteMediaCard(this)">
+                                <i class="fas fa-trash mr-1"></i>
+                                Delete
+                            </button>
+
+                            <h3 class="text-lg font-semibold text-white mb-4">Media Card Carousel 1</h3>
+
+                            <!-- Media Upload -->
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-300 mb-2">
+                                    Media <span class="text-red-400">*</span>
+                                </label>
+                                <input type="file" accept=".jpeg,.jpg,.png" class="media-upload w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <div class="text-xs text-gray-400 mt-1">
+                                    Only image files are allowed (e.g., JPEG, PNG). The maximum file size is 5 MB
+                                </div>
+                            </div>
+
+                            <!-- Media Body -->
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-300 mb-2">
+                                    Media Body <span class="text-red-400">*</span>
+                                </label>
+                                <textarea placeholder="Enter Media Body" maxlength="160" rows="3" required
+                                          class="media-body w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                                <div class="text-xs text-gray-400 mt-1">
+                                    Characters: <span class="media-body-count">0</span> / 160
+                                </div>
+                            </div>
+
+                            <!-- Buttons Section -->
+                            <div class="button-sections">
+                                <h4 class="text-sm font-medium text-gray-300 mb-4">Buttons</h4>
+
+                                <!-- Quick Reply Section -->
+                                <div class="quick-reply-section hidden mb-4">
+                                    <h5 class="text-sm font-medium text-gray-300 mb-2">Quick Reply</h5>
+                                    <div class="mb-3">
+                                        <label class="block text-xs text-gray-400 mb-1">Button Label</label>
+                                        <input type="text" placeholder="Enter button text" maxlength="20" 
+                                               class="quick-reply-label w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
+                                </div>
+
+                                <!-- Call to Action Section -->
+                                <div class="cta-section hidden mb-4">
+                                    <h5 class="text-sm font-medium text-gray-300 mb-2">Call to action (CTA)</h5>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Button Label</label>
+                                            <input type="text" placeholder="Enter button text" maxlength="20" 
+                                                   class="cta-label w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Button URL</label>
+                                            <input type="url" placeholder="https://example.com" 
+                                                   class="cta-url w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Call Phone Section -->
+                                <div class="call-phone-section hidden mb-4">
+                                    <h5 class="text-sm font-medium text-gray-300 mb-2">Call Phone</h5>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Button Label</label>
+                                            <input type="text" placeholder="Enter button text" maxlength="20" 
+                                                   class="call-phone-label w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Phone number with country code</label>
+                                            <input type="tel" placeholder="+1234567890" 
+                                                   class="call-phone-number w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add More Media Button -->
+                    <div class="flex items-center justify-center">
+                        <button type="button" id="addMoreMediaBtn" onclick="addMediaCard()" class="bg-gray-700 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition-colors duration-200 flex items-center border border-gray-600">
+                            <i class="fas fa-plus mr-2"></i>
+                            Add More Media
+                            <span class="ml-2 text-xs text-gray-400">max_items: <span id="mediaCardCount">1</span>/10</span>
+                        </button>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-6">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-lg transition-colors duration-200">
+                            Submit
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Side - Mobile Preview -->
+            <div class="lg:sticky lg:top-8">
+                <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                    <h3 class="text-lg font-semibold text-white mb-6 text-center">Preview</h3>
+
+                    <!-- Mobile Frame -->
+                    <div class="mx-auto" style="width: 280px;">
+                        <div class="bg-black rounded-3xl p-4 shadow-2xl">
+                            <!-- Phone Status Bar -->
+                            <div class="flex justify-between items-center text-white text-xs mb-4 px-2">
+                                <div class="flex items-center space-x-1">
+                                    <i class="fas fa-signal"></i>
+                                    <i class="fas fa-wifi"></i>
+                                    <i class="fas fa-battery-three-quarters"></i>
+                                </div>
+                                <div class="font-medium">9:15</div>
+                            </div>
+
+                            <!-- WhatsApp Header -->
+                            <div class="bg-green-600 text-white p-3 rounded-t-lg flex justify-between items-center">
+                                <div class="flex items-center space-x-2">
+                                    <i class="fas fa-arrow-left"></i>
+                                    <div class="w-8 h-8 bg-gray-300 rounded-full"></div>
+                                    <div>
+                                        <div class="font-medium text-sm">Business Name</div>
+                                        <div class="text-xs opacity-75">11:57 AM</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-video"></i>
+                                    <i class="fas fa-phone"></i>
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </div>
+                            </div>
+
+                            <!-- Chat Content -->
+                            <div class="bg-gray-100 min-h-96 p-4 rounded-b-lg">
+                                <!-- Sample Message Body -->
+                                <div class="bg-white rounded-lg p-3 shadow-sm max-w-64 mb-3">
+                                    <div id="previewMessageBody" class="text-gray-800 text-sm leading-relaxed mb-3">
+                                        Sample Message Body
+                                    </div>
+
+                                    <!-- Carousel Preview -->
+                                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                        <!-- Image Preview -->
+                                        <div class="w-full h-32 bg-gray-200 flex items-center justify-center" id="previewImageContainer">
+                                            <div class="text-center text-gray-500" id="placeholderContent">
+                                                <div class="text-2xl mb-1">🖼️</div>
+                                                <div class="text-xs font-medium">PLACEHOLDER</div>
+                                                <div class="text-xs font-medium">IMAGE</div>
+                                            </div>
+                                            <img id="previewImage" class="w-full h-full object-cover hidden" />
+                                        </div>
+
+                                        <!-- Card Content -->
+                                        <div class="p-3">
+                                            <div id="previewCardBody" class="text-gray-800 text-xs mb-2">
+                                                This is a sample card body. You can customize it to fit your needs.
+                                            </div>
+
+                                            <!-- Button Preview -->
+                                            <div id="previewButtonsContainer" class="space-y-1"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Carousel Indicators -->
+                                    <div class="flex justify-center space-x-1 mt-2">
+                                        <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                        <div class="w-2 h-2 bg-gray-300 rounded-full"></div>
+                                        <div class="w-2 h-2 bg-gray-300 rounded-full"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Message Input -->
+                                <div class="flex items-center mt-4 bg-white rounded-full px-3 py-2">
+                                    <i class="fas fa-microphone text-gray-400 mr-2"></i>
+                                    <span class="text-gray-400 text-sm flex-1">Message...</span>
+                                    <i class="fas fa-paperclip text-gray-400 ml-2"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedCategory = 'MARKETING';
+        let mediaCardCounter = 1;
+        let selectedButtonTypes = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+            updatePreview();
+        });
+
+        function initializeEventListeners() {
+            // Character counters
+            setupCharacterCounter('carouselTemplateName', 'carouselTemplateNameCount');
+            setupCharacterCounter('carouselMessageBody', 'carouselMessageBodyCount');
+
+            // Category buttons
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    selectedCategory = this.dataset.category;
+                    updateCategoryButtons();
+                });
+            });
+
+            // Button type checkboxes
+            document.querySelectorAll('.button-type-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', handleButtonTypeChange);
+            });
+
+            // Form inputs for preview update
+            ['carouselTemplateName', 'carouselMessageBody'].forEach(id => {
+                const element = document.getElementById(id);
+                element.addEventListener('input', updatePreview);
+                element.addEventListener('keyup', updatePreview);
+                element.addEventListener('paste', function() {
+                    setTimeout(updatePreview, 1);
+                });
+            });
+
+            // Media body character counters for initial card
+            setupMediaBodyListeners();
+
+            // Media upload listeners for initial card
+            setupMediaUploadListeners();
+
+            // Button Input Listeners
+            setupButtonInputListeners();
+
+            // Form submission
+            document.getElementById('carouselTemplateForm').addEventListener('submit', handleFormSubmit);
+        }
+
+        function setupCharacterCounter(inputId, counterId) {
+            const input = document.getElementById(inputId);
+            const counter = document.getElementById(counterId);
+
+            input.addEventListener('input', function() {
+                counter.textContent = this.value.length;
+            });
+        }
+
+        function setupMediaBodyListeners() {
+            document.querySelectorAll('.media-body').forEach(textarea => {
+                const counter = textarea.closest('.media-card').querySelector('.media-body-count');
+
+                textarea.addEventListener('input', function() {
+                    counter.textContent = this.value.length;
+                    updatePreview();
+                });
+            });
+        }
+
+        function setupMediaUploadListeners() {
+            document.querySelectorAll('.media-upload').forEach(input => {
+                input.addEventListener('change', function() {
+                    handleImageUpload(this);
+                });
+            });
+        }
+
+        function setupButtonInputListeners() {
+            document.querySelectorAll('.quick-reply-label, .cta-label, .call-phone-label').forEach(input => {
+                input.addEventListener('input', updatePreview);
+                input.addEventListener('keyup', updatePreview);
+                input.addEventListener('paste', function() {
+                    setTimeout(updatePreview, 1);
+                });
+            });
+        }
+
+        function handleImageUpload(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Update preview image for the first card (you can extend this for multiple cards)
+                    const previewImage = document.getElementById('previewImage');
+                    const placeholderContent = document.getElementById('placeholderContent');
+
+                    previewImage.src = e.target.result;
+                    previewImage.classList.remove('hidden');
+                    placeholderContent.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleButtonTypeChange(event) {
+            const checkbox = event.target;
+            const value = checkbox.value;
+            const warning = document.getElementById('buttonTypeWarning');
+
+            if (checkbox.checked) {
+                // Check if we already have 2 selected
+                if (selectedButtonTypes.length >= 2) {
+                    checkbox.checked = false;
+                    warning.classList.remove('hidden');
+                    setTimeout(() => {
+                        warning.classList.add('hidden');
+                    }, 3000);
+                    return;
+                }
+                selectedButtonTypes.push(value);
+            } else {
+                selectedButtonTypes = selectedButtonTypes.filter(type => type !== value);
+                warning.classList.add('hidden');
+            }
+
+            updateButtonSections();
+        }
+
+        function updateButtonSections() {
+            // Update all media cards
+            document.querySelectorAll('.media-card').forEach(card => {
+                const quickReplySection = card.querySelector('.quick-reply-section');
+                const ctaSection = card.querySelector('.cta-section');
+                const callPhoneSection = card.querySelector('.call-phone-section');
+
+                // Hide all sections first
+                quickReplySection.classList.add('hidden');
+                ctaSection.classList.add('hidden');
+                callPhoneSection.classList.add('hidden');
+
+                // Show selected sections
+                selectedButtonTypes.forEach(type => {
+                    switch(type) {
+                        case 'quick_reply':
+                            quickReplySection.classList.remove('hidden');
+                            break;
+                        case 'call_to_action':
+                            ctaSection.classList.remove('hidden');
+                            break;
+                        case 'call_phone':
+                            callPhoneSection.classList.remove('hidden');
+                            break;
+                    }
+                });
+            });
+        }
+
+        function updateCategoryButtons() {
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                if (btn.dataset.category === selectedCategory) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                    btn.classList.remove('text-gray-300');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('text-gray-300');
+                }
+            });
+        }
+
+        function addMediaCard() {
+            if (mediaCardCounter >= 10) {
+                alert('Maximum 10 media cards allowed');
+                return;
+            }
+
+            mediaCardCounter++;
+            const container = document.getElementById('mediaCardsContainer');
+
+            const newCard = document.createElement('div');
+            newCard.className = 'media-card bg-gray-800 border border-gray-700 rounded-lg p-6 relative';
+            newCard.innerHTML = `
+                <!-- Delete Button -->
+                <button type="button" class="delete-card-btn absolute top-4 right-4 bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm transition-colors duration-200" onclick="deleteMediaCard(this)">
+                    <i class="fas fa-trash mr-1"></i>
+                    Delete
+                </button>
+
+                <h3 class="text-lg font-semibold text-white mb-4">Media Card Carousel ${mediaCardCounter}</h3>
+
+                <!-- Media Upload -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Media <span class="text-red-400">*</span>
+                    </label>
+                    <input type="file" accept=".jpeg,.jpg,.png" class="media-upload w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <div class="text-xs text-gray-400 mt-1">
+                        Only image files are allowed (e.g., JPEG, PNG). The maximum file size is 5 MB
+                    </div>
+                </div>
+
+                <!-- Media Body -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Media Body <span class="text-red-400">*</span>
+                    </label>
+                    <textarea placeholder="Enter Media Body" maxlength="160" rows="3" required
+                              class="media-body w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    <div class="text-xs text-gray-400 mt-1">
+                        Characters: <span class="media-body-count">0</span> / 160
+                    </div>
+                </div>
+
+                <!-- Buttons Section -->
+                <div class="button-sections">
+                    <h4 class="text-sm font-medium text-gray-300 mb-4">Buttons</h4>
+
+                    <!-- Quick Reply Section -->
+                    <div class="quick-reply-section hidden mb-4">
+                        <h5 class="text-sm font-medium text-gray-300 mb-2">Quick Reply</h5>
+                        <div class="mb-3">
+                            <label class="block text-xs text-gray-400 mb-1">Button Label</label>
+                            <input type="text" placeholder="Enter button text" maxlength="20" 
+                                   class="quick-reply-label w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Call to Action Section -->
+                    <div class="cta-section hidden mb-4">
+                        <h5 class="text-sm font-medium text-gray-300 mb-2">Call to action (CTA)</h5>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Button Label</label>
+                                <input type="text" placeholder="Enter button text" maxlength="20" 
+                                       class="cta-label w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Button URL</label>
+                                <input type="url" placeholder="https://example.com" 
+                                       class="cta-url w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Call Phone Section -->
+                    <div class="call-phone-section hidden mb-4">
+                        <h5 class="text-sm font-medium text-gray-300 mb-2">Call Phone</h5>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Button Label</label>
+                                <input type="text" placeholder="Enter button text" maxlength="20" 
+                                       class="call-phone-label w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Phone number with country code</label>
+                                <input type="tel" placeholder="+1234567890" 
+                                       class="call-phone-number w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(newCard);
+
+            // Update counter display
+            document.getElementById('mediaCardCount').textContent = mediaCardCounter;
+
+            // Set up listeners for new card
+            setupMediaBodyListeners();
+            setupMediaUploadListeners();
+            setupButtonInputListeners();
+
+            // Apply current button type selections to new card
+            updateButtonSections();
+
+            // Update Add More button state
+            if (mediaCardCounter >= 10) {
+                document.getElementById('addMoreMediaBtn').disabled = true;
+                document.getElementById('addMoreMediaBtn').classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function deleteMediaCard(button) {
+            if (mediaCardCounter <= 1) {
+                alert('At least one media card is required');
+                return;
+            }
+
+            button.closest('.media-card').remove();
+            mediaCardCounter--;
+
+            // Update counter display
+            document.getElementById('mediaCardCount').textContent = mediaCardCounter;
+
+            // Re-number remaining cards
+            const cards = document.querySelectorAll('.media-card h3');
+            cards.forEach((card, index) => {
+                card.textContent = `Media Card Carousel ${index + 1}`;
+            });
+
+            // Re-enable Add More button if it was disabled
+            const addBtn = document.getElementById('addMoreMediaBtn');
+            if (mediaCardCounter < 10) {
+                addBtn.disabled = false;
+                addBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function updatePreview() {
+            const messageBody = document.getElementById('carouselMessageBody').value;
+            const firstMediaBody = document.querySelector('.media-body').value;
+
+            // Update message body preview
+            const previewMessageBody = document.getElementById('previewMessageBody');
+            previewMessageBody.textContent = messageBody || 'Sample Message Body';
+
+            // Update card body preview
+            const previewCardBody = document.getElementById('previewCardBody');
+            previewCardBody.textContent = firstMediaBody || 'This is a sample card body. You can customize it to fit your needs.';
+
+            // Update button preview
+            updateButtonPreview();
+        }
+
+        function updateButtonPreview() {
+            const buttonContainer = document.getElementById('previewButtonsContainer');
+            buttonContainer.innerHTML = '';
+
+            // Get the first media card for preview
+            const firstCard = document.querySelector('.media-card');
+            if (!firstCard) return;
+
+            selectedButtonTypes.forEach(buttonType => {
+                switch(buttonType) {
+                    case 'quick_reply':
+                        const quickReplyLabel = firstCard.querySelector('.quick-reply-label')?.value || 'Quick Reply';
+                        const quickReplyBtn = document.createElement('button');
+                        quickReplyBtn.className = 'w-full bg-blue-100 text-blue-600 py-1 px-2 rounded text-xs font-medium border border-blue-200';
+                        quickReplyBtn.textContent = quickReplyLabel;
+                        buttonContainer.appendChild(quickReplyBtn);
+                        break;
+
+                    case 'call_to_action':
+                        const ctaLabel = firstCard.querySelector('.cta-label')?.value || 'Visit Website';
+                        const ctaBtn = document.createElement('button');
+                        ctaBtn.className = 'w-full bg-green-600 text-white py-1 px-2 rounded text-xs font-medium';
+                        ctaBtn.textContent = ctaLabel;
+                        buttonContainer.appendChild(ctaBtn);
+                        break;
+
+                    case 'call_phone':
+                        const callPhoneLabel = firstCard.querySelector('.call-phone-label')?.value || 'Call Us';
+                        const callBtn = document.createElement('button');
+                        callBtn.className = 'w-full bg-blue-600 text-white py-1 px-2 rounded text-xs font-medium';
+                        callBtn.textContent = callPhoneLabel;
+                        buttonContainer.appendChild(callBtn);
+                        break;
+                }
+            });
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            // Validate that at least one button type is selected
+            if (selectedButtonTypes.length === 0) {
+                alert('Please select at least one button type.');
+                return;
+            }
+
+            // Collect form data
+            const formData = new FormData(e.target);
+            const mediaCards = [];
+
+            // Collect media card data
+            document.querySelectorAll('.media-card').forEach((card, index) => {
+                const mediaUpload = card.querySelector('.media-upload').files[0];
+                const mediaBody = card.querySelector('.media-body').value;
+
+                // Collect button data for each selected type
+                const buttonData = {};
+
+                if (selectedButtonTypes.includes('quick_reply')) {
+                    const quickReplyLabel = card.querySelector('.quick-reply-label').value;
+                    buttonData.quick_reply = { label: quickReplyLabel };
+                }
+
+                if (selectedButtonTypes.includes('call_to_action')) {
+                    const ctaLabel = card.querySelector('.cta-label').value;
+                    const ctaUrl = card.querySelector('.cta-url').value;
+                    buttonData.call_to_action = { label: ctaLabel, url: ctaUrl };
+                }
+
+                if (selectedButtonTypes.includes('call_phone')) {
+                    const callPhoneLabel = card.querySelector('.call-phone-label').value;
+                    const callPhoneNumber = card.querySelector('.call-phone-number').value;
+                    buttonData.call_phone = { label: callPhoneLabel, phone_number: callPhoneNumber };
+                }
+
+                mediaCards.push({
+                    index: index + 1,
+                    media: mediaUpload ? mediaUpload.name : null,
+                    body: mediaBody,
+                    buttons: buttonData
+                });
+            });
+
+            const carouselData = {
+                template_name: formData.get('carouselTemplateName'),
+                locale: formData.get('carouselLocale'),
+                category: selectedCategory,
+                message_body: formData.get('carouselMessageBody'),
+                button_types: selectedButtonTypes,
+                media_cards: mediaCards
+            };
+
+            try {
+                // For now, just show success message
+                alert('✅ Carousel template data collected successfully!\n\n' + JSON.stringify(carouselData, null, 2));
+
+                // TODO: Send to backend when API is ready
+                /*
+                const response = await fetch('/api/create-carousel-template', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(carouselData)
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert('✅ Carousel template created successfully!');
+                    window.location.href = '/templates';
+                } else {
+                    alert('❌ Error creating carousel template: ' + data.error);
+                }
+                */
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

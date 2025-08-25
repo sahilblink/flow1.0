@@ -1,0 +1,1342 @@
+{% extends "layout.html" %}
+
+{% block title %}Scheduled Broadcasts - Blink.AI{% endblock %}
+
+{% block content %}
+<div class="bg-gray-900 min-h-screen">
+    <!-- Header Section -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-2">Scheduled Broadcasts</h1>
+            <p class="text-gray-400">View and manage all scheduled broadcasts. Make changes anytime before sending.</p>
+        </div>
+        <div class="flex items-center space-x-4">
+            <div class="text-gray-400 text-sm">
+                <span>Messaging-Limit: -</span>
+            </div>
+            <button onclick="window.location.href='/contacts'" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+                <i class="fas fa-users text-sm"></i>
+                <span>Add contacts</span>
+            </button>
+            <button onclick="window.location.href='/contact-lists'" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+                <i class="fas fa-list text-sm"></i>
+                <span>List</span>
+            </button>
+            <a href="/quick-launch" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+                <i class="fas fa-rocket text-sm"></i>
+                <span>Quick Launch</span>
+            </a>
+            <button onclick="window.location.href='/create-broadcast'" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+                <i class="fas fa-plus text-sm"></i>
+                <span>Add new</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Card -->
+    <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
+        <!-- Card Header -->
+        <div class="px-6 py-4 border-b border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-semibold text-white mb-1">All Automation Campaigns</h2>
+                    <p class="text-gray-400 text-sm">Build Newsletters, and more</p>
+                </div>
+                <div class="bg-blue-500/20 text-blue-400 px-3 py-1 rounded-full text-sm">
+                    {{ broadcasts|length }} Campaign{{ 's' if broadcasts|length != 1 else '' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-gray-750 border-b border-gray-700">
+                        <th class="text-left py-4 px-6 text-gray-300 font-semibold text-sm">Broadcast Name</th>
+                        <th class="text-left py-4 px-6 text-gray-300 font-semibold text-sm">Status</th>
+                        <th class="text-left py-4 px-6 text-gray-300 font-semibold text-sm">Flows</th>
+                        <th class="text-left py-4 px-6 text-gray-300 font-semibold text-sm">Created</th>
+                        <th class="text-left py-4 px-6 text-gray-300 font-semibold text-sm">
+                            Actions
+                            <span class="text-xs text-blue-400 ml-1">- Your campaign is ready just click "Play" to launch it!</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if broadcasts and broadcasts|length > 0 %}
+                        {% for broadcast in broadcasts %}
+                        <tr class="border-b border-gray-700 hover:bg-gray-750 transition-colors">
+                            <td class="py-4 px-6 text-white">{{ broadcast.name }}</td>
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                    {% if broadcast.status == 'active' %}bg-green-500/20 text-green-400{% elif broadcast.status == 'draft' %}bg-yellow-500/20 text-yellow-400{% else %}bg-gray-500/20 text-gray-400{% endif %}">
+                                    {{ broadcast.status|title }}
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-gray-300">{{ broadcast.flows|default('-') }}</td>
+                            <td class="py-4 px-6 text-gray-300">{{ broadcast.created|default('-') }}</td>
+                            <td class="py-4 px-6">
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="editBroadcast({{ broadcast.id }}, '{{ broadcast.name|e }}', '{{ broadcast.description|e if broadcast.description else '' }}')" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm transition-colors">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </button>
+                                    {% if broadcast.status == 'draft' %}
+                                    <button onclick="openLaunchModal({{ broadcast.id }}, '{{ broadcast.name|e }}')" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm transition-colors">
+                                        <i class="fas fa-play"></i> Play
+                                    </button>
+                                    {% elif broadcast.status == 'active' %}
+                                    <button class="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded text-sm transition-colors">
+                                        <i class="fas fa-pause"></i> Pause
+                                    </button>
+                                    {% elif broadcast.status == 'completed' %}
+                                    <button onclick="window.location.href='/broadcast-analytics?id={{ broadcast.id }}'" class="bg-purple-500 hover:bg-purple-600 text-white px-3 py-1 rounded text-sm transition-colors">
+                                        <i class="fas fa-chart-line"></i> Analytics
+                                    </button>
+                                    {% endif %}
+                                    <button onclick="deleteBroadcast({{ broadcast.id }})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition-colors">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <!-- Empty State -->
+                        <tr>
+                            <td colspan="5" class="py-16">
+                                <div class="flex flex-col items-center justify-center text-center">
+                                    <!-- Robot Icon -->
+                                    <div class="w-16 h-16 bg-gray-700 rounded-lg flex items-center justify-center mb-4">
+                                        <svg class="w-8 h-8 text-gray-500" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12,2A2,2 0 0,1 14,4V5.5A4,4 0 0,1 18,9.5V11.5A2.5,2.5 0 0,1 20.5,14A2.5,2.5 0 0,1 18,16.5V18A4,4 0 0,1 14,22H10A4,4 0 0,1 6,18V16.5A2.5,2.5 0 0,1 3.5,14A2.5,2.5 0 0,1 6,11.5V9.5A4,4 0 0,1 10,5.5V4A2,2 0 0,1 12,2M12,4V5.5H12V4M10,7.5A1.5,1.5 0 0,0 8.5,9A1.5,1.5 0 0,0 10,10.5A1.5,1.5 0 0,0 11.5,9A1.5,1.5 0 0,0 10,7.5M14,7.5A1.5,1.5 0 0,0 12.5,9A1.5,1.5 0 0,0 14,10.5A1.5,1.5 0 0,0 15.5,9A1.5,1.5 0 0,0 14,7.5M12,13A1,1 0 0,0 11,14A1,1 0 0,0 12,15A1,1 0 0,0 13,14A1,1 0 0,0 12,13Z"/>
+                                        </svg>
+                                    </div>
+                                    <p class="text-gray-400 text-lg mb-4">No automation campaigns found.</p>
+                                    <button onclick="window.location.href='/create-broadcast'" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+                                        <i class="fas fa-plus text-sm"></i>
+                                        <span>Create your first automation</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Launch Broadcast Modal -->
+<div id="launchBroadcastModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" style="z-index: 1000;">
+    <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 w-full max-w-lg mx-4">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-white" id="launchModalLabel">
+                Launch Broadcast
+            </h3>
+            <button id="closeLaunchModal" class="text-gray-400 hover:text-white">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <!-- Step 1: Select Contact List and Template -->
+            <div id="launch-step-1">
+                <h6 class="mb-3 text-white">Step 1: Select Contact List and Template</h6>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-gray-300">Contact List</label>
+                        <select class="form-select bg-gray-700 text-white border border-gray-600 focus:ring-green-500" id="contactListSelect">
+                            <option value="">Select Contact List...</option>
+                        </select>
+                        <div class="form-text text-gray-400">
+                            <span id="contact-count-text"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-gray-300">Template</label>
+                        <select class="form-select bg-gray-700 text-white border border-gray-600 focus:ring-green-500" id="templateSelect">
+                            <option value="">Select Template...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex justify-content-end">
+                    <button type="button" id="continueToStep2" onclick="if(validateStep1()) { showStep2(); }" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg transition-colors">
+                        Continue to Variable Mapping
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Map Variables -->
+            <div id="launch-step-2" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0 text-white">Step 2: Map Template Variables</h6>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="goBackToStep1()">
+                        <i class="fas fa-arrow-left me-1"></i>Back
+                    </button>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="mb-3 text-white">Variable Mapping</h6>
+                        <div id="variable-mapping-container" class="max-h-96 overflow-y-auto pe-3">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                <p>Loading template placeholders...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3 text-white">Live Preview</h6>
+                        <div class="card bg-gray-700 border border-gray-600">
+                            <div class="card-body">
+                                <div id="preview-container">
+                                    <div class="text-center text-muted">
+                                        <i class="fas fa-eye me-2"></i>
+                                        <p class="mb-0">Preview will appear here</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex justify-content-end">
+                    <button type="button" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors" onclick="submitBroadcastLaunch()">
+                        <i class="fas fa-rocket me-2"></i>Launch Broadcast
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="launch-loading" style="display: none;">
+                <div class="text-center py-5">
+                    <i class="fas fa-spinner fa-spin fa-2x text-blue-500 mb-3"></i>
+                    <h6 class="text-white">Launching broadcast...</h6>
+                    <p class="text-muted">This may take a few moments</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Broadcast Modal -->
+<div id="editBroadcastModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 w-full max-w-md mx-4">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-white">Edit Broadcast</h3>
+            <button id="closeEditModal" class="text-gray-400 hover:text-white">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form id="editBroadcastForm">
+            <input type="hidden" id="editBroadcastId" />
+
+            <div class="mb-4">
+                <label for="editBroadcastName" class="block text-gray-300 text-sm font-medium mb-2">
+                    Broadcast Name <span class="text-red-400">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="editBroadcastName"
+                    name="name"
+                    maxlength="100"
+                    class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                >
+                <div class="mt-1 text-right">
+                    <span id="editNameCounter" class="text-xs text-gray-400">0/100</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="editBroadcastDescription" class="block text-gray-300 text-sm font-medium mb-2">
+                    Description
+                </label>
+                <textarea
+                    id="editBroadcastDescription"
+                    name="description"
+                    rows="3"
+                    maxlength="500"
+                    class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                    placeholder="Optional description for this broadcast campaign..."
+                ></textarea>
+                <div class="mt-1 text-right">
+                    <span id="editDescCounter" class="text-xs text-gray-400">0/500</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3">
+                <button type="button" id="cancelEdit" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors">
+                    Cancel
+                </button>
+                <button type="submit" id="saveEdit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+        let selectedBroadcast = null;
+        let contactLists = [];
+        let templates = [];
+        let selectedContactList = null; // This will store the ID of the selected contact list
+        let selectedTemplate = null; // This will store the ID of the selected template
+        let availableColumns = [];
+        let templatePlaceholders = [];
+        let previewContact = null;
+        let variableMapping = {};
+
+        // Function to close the launch modal
+        document.getElementById('closeLaunchModal').addEventListener('click', () => {
+            const modal = document.getElementById('launchBroadcastModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+
+                // Reset modal state
+                selectedBroadcast = null;
+                selectedContactList = null;
+                selectedTemplate = null;
+                variableMapping = {};
+
+                // Clear validation messages
+                const existingValidation = document.getElementById('step1-validation');
+                if (existingValidation) {
+                    existingValidation.remove();
+                }
+            }
+        });
+
+        // Function to close the edit modal
+        document.getElementById('cancelEdit').addEventListener('click', () => {
+            document.getElementById('editBroadcastModal').classList.add('hidden');
+            document.getElementById('editBroadcastModal').classList.remove('flex');
+        });
+
+        // Function to open the edit modal (assuming you have a broadcast ID and name to pass)
+        function editBroadcast(id, name, description) {
+            document.getElementById('editBroadcastId').value = id;
+            document.getElementById('editBroadcastName').value = name;
+            document.getElementById('editBroadcastDescription').value = description;
+
+            // Update character counters
+            document.getElementById('editNameCounter').textContent = `${name.length}/100`;
+            document.getElementById('editDescCounter').textContent = `${description.length}/500`;
+
+            const modal = document.getElementById('editBroadcastModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Handle form submission for editing broadcast
+        document.getElementById('editBroadcastForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('editBroadcastId').value;
+            const name = document.getElementById('editBroadcastName').value;
+            const description = document.getElementById('editBroadcastDescription').value;
+
+            try {
+                const response = await fetch(`/api/broadcasts/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name, description }),
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('Broadcast updated successfully!', 'success');
+                    document.getElementById('editBroadcastModal').classList.add('hidden');
+                    document.getElementById('editBroadcastModal').classList.remove('flex');
+                    location.reload(); // Reload to show updated data
+                } else {
+                    showAlert(result.error || 'Failed to update broadcast', 'error');
+                }
+            } catch (error) {
+                console.error('Error updating broadcast:', error);
+                showAlert('Network error while updating broadcast', 'error');
+            }
+        });
+
+        // Function to delete a broadcast
+        function deleteBroadcast(id) {
+            if (!confirm('Are you sure you want to delete this broadcast? This action cannot be undone.')) {
+                return;
+            }
+
+            fetch(`/api/broadcasts/${id}`, {
+                method: 'DELETE',
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('Broadcast deleted successfully!', 'success');
+                    location.reload();
+                } else {
+                    showAlert(data.error || 'Failed to delete broadcast', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error deleting broadcast:', error);
+                showAlert('Network error while deleting broadcast', 'error');
+            });
+        }
+
+        // Function to launch a broadcast
+        function openLaunchModal(broadcastId, broadcastName) {
+            // Set selected broadcast immediately
+            selectedBroadcast = {
+                id: broadcastId,
+                name: broadcastName
+            };
+
+            console.log('Opening launch modal for broadcast:', broadcastId, broadcastName);
+
+            // Update modal title
+            const modalLabel = document.getElementById('launchModalLabel');
+            if (modalLabel) {
+                modalLabel.innerHTML = '<i class="fas fa-rocket me-2"></i>Launch: ' + escapeHtml(selectedBroadcast.name);
+            }
+
+            // Reset to step 1 and clear previous state
+            showStep1();
+            selectedContactList = null;
+            selectedTemplate = null;
+            variableMapping = {};
+
+            // Clear any existing validation messages
+            const existingValidation = document.getElementById('step1-validation');
+            if (existingValidation) {
+                existingValidation.remove();
+            }
+
+            // Show modal immediately
+            const modal = document.getElementById('launchBroadcastModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                // Load data after modal is visible with a small delay
+                setTimeout(() => {
+                    loadContactListsAndTemplates();
+                }, 100);
+            } else {
+                console.error('Launch modal not found');
+                showAlert('Modal not found. Please refresh the page and try again.', 'error');
+            }
+        }
+
+        function showStep1() {
+            document.getElementById('launch-step-1').style.display = 'block';
+            document.getElementById('launch-step-2').style.display = 'none';
+            document.getElementById('launch-loading').style.display = 'none';
+        }
+
+        function showStep2() {
+            document.getElementById('launch-step-1').style.display = 'none';
+            document.getElementById('launch-step-2').style.display = 'block';
+            document.getElementById('launch-loading').style.display = 'none';
+        }
+
+        function showLoading() {
+            document.getElementById('launch-step-1').style.display = 'none';
+            document.getElementById('launch-step-2').style.display = 'none';
+            document.getElementById('launch-loading').style.display = 'block';
+        }
+
+        function goBackToStep1() {
+            showStep1();
+        }
+
+        // Validation for Step 1 with inline messages
+        function validateStep1() {
+            const contactListSelect = document.getElementById('contactListSelect');
+            const templateSelect = document.getElementById('templateSelect');
+            const contactCountText = document.getElementById('contact-count-text');
+
+            selectedContactList = contactListSelect ? contactListSelect.value : null;
+            selectedTemplate = templateSelect ? templateSelect.value : null;
+
+            // Clear any existing validation messages
+            let validationContainer = document.getElementById('step1-validation');
+            if (validationContainer) {
+                validationContainer.remove();
+            }
+
+            let errors = [];
+
+            if (!selectedContactList || selectedContactList === '') {
+                errors.push('Please select a contact list');
+            }
+
+            if (!selectedTemplate || selectedTemplate === '') {
+                errors.push('Please select a template');
+            }
+
+            if (errors.length > 0) {
+                // Show inline validation message
+                const validationHtml = `
+                    <div id="step1-validation" class="mt-3 p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
+                        <div class="text-red-400 text-sm">
+                            <i class="fas fa-exclamation-triangle mr-1"></i>
+                            <strong>Please fix the following:</strong>
+                        </div>
+                        <ul class="text-red-400 text-sm mt-1 list-disc list-inside">
+                            ${errors.map(error => `<li>${error}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+
+                // Insert validation message after the template select
+                if (templateSelect && templateSelect.parentNode) {
+                    templateSelect.parentNode.insertAdjacentHTML('afterend', validationHtml);
+                }
+
+                return false;
+            }
+
+            return true;
+        }
+
+        // Load contact lists and templates into dropdowns
+        function loadContactListsAndTemplates() {
+            console.log('Loading contact lists and templates...');
+
+            const contactListSelect = document.getElementById('contactListSelect');
+            const templateSelect = document.getElementById('templateSelect');
+            const contactCountText = document.getElementById('contact-count-text');
+
+            // Check if elements exist
+            if (!contactListSelect || !templateSelect) {
+                console.error('Required select elements not found in DOM');
+                showAlert('Modal elements not found. Please refresh the page and try again.', 'error');
+                return;
+            }
+
+            // Show loading states
+            contactListSelect.innerHTML = '<option value="">Loading contact lists...</option>';
+            contactListSelect.disabled = true;
+            templateSelect.innerHTML = '<option value="">Loading templates...</option>';
+            templateSelect.disabled = true;
+
+            // Load contact lists
+            fetch('/api/contact-lists')
+                .then(response => {
+                    console.log('Contact lists response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Contact lists response:', data);
+
+                    if (data.success && data.contact_lists && data.contact_lists.length > 0) {
+                        contactLists = data.contact_lists;
+                        if (contactListSelect) {
+                            contactListSelect.innerHTML = '<option value="">Select Contact List...</option>';
+                            contactListSelect.disabled = false;
+
+                            contactLists.forEach(list => {
+                                const option = document.createElement('option');
+                                option.value = list.id;
+                                option.textContent = `${list.name} (${list.contact_count || 0} contacts)`;
+                                contactListSelect.appendChild(option);
+                            });
+
+                            console.log(`Populated ${contactLists.length} contact lists`);
+                        }
+                        // Clear any error message
+                        if (contactCountText) {
+                            contactCountText.innerHTML = '';
+                        }
+                    } else {
+                        console.warn('No contact lists found or API returned error:', data.error || 'No data');
+                        if (contactListSelect) {
+                            contactListSelect.innerHTML = '<option value="">No contact lists available</option>';
+                            contactListSelect.disabled = true;
+                        }
+                        // Show friendly empty state message
+                        if (contactCountText) {
+                            contactCountText.innerHTML = `
+                                <div class="mt-2 p-3 bg-yellow-500/20 border border-yellow-500/30 rounded-lg">
+                                    <p class="text-yellow-400 text-sm mb-2">
+                                        <i class="fas fa-info-circle mr-1"></i>
+                                        No contact lists found. Create one on the Contacts page.
+                                    </p>
+                                    <a href="/contacts" class="inline-block bg-blue-500 hover:bg-blue-600 text-white text-sm px-3 py-1 rounded transition-colors">
+                                        Go to Contacts
+                                    </a>
+                                </div>
+                            `;
+                        }
+                    }
+                    updateContinueButtonState();
+                })
+                .catch(error => {
+                    console.error('Error loading contact lists:', error);
+                    if (contactListSelect) {
+                        contactListSelect.innerHTML = '<option value="">Error loading contact lists</option>';
+                        contactListSelect.disabled = true;
+                    }
+                    if (contactCountText) {
+                        contactCountText.innerHTML = `
+                            <div class="mt-2 p-2 bg-red-500/20 border border-red-500/30 rounded text-red-400 text-sm">
+                                <i class="fas fa-exclamation-triangle mr-1"></i>
+                                Failed to load contact lists. Please try again.
+                            </div>
+                        `;
+                    }
+                    updateContinueButtonState();
+                });
+
+            // Load templates
+            fetch('/api/broadcast/templates')
+                .then(response => {
+                    console.log('Templates response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Templates response:', data);
+
+                    if (data.success && data.templates && data.templates.length > 0) {
+                        templates = data.templates;
+                        if (templateSelect) {
+                            templateSelect.innerHTML = '<option value="">Select Template...</option>';
+                            templateSelect.disabled = false;
+
+                            templates.forEach(template => {
+                                const option = document.createElement('option');
+                                option.value = template.id;
+                                option.textContent = template.display_name || template.name;
+                                templateSelect.appendChild(option);
+                            });
+
+                            console.log(`Populated ${templates.length} templates`);
+                        }
+                    } else {
+                        console.warn('No templates found or API returned error:', data.error || 'No data');
+                        if (templateSelect) {
+                            templateSelect.innerHTML = '<option value="">No templates found</option>';
+                            templateSelect.disabled = true;
+                        }
+                    }
+                    updateContinueButtonState();
+                })
+                .catch(error => {
+                    console.error('Error loading templates:', error);
+                    if (templateSelect) {
+                        templateSelect.innerHTML = '<option value="">Error loading templates</option>';
+                        templateSelect.disabled = true;
+                    }
+                    updateContinueButtonState();
+                });
+        }
+
+        // Event listener for contact list selection
+        const contactListSelect = document.getElementById('contactListSelect');
+        if(contactListSelect) {
+            contactListSelect.addEventListener('change', function() {
+                selectedContactList = this.value;
+                console.log('Selected contact list:', selectedContactList);
+                if (selectedContactList && selectedContactList !== '') {
+                    loadContactListColumns(selectedContactList);
+                    // Update continue button state
+                    updateContinueButtonState();
+                } else {
+                    // Clear contact count and disable continue button if no list is selected
+                    document.getElementById('contact-count-text').textContent = '';
+                    selectedContactList = null;
+                    updateContinueButtonState();
+                }
+            });
+        }
+
+        // Event listener for template selection
+        const templateSelect = document.getElementById('templateSelect');
+        if(templateSelect) {
+            templateSelect.addEventListener('change', function() {
+                selectedTemplate = this.value;
+                console.log('Selected template:', selectedTemplate);
+                if (selectedTemplate && selectedTemplate !== '') {
+                    loadTemplateDetails(selectedTemplate);
+                    // Update continue button state
+                    updateContinueButtonState();
+                } else {
+                    // Clear template details and disable continue button if no template is selected
+                    selectedTemplate = null;
+                    updateContinueButtonState();
+                }
+            });
+        }
+
+        // Function to update the state of the continue button
+        function updateContinueButtonState() {
+            const continueButton = document.getElementById('continueToStep2');
+            if (continueButton) {
+                if (selectedContactList && selectedTemplate) {
+                    continueButton.disabled = false;
+                    continueButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                } else {
+                    continueButton.disabled = true;
+                    continueButton.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            }
+        }
+
+        // Load contact list columns and populate mapping UI
+        async function loadContactListColumns(listId) {
+            try {
+                const response = await fetch(`/api/contact-lists/${listId}/columns`);
+                const data = await response.json();
+
+                if (data.success) {
+                    availableColumns = data.columns;
+                    console.log('Available columns:', availableColumns);
+                    // Fetch template placeholders and then render mapping
+                    await loadTemplatePlaceholders(selectedTemplate);
+                } else {
+                    throw new Error(data.error || 'Failed to load columns');
+                }
+            } catch (error) {
+                console.error('Error loading contact list columns:', error);
+                showAlert(error.message || 'Could not load contact list columns', 'error');
+                availableColumns = []; // Reset columns on error
+            }
+        }
+
+        // Load template placeholders
+        async function loadTemplatePlaceholders(templateId) {
+            try {
+                // Validate templateId before making the request
+                if (!templateId || templateId === 'null' || templateId === null || templateId === undefined) {
+                    console.log('No valid template ID provided, using empty placeholders');
+                    templatePlaceholders = [];
+                    initializeVariableMapping();
+                    renderVariableMapping();
+                    updatePreview();
+                    return;
+                }
+
+                const response = await fetch(`/api/templates/${templateId}/placeholders`);
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        console.warn(`Template ${templateId} not found, using empty placeholders`);
+                        templatePlaceholders = [];
+                        initializeVariableMapping();
+                        renderVariableMapping();
+                        updatePreview();
+                        return;
+                    }
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    templatePlaceholders = data.placeholders || [];
+                    console.log('Template placeholders:', templatePlaceholders);
+                    // Initialize mapping and render UI
+                    initializeVariableMapping();
+                    renderVariableMapping();
+                    updatePreview();
+                } else {
+                    throw new Error(data.error || 'Failed to load placeholders');
+                }
+            } catch (error) {
+                console.error('Error loading template placeholders:', error);
+                // Don't show an alert for missing templates, just use empty placeholders
+                templatePlaceholders = [];
+                initializeVariableMapping();
+                renderVariableMapping();
+                updatePreview();
+            }
+        }
+
+        // Load template details (e.g., preview) - currently not implemented for step 1, but good to have
+        function loadTemplateDetails(templateId) {
+            // Placeholder for loading template specific details if needed in Step 1
+            console.log(`Loading details for template: ${templateId}`);
+        }
+
+        // Initialize variable mapping with default values
+        function initializeVariableMapping() {
+            variableMapping = {};
+            templatePlaceholders.forEach(placeholder => {
+                // Default mapping to the first available column or 'name'
+                variableMapping[placeholder] = { type: 'column', value: availableColumns.length > 0 ? availableColumns[0] : 'name' };
+            });
+        }
+
+        // Render the variable mapping interface
+        function renderVariableMapping() {
+            const container = document.getElementById('variable-mapping-container');
+            if (!container) return;
+
+            if (templatePlaceholders.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info text-center text-gray-400">
+                        <i class="fas fa-info-circle me-2"></i>
+                        This template doesn't contain any variables to map.
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            templatePlaceholders.forEach(placeholder => {
+                const currentMapping = variableMapping[placeholder] || { type: 'column', value: availableColumns.length > 0 ? availableColumns[0] : 'name' };
+                html += `
+                    <div class="mb-3">
+                        <label class="form-label text-gray-300 mb-1 block text-sm font-medium">Variable {${placeholder}}</label>
+                        <div class="flex space-x-2">
+                            <select class="flex-1 form-select bg-gray-700 text-white border border-gray-600 focus:ring-green-500"
+                                    id="mapping-${placeholder}"
+                                    onchange="onMappingChange('${placeholder}', this)">
+                                ${availableColumns.map(col =>
+                                    `<option value="column:${col}" ${currentMapping.type === 'column' && currentMapping.value === col ? 'selected' : ''}>${col}</option>`
+                                ).join('')}
+                                <option value="static" ${currentMapping.type === 'static' ? 'selected' : ''}>Static value...</option>
+                            </select>
+                            <input type="text" class="flex-1 form-control bg-gray-700 text-white border border-gray-600"
+                                   id="static-${placeholder}"
+                                   placeholder="Enter static value"
+                                   style="display: ${currentMapping.type === 'static' ? 'block' : 'none'};"
+                                   value="${currentMapping.type === 'static' ? escapeHtml(currentMapping.value) : ''}"
+                                   oninput="onStaticValueChange('${placeholder}', this.value)">
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Handle changes in mapping type (column to static or vice-versa)
+        function onMappingChange(placeholder, select) {
+            const value = select.value;
+            const staticInput = document.getElementById(`static-${placeholder}`);
+
+            if (value === 'static') {
+                variableMapping[placeholder] = { type: 'static', value: '' };
+                staticInput.style.display = 'block';
+                staticInput.focus();
+            } else {
+                const column = value.replace('column:', '');
+                variableMapping[placeholder] = { type: 'column', value: column };
+                staticInput.style.display = 'none';
+            }
+
+            updatePreview();
+        }
+
+        // Handle changes in static input values
+        function onStaticValueChange(placeholder, value) {
+            variableMapping[placeholder].value = value;
+            updatePreview();
+        }
+
+        // Update the live preview with mapped values
+        function updatePreview() {
+            const container = document.getElementById('preview-container');
+            if (!container) return;
+
+            if (!previewContact && availableColumns.length > 0) {
+                // Fetch a preview contact if not already loaded
+                fetch(`/api/contact-lists/${selectedContactList}/preview`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            previewContact = data.preview_contact;
+                            renderPreview();
+                        } else {
+                            container.innerHTML = '<p class="text-muted">Failed to load preview contact.</p>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching preview contact:', error);
+                        container.innerHTML = '<p class="text-muted">Error loading preview contact.</p>';
+                    });
+            } else {
+                renderPreview();
+            }
+        }
+
+        function renderPreview() {
+            const container = document.getElementById('preview-container');
+            let previewHtml = '<small class="text-muted">Using first contact for preview:</small>\n';
+
+            if (!previewContact && availableColumns.length === 0) {
+                container.innerHTML = '<p class="text-muted">No contact list columns or preview data available.</p>';
+                return;
+            }
+
+            templatePlaceholders.forEach(placeholder => {
+                const mapping = variableMapping[placeholder];
+                let value = 'N/A';
+
+                if (mapping.type === 'column' && previewContact && previewContact[mapping.value]) {
+                    value = previewContact[mapping.value];
+                } else if (mapping.type === 'static' && mapping.value !== undefined) {
+                    value = mapping.value;
+                }
+
+                previewHtml += `<div class="mt-2"><span class="text-gray-400 text-sm">\{\{${placeholder}\}\}</span> → <span class="text-white text-sm">${escapeHtml(value)}</span></div>`;
+            });
+
+            if (previewContact) {
+                previewHtml += `<div class="mt-3 pt-2 border-top border-gray-600"><span class="text-muted text-sm">Contact:</span> ${escapeHtml(previewContact.name)} (${escapeHtml(previewContact.phone_number)})</div>`;
+            }
+
+            container.innerHTML = `
+                <div class="text-light" style="font-size: 0.9em;">
+                    ${previewHtml}
+                </div>
+            `;
+        }
+
+
+        // Function to launch the broadcast after mapping
+        async function submitBroadcastLaunch() {
+            // First validate Step 1 selections
+            if (!validateStep1()) {
+                showStep1(); // Go back to step 1 if validation fails
+                return;
+            }
+
+            // Ensure mapping is complete if there are placeholders
+            if (templatePlaceholders.length > 0) {
+                for (const placeholder of templatePlaceholders) {
+                    if (!variableMapping.hasOwnProperty(placeholder)) {
+                        showInlineError(`Mapping for placeholder {${placeholder}} is missing.`);
+                        return;
+                    }
+                    // Check for empty static values
+                    if (variableMapping[placeholder].type === 'static' && !variableMapping[placeholder].value) {
+                        showInlineError(`Static value for placeholder {${placeholder}} is required.`);
+                        return;
+                    }
+                }
+            }
+
+            // Validate mapped columns against available columns
+            const mappedColumns = Object.values(variableMapping)
+                .filter(mapping => mapping.type === 'column')
+                .map(mapping => mapping.value);
+
+            const missingColumns = mappedColumns.filter(column => !availableColumns.includes(column));
+            if (missingColumns.length > 0) {
+                showInlineError(`The following mapped columns are not available in the contact list: ${missingColumns.join(', ')}`);
+                return;
+            }
+
+            // Perform contact data validation
+            try {
+                const validation = await validateContactData();
+                if (validation.hasIssues) {
+                    const proceed = await showValidationDialog(validation);
+                    if (!proceed) {
+                        // User cancelled or chose not to proceed
+                        return;
+                    }
+                    // If proceed is true, the launch will continue with the chosen strategy (skip/fallback)
+                }
+            } catch (error) {
+                console.error('Contact data validation failed:', error);
+                showInlineError('Error validating contact data. Please try again.');
+                return;
+            }
+
+            // Prepare the variable map for the API call
+            const variable_map = {};
+            for (const placeholder in variableMapping) {
+                const mapping = variableMapping[placeholder];
+                variable_map[placeholder] = {
+                    type: mapping.type === 'column' ? 'column' : 'fixed',
+                    value: mapping.value
+                };
+            }
+
+            // Make the API call to launch the broadcast
+            showLoading(); // Show loading state
+
+            try {
+                const response = await fetch('/api/broadcast/launch', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        broadcast_id: selectedBroadcast.id,
+                        contact_list_id: selectedContactList,
+                        template_id: selectedTemplate,
+                        variable_map: variable_map
+                    }),
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert(`Broadcast launched successfully! ${result.contacts_count} contacts processed.`, 'success');
+                    // Close modal and reload page
+                    const modal = document.getElementById('launchBroadcastModal');
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    setTimeout(() => location.reload(), 2000); // Reload after a short delay
+                } else {
+                    showInlineError(result.error || 'Failed to launch broadcast.');
+                }
+            } catch (error) {
+                console.error('Error launching broadcast:', error);
+                showInlineError('A network error occurred while launching the broadcast.');
+            }
+        }
+
+        // Helper function to show inline error messages in step 2
+        function showInlineError(message) {
+            // Clear any existing error
+            let errorContainer = document.getElementById('step2-error');
+            if (errorContainer) {
+                errorContainer.remove();
+            }
+
+            // Show inline error message in step 2
+            const errorHtml = `
+                <div id="step2-error" class="mt-3 p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
+                    <div class="text-red-400 text-sm">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>
+                        ${message}
+                    </div>
+                </div>
+            `;
+
+            // Insert error message at the end of step 2
+            const step2 = document.getElementById('launch-step-2');
+            if (step2) {
+                const launchButton = step2.querySelector('button[onclick="submitBroadcastLaunch()"]');
+                if (launchButton && launchButton.parentNode) {
+                    launchButton.parentNode.insertAdjacentHTML('beforebegin', errorHtml);
+                }
+            }
+        }
+
+        // Function to validate contact data based on mapped columns
+        async function validateContactData() {
+            try {
+                const response = await fetch(`/api/contact-lists/${selectedContactList}/validate-columns`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        mapped_columns: Object.values(variableMapping)
+                            .filter(mapping => mapping.type === 'column')
+                            .map(mapping => mapping.value)
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.error('Error during contact data validation:', error);
+                throw error; // Re-throw to be caught by the caller
+            }
+        }
+
+        // Function to display a validation dialog to the user
+        function showValidationDialog(validation) {
+            return new Promise((resolve) => {
+                const modal = document.createElement('div');
+                modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                modal.innerHTML = `
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 w-full max-w-md mx-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-white">
+                                <i class="fas fa-exclamation-triangle text-yellow-400 mr-2"></i>
+                                Validation Issues Found
+                            </h3>
+                        </div>
+                        <div class="mb-4 text-gray-300">
+                            ${validation.empty_contacts > 0 ?
+                                `<p class="mb-2"><strong>${validation.empty_contacts}</strong> contacts have empty values for mapped columns:</p>
+                                <div class="max-h-40 overflow-y-auto mb-3">
+                                    <ul class="list-disc list-inside text-sm">
+                                        ${validation.empty_columns.map(col => `<li>${col}: ${validation.column_stats[col]} contacts missing</li>`).join('')}
+                                    </ul>
+                                </div>` : ''}
+
+                            ${validation.missing_columns.length > 0 ?
+                                `<p class="mb-2 text-red-400"><strong>Missing columns in contact data:</strong> ${validation.missing_columns.join(', ')}</p>` : ''}
+
+                            <p class="text-sm text-gray-400 mb-4">
+                                Total contacts scanned: <strong>${validation.total_contacts}</strong><br>
+                                Valid contacts: <strong>${validation.valid_contacts}</strong>
+                            </p>
+
+                            <p class="text-sm">Choose an action:</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3">
+                            <button id="skip-invalid-btn" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm">
+                                Skip invalid contacts
+                            </button>
+                            <button id="use-fallback-btn" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">
+                                Use "there" as fallback (if available)
+                            </button>
+                            <button id="cancel-validation-btn" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                document.body.appendChild(modal);
+
+                // Event listeners for the dialog buttons
+                document.getElementById('skip-invalid-btn').onclick = () => {
+                    document.body.removeChild(modal);
+                    // In a real scenario, you'd pass a flag to the launch function to skip invalid contacts.
+                    // For now, we'll just proceed, assuming the backend handles skipping if needed based on the validation result.
+                    resolve(true); // Proceed with launch
+                };
+
+                document.getElementById('use-fallback-btn').onclick = () => {
+                    document.body.removeChild(modal);
+                    // Similar to skipping, the backend would handle fallback logic.
+                    resolve(true); // Proceed with launch
+                };
+
+                document.getElementById('cancel-validation-btn').onclick = () => {
+                    document.body.removeChild(modal);
+                    resolve(false); // Do not proceed with launch
+                };
+            });
+        }
+
+        // Utility function to display temporary alerts
+        function showAlert(message, type) {
+            let alertContainer = document.getElementById('alert-container');
+            if (!alertContainer) {
+                // Create a container if it doesn't exist
+                alertContainer = document.createElement('div');
+                alertContainer.id = 'alert-container';
+                alertContainer.className = 'fixed top-4 right-4 space-y-2 w-full max-w-sm';
+                alertContainer.style.zIndex = '9999';
+                document.body.appendChild(alertContainer);
+            }
+
+            const alertClass = type === 'success' ? 'bg-green-500' : type === 'warning' ? 'bg-yellow-500' : 'bg-red-500';
+            const iconClass = type === 'success' ? 'fa-check-circle' : type === 'warning' ? 'fa-exclamation-triangle' : 'fa-exclamation-circle';
+
+            const alertElement = document.createElement('div');
+            alertElement.className = `p-4 rounded-lg shadow-lg flex items-center space-x-2 ${alertClass} text-white animate-fade-in`;
+            alertElement.setAttribute('role', 'alert');
+            alertElement.innerHTML = `
+                <i class="fas ${iconClass}"></i>
+                <span>${message}</span>
+                <button class="ml-auto text-white opacity-70 hover:opacity-100 focus:outline-none" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+
+            alertContainer.appendChild(alertElement);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (alertElement.parentNode) {
+                    alertElement.remove();
+                }
+            }, 5000);
+        }
+
+
+        // Utility function for HTML escaping
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        // Initialize continue button state on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            updateContinueButtonState();
+        });
+
+</script>
+
+<style>
+/* Custom styles for better dark theme integration */
+.bg-gray-750 {
+    background-color: #374151; /* Darker gray for cards/inputs */
+}
+.bg-gray-800 {
+    background-color: #1f2937; /* Main background for cards */
+}
+.bg-gray-900 {
+    background-color: #111827; /* Deepest background */
+}
+.text-gray-300 { color: #d1d5db; }
+.text-gray-400 { color: #9ca3af; }
+.text-gray-500 { color: #6b7280; }
+.text-white { color: #ffffff; }
+.border-gray-600 { border-color: #4b5563; }
+.border-gray-700 { border-color: #374151; }
+.border-secondary { border-color: #4b5563; } /* For bootstrap compatibility if needed */
+
+/* Hover effects for table rows */
+tbody tr:hover {
+    background-color: rgba(55, 65, 81, 0.5); /* Slightly transparent dark gray */
+}
+
+/* Button hover animations */
+button {
+    transition: all 0.2s ease-in-out;
+}
+
+button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+/* Modal specific styles */
+.modal-content.bg-dark {
+    background-color: #1f2937 !important;
+    color: #d1d5db !important;
+    border: 1px solid #4b5563 !important;
+}
+.modal-header.border-secondary {
+    border-bottom: 1px solid #4b5563 !important;
+}
+.form-select.bg-dark.text-light {
+    background-color: #374151 !important;
+    border-color: #4b5563 !important;
+    color: #ffffff !important;
+}
+.form-control.bg-dark.text-light {
+    background-color: #374151 !important;
+    border-color: #4b5563 !important;
+    color: #ffffff !important;
+}
+.form-text { font-size: 0.85em; }
+
+/* Custom scrollbar for mapping container */
+#variable-mapping-container::-webkit-scrollbar {
+    width: 8px;
+}
+#variable-mapping-container::-webkit-scrollbar-track {
+    background: #374151; /* Darker track */
+    border-radius: 4px;
+}
+#variable-mapping-container::-webkit-scrollbar-thumb {
+    background: #6b7280; /* Medium gray thumb */
+    border-radius: 4px;
+}
+#variable-mapping-container::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af; /* Lighter gray on hover */
+}
+
+/* Basic fade-in animation for alerts */
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+    animation: fade-in 0.3s ease-out forwards;
+}
+
+/* Ensure Bootstrap classes work with Tailwind's structure */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: -0.75rem; /* Adjust for spacing */
+    margin-right: -0.75rem;
+}
+.col-md-6 {
+    flex: 0 0 50%;
+    max-width: 50%;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+}
+.mb-3 { margin-bottom: 1rem !important; }
+.mb-4 { margin-bottom: 1.5rem !important; }
+.mt-3 { margin-top: 1rem !important; }
+.mt-4 { margin-top: 1.5rem !important; }
+.d-flex { display: flex !important; }
+.justify-content-end { justify-content: flex-end !important; }
+.justify-content-between { justify-content: space-between !important; }
+.align-items-center { align-items: center !important; }
+.btn {
+    display: inline-block;
+    font-weight: 400;
+    color: #212529;
+    text-align: center;
+    vertical-align: middle;
+    cursor: pointer;
+    background-color: transparent;
+    border: 1px solid transparent;
+    padding: 0.375rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    border-radius: 0.25rem;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+.btn-sm { padding: 0.25rem 0.5rem; font-size: 0.875rem; line-height: 1.5; border-radius: 0.2rem; }
+.btn-outline-secondary { color: #6c757d; border-color: #6c757d; }
+.btn-outline-secondary:hover { color: #fff; background-color: #6c757d; border-color: #6c757d; }
+.form-label { display: inline-block; margin-bottom: 0.5rem; }
+.form-control {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #495057;
+    background-color: #fff;
+    background-clip: padding-box;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+.form-select {
+    display: inline-block;
+    width: 100%;
+    padding: 0.375rem 1.5rem 0.375rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #495057;
+    vertical-align: middle;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M6 0L12 6L0 6L6 0Z' fill='%236c757d'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 0.6rem 0.4rem;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; word-wrap: break-word; background-color: #fff; background-clip: border-box; border: 1px solid rgba(0,0,0,.125); border-radius: 0.25rem; }
+.card-body { flex: 1 1 auto; padding: 1.25rem; }
+.alert { position: relative; padding: 0.75rem 1.25rem; margin-bottom: 1rem; border: 1px solid transparent; border-radius: 0.25rem; }
+.alert-info { color: #0c5460; background-color: #d1ecf1; border-color: #bee5eb; }
+.border-top { border-top: 1px solid #dee2e6 !important; }
+</style>
+{% endblock %}
