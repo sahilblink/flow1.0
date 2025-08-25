@@ -108,7 +108,7 @@ class WhatsAppBusinessAccount(db.Model):
     )
 
     waba_internal_id = Column(Integer, primary_key=True, autoincrement=True)
-    waba_id = Column(String(100), nullable=False)  # Original Meta WABA ID
+    waba_id = Column(String(100), nullable=False, unique=True)  # Make waba_id unique for foreign key references
     name = Column(String(255), nullable=False)
     business_manager_id = Column(String(100), ForeignKey('business_managers.id'))
     user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)  # UUID string
