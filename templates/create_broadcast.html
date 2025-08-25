@@ -7,7 +7,7 @@
     <!-- Header with Back Button -->
     <div class="flex items-center justify-between mb-6">
         <div class="flex items-center space-x-4">
-            <button onclick="window.location.href='/broadcast'" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+            <button onclick="window.location.href='{{ url_for('whatsapp.broadcast') }}'" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
                 <i class="fas fa-arrow-left text-sm"></i>
                 <span>Back to Broadcasts</span>
             </button>
@@ -115,7 +115,7 @@
                 <div class="flex items-center justify-between pt-6 border-t border-gray-700">
                     <button 
                         type="button" 
-                        onclick="window.location.href='/broadcast'"
+                        onclick="window.location.href='{{ url_for('whatsapp.broadcast') }}''"
                         class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg transition-colors"
                     >
                         Cancel
