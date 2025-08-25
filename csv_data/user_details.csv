@@ -1,0 +1,2 @@
+"id","email","password_hash","created_at","status","phone_number","first_name","last_name"
+"4d379c1c-8b78-4bdf-89e2-3f2d306adbab","sahil.pate.30@gmail.com","scrypt:32768:8:1$84TS9kLJiFMloB5J$e9b1f49310c82dd42d8d6aa0912dc47291b686f675388e3eb139442e7dba5033c3f99c2cf55ef3eca960198049b83536ad689151ab29bae66f4af3520debc17e","""2025-08-14T09:37:20.356Z""","verified","+919106657919","Sahil","Patel"
