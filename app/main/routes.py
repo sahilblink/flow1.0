@@ -97,6 +97,15 @@ def analytics():
         
     return render_template('analytics.html')
 
+@bp.route('/campaigns')
+def campaigns():
+    """Campaigns page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('campaigns.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
