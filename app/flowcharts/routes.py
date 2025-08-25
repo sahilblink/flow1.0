@@ -71,3 +71,62 @@ def generate_test_response():
     except Exception as e:
         current_app.logger.error(f"❌ Test response error: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+@bp.route('/api/flowchart/<flowchart_id>', methods=['GET'])
+def api_get_flowchart(flowchart_id):
+    """Get flowchart by ID with user-only filtering"""
+    try:
+        import json
+        from app.flowcharts.models import FlowchartTemplate
+        from app.extensions import db
+
+        # Get current user ID from session
+        current_user_id = session.get('user_id')
+        if not current_user_id:
+            return jsonify({'error': 'User not authenticated'}), 401
+
+        # Ensure user ID is string for consistent comparison
+        current_user_id = str(current_user_id).strip()
+
+        current_app.logger.info(f"🔍 API: Loading flowchart {flowchart_id} for user {current_user_id}")
+
+        # Query the flowchart using only the flowchart ID
+        flowchart = db.session.get(FlowchartTemplate, flowchart_id)
+
+        if not flowchart:
+            current_app.logger.warning(f"❌ API: Flowchart {flowchart_id} not found")
+            return jsonify({'error': 'Flowchart not found'}), 404
+
+        # Ensure flowchart user_id is also string for comparison
+        flowchart_user_id = str(flowchart.user_id).strip() if flowchart.user_id else None
+
+        # Check if the flowchart.user_id matches the current session's user ID
+        if flowchart_user_id != current_user_id:
+            current_app.logger.warning(f"❌ API: Access denied - Flowchart {flowchart_id} belongs to user '{flowchart_user_id}', not '{current_user_id}'")
+            return jsonify({'error': 'Access denied'}), 403
+
+        current_app.logger.info(f"✅ API: Flowchart {flowchart_id} access granted for user {current_user_id}")
+
+        # Parse flowchart JSON data
+        try:
+            flowchart_data = json.loads(flowchart.flowchart_json)
+        except json.JSONDecodeError as e:
+            current_app.logger.error(f"❌ API: Invalid JSON in flowchart {flowchart_id}: {str(e)}")
+            return jsonify({'error': 'Invalid flowchart data'}), 500
+
+        return jsonify({
+            'success': True,
+            'flowchart': {
+                'id': flowchart.id,
+                'name': flowchart.name,
+                'user_id': flowchart.user_id,
+                'data': flowchart_data,
+                'is_saved': flowchart.is_saved,
+                'created_at': flowchart.created_at.isoformat() if flowchart.created_at else None,
+                'updated_at': flowchart.updated_at.isoformat() if flowchart.updated_at else None
+            }
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ API: Error loading flowchart {flowchart_id}: {str(e)}")
+        return jsonify({'error': 'Failed to load flowchart'}), 500
