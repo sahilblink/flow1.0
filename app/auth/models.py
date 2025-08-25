@@ -12,7 +12,7 @@ class User(db.Model):
     """Legacy user model for backward compatibility"""
     __tablename__ = 'users'
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     email = Column(String(255), unique=True, nullable=False)
     whatsapp_phone = Column(String(20))
     meta_access_token = Column(Text)

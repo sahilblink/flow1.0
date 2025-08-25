@@ -29,10 +29,10 @@ class BusinessAccount(db.Model):
 
     id = Column(String(100), primary_key=True)
     name = Column(String(255), nullable=False)
-    user_id = Column(Integer, ForeignKey('users.id'))
+    user_id = Column(String(36), ForeignKey('user_details.id'))
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    user = relationship("User", backref="business_accounts")
+    # Relationship will be established through foreign key
 
 class UserSession(db.Model):
     """User session tracking for WhatsApp conversations"""
@@ -85,13 +85,13 @@ class PhoneNumber(db.Model):
     verified_name = Column(String(255))
     status = Column(String(50))
     verification_status = Column(String(50))
-    waba_id = Column(String(100), ForeignKey('whatsapp_business_accounts.waba_id'), nullable=False)
+    waba_internal_id = Column(Integer, ForeignKey('whatsapp_business_accounts.waba_internal_id'), nullable=False)
     user_id = Column(String(36), ForeignKey('user_details.id'), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     last_synced = Column(DateTime, default=datetime.utcnow)
     
     def __repr__(self):
-        return f'<PhoneNumber {self.display_phone_number} (WABA: {self.waba_id})>'
+        return f'<PhoneNumber {self.display_phone_number} (WABA Internal ID: {self.waba_internal_id})>'
 
 class WhatsAppTemplate(db.Model):
     """WhatsApp message templates"""
@@ -155,9 +155,9 @@ class ContactList(db.Model):
     """Contact lists for organizing contacts"""
     __tablename__ = 'contact_lists'
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String(255), nullable=False)
-    user_id = Column(UUID(as_uuid=True), ForeignKey('user_details.id'), nullable=False)
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     # Relationship to UserDetails
@@ -170,11 +170,11 @@ class Contact(db.Model):
     """Individual contacts"""
     __tablename__ = 'contacts'
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String(255), nullable=False)
     phone_number = Column(String(30), nullable=False)  # Increased length for country codes
-    list_id = Column(UUID(as_uuid=True), ForeignKey('contact_lists.id'), nullable=False)
-    user_id = Column(UUID(as_uuid=True), ForeignKey('user_details.id'), nullable=False)
+    list_id = Column(String(36), ForeignKey('contact_lists.id'), nullable=False)
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     attributes = Column(db.JSON, nullable=True)  # JSON field for additional contact data
     sms_opt_in = Column(Boolean, default=False, nullable=False)

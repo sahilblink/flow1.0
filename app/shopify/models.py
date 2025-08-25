@@ -38,7 +38,7 @@ class AbandonedCart(db.Model):
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Link to user for better tracking - using UUID type to match user_details.id
-    user_id = Column(UUID(as_uuid=True), ForeignKey('user_details.id'), nullable=True)
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=True)
     user = relationship("UserDetails", backref="abandoned_carts")
 
     def __repr__(self):
@@ -56,7 +56,7 @@ class CartReminder(db.Model):
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Link to user for multi-tenant support - using UUID type to match user_details.id
-    user_id = Column(UUID(as_uuid=True), ForeignKey('user_details.id'), nullable=True)
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=True)
     user = relationship("UserDetails", backref="cart_reminders")
 
     def __repr__(self):
