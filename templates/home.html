@@ -227,7 +227,7 @@
                         ✓ You are logged in
                     </div>
                     <a
-                        href="{{ url_for('authorize') }}"
+                        href="{{ url_for('auth.authorize') }}"
                         class="block w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200"
                     >
                         <svg
@@ -261,7 +261,7 @@
                         Go to Dashboard
                     </a>
                     <a
-                        href="{{ url_for('logout') }}"
+                        href="{{ url_for('auth.logout') }}"
                         class="block w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200"
                         onclick="clearLocalStorage()"
                     >
@@ -282,7 +282,7 @@
                     </a>
                     {% else %}
                     <a
-                        href="{{ url_for('authorize') }}"
+                        href="{{ url_for('auth.authorize') }}"
                         class="block w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200"
                     >
                         <svg

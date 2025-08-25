@@ -22,7 +22,7 @@
                     <h3 class="text-lg font-semibold text-blue-300 mb-4">
                         <i class="fab fa-whatsapp mr-2"></i>Switch WhatsApp Business Account ({{ waba_options|length }} available)
                     </h3>
-                    <form method="GET" action="{{ url_for('set_waba', waba_id='') }}" class="mb-4">
+                    <form method="GET" action="{{ url_for('main.set_waba', waba_id='') }}" class="mb-4">
                         <div class="flex items-center space-x-4">
                             <label for="waba_select" class="text-gray-300 font-medium">Select WABA:</label>
                             <select id="waba_select" name="waba_id" onchange="switchWaba(this.value);" 
@@ -218,7 +218,7 @@
             <a href="{{ url_for('analytics.analytics') }}" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-colors inline-block text-center">
                 <i class="fas fa-chart-line mr-2"></i>View Analytics
             </a>
-            <a href="{{ url_for('chat_history') }}" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-medium py-3 px-4 rounded-lg transition-colors inline-block text-center">
+            <a href="{{ url_for('whatsapp.chat_history') }}" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-medium py-3 px-4 rounded-lg transition-colors inline-block text-center">
                 <i class="fas fa-history mr-2"></i>Chat History
             </a>
         </div>
