@@ -94,6 +94,15 @@ def integration():
         current_app.logger.error(f"❌ Shopify integration page error: {str(e)}")
         return render_template('select_integration.html', error=str(e))
 
+@bp.route('/shopify')
+def shopify_page():
+    """Shopify integration setup page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+    
+    return render_template('shopify.html')
+
 @bp.route('/api/integration', methods=['POST'])
 def api_setup_integration():
     """API endpoint to setup Shopify integration"""
