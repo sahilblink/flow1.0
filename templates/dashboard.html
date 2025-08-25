@@ -91,10 +91,10 @@
                     </h3>
                     <p class="text-gray-300 text-sm mb-4">You need to connect a WhatsApp Business Account to use this dashboard. You have {{ waba_options|length if waba_options else 0 }} WABAs in database.</p>
                     <div class="space-y-2">
-                        <a href="{{ url_for('authorize') }}" class="bg-yellow-600 hover:bg-yellow-700 text-white font-medium py-2 px-4 rounded-lg transition-colors inline-block">
+                        <a href="{{ url_for('auth.authorize') }}" class="bg-yellow-600 hover:bg-yellow-700 text-white font-medium py-2 px-4 rounded-lg transition-colors inline-block">
                             <i class="fab fa-whatsapp mr-2"></i>Connect WhatsApp Business
                         </a>
-                        <a href="{{ url_for('bm_accounts') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors inline-block ml-2">
+                        <a href="{{ url_for('auth.authorize') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors inline-block ml-2">
                             <i class="fas fa-sync mr-2"></i>Sync Account Data
                         </a>
                     </div>

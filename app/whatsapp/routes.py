@@ -11,6 +11,11 @@ from app.whatsapp.models import ChatLog
 from app.whatsapp.services import process_webhook, send_message, verify_webhook
 from app.extensions import db
 
+@bp.route('/api-check', methods=['GET', 'POST']) 
+def api_check():
+    """API Testing page - renamed from webhook for frontend compatibility"""
+    return render_template('whatsapp/api_check.html')
+
 @bp.route('/webhook', methods=['GET', 'POST'])
 def webhook():
     """WhatsApp webhook endpoint"""
@@ -898,3 +903,23 @@ def cart_reminders():
         return redirect(url_for('main.index'))
         
     return render_template('whatsapp/cart_reminders.html')
+
+# Additional missing routes for frontend navigation
+
+@bp.route('/my-pathway')
+def my_pathway():
+    """My Pathway management page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('whatsapp/my_pathway.html')
+
+@bp.route('/whatsapp-details')
+def whatsapp_details():
+    """WhatsApp Account Details page"""
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('main.index'))
+        
+    return render_template('whatsapp/whatsapp_details.html')
