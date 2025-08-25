@@ -85,7 +85,7 @@
         <aside class="w-64 bg-gray-800 border-r border-gray-700 flex flex-col">
             <div class="flex-1 px-4 py-6">
                 <nav class="space-y-2">
-                    <a href="{{ url_for('home') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'home' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('main.index') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'main.index' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-home w-5"></i>
                         <span>Home</span>
                     </a>
@@ -104,35 +104,35 @@
                         <span>FlowchartBuilder</span>
                     </a>
                     {% endif %}
-                    <a href="{{ url_for('analytics') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'analytics' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('analytics.dashboard') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'analytics.dashboard' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-chart-bar w-5"></i>
                         <span>Analytics</span>
                     </a>
-                    <a href="{{ url_for('api_check') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'api_check' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('whatsapp.webhook') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.webhook' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-flask w-5"></i>
                         <span>API Testing</span>
                     </a>
-                    <a href="/chat-history" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'chat_history' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('whatsapp.chat', phone_number='all') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.chat' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-comments w-5"></i>
                         <span>Chat History</span>
                     </a>
-                    <a href="{{ url_for('bm_accounts') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'bm_accounts' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('auth.authorize') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'auth.authorize' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-building w-5"></i>
                         <span>BM Accounts</span>
                     </a>
-                    <a href="{{ url_for('manage_phones', waba_id=waba_id or 'default') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'manage_phones' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('whatsapp.manage_phones') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.manage_phones' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-phone-alt w-5"></i>
                         <span>Manage Phone Numbers</span>
                     </a>
-                    <a href="{{ url_for('select_integration') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'select_integration' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('shopify.integration') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'shopify.integration' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-plug w-5"></i>
                         <span>Select Integration</span>
                     </a>
-                    <a href="{{ url_for('campaigns') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'campaigns' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('whatsapp.campaigns') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.campaigns' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-bullhorn w-5"></i>
                         <span>Campaigns</span>
                     </a>
-                    <a href="{{ url_for('settings') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'settings' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
+                    <a href="{{ url_for('main.index') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'main.settings' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-cog w-5"></i>
                         <span>Settings</span>
                     </a>

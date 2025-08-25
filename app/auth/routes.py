@@ -10,14 +10,89 @@ from app.auth.models import User, UserDetails
 from app.extensions import db
 from app.auth.services import handle_oauth_callback, create_dynamic_redirect_uri
 
-@bp.route('/login')
+@bp.route('/login', methods=['GET', 'POST'])
 def login():
-    """Display login page"""
+    """User login page and handler"""
+    if request.method == 'POST':
+        from app.auth.services import get_user_by_email, verify_password
+        
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+
+        if not email or not password:
+            flash('Email and password are required', 'error')
+            return render_template('auth/login.html')
+
+        if len(password) < 6:
+            flash('Password must be at least 6 characters long', 'error')
+            return render_template('auth/login.html')
+
+        try:
+            user = get_user_by_email(email)
+
+            if user and verify_password(user['password_hash'], password):
+                session['user_id'] = str(user['id'])  # Store UUID as string
+                session['user_email'] = user['email']
+                current_app.logger.info(f"✅ User logged in: {email}")
+                flash('Successfully logged in!', 'success')
+
+                # Redirect to original destination or dashboard
+                next_page = request.args.get('next')
+                return redirect(next_page) if next_page else redirect(url_for('analytics.dashboard'))
+            else:
+                flash('Invalid email or password', 'error')
+                current_app.logger.warning(f"⚠️ Failed login attempt: {email}")
+
+        except Exception as e:
+            current_app.logger.error(f"❌ Login error: {str(e)}")
+            flash('Login failed. Please try again.', 'error')
+
     return render_template('auth/login.html')
 
-@bp.route('/signup') 
+@bp.route('/signup', methods=['GET', 'POST'])
 def signup():
-    """Display signup page"""
+    """User signup page and handler"""
+    if request.method == 'POST':
+        from app.auth.services import get_user_by_email, create_user
+        
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        # Validation
+        if not email or not password:
+            flash('Email and password are required', 'error')
+            return render_template('auth/signup.html')
+
+        if len(password) < 6:
+            flash('Password must be at least 6 characters long', 'error')
+            return render_template('auth/signup.html')
+
+        if password != confirm_password:
+            flash('Passwords do not match', 'error')
+            return render_template('auth/signup.html')
+
+        try:
+            # Check if user already exists
+            existing_user = get_user_by_email(email)
+            if existing_user:
+                flash('An account with this email already exists', 'error')
+                return render_template('auth/signup.html')
+
+            # Create new user
+            new_user = create_user(email, password)
+            if not new_user:
+                flash('Registration failed. Please try again.', 'error')
+                return render_template('auth/signup.html')
+
+            current_app.logger.info(f"✅ New user registered: {email}")
+            flash('Account created successfully! Please sign in to continue.', 'success')
+            return redirect(url_for('auth.login'))
+
+        except Exception as e:
+            current_app.logger.error(f"❌ Signup error: {str(e)}")
+            flash('Registration failed. Please try again.', 'error')
+
     return render_template('auth/signup.html')
 
 @bp.route('/authorize')
@@ -88,3 +163,54 @@ def logout():
     except Exception as e:
         current_app.logger.error(f"❌ Logout error: {str(e)}")
         return jsonify({'success': False, 'error': str(e)})
+
+@bp.route('/api/auth/signin', methods=['POST'])
+def api_signin():
+    """API endpoint for signin (used by frontend JS)"""
+    try:
+        from app.auth.services import get_user_by_email, verify_password
+        
+        data = request.get_json()
+        email = data.get('email', '').strip().lower()
+        password = data.get('password', '')
+
+        if not email or not password:
+            return jsonify({
+                'success': False,
+                'error': 'Email and password are required'
+            }), 400
+
+        user = get_user_by_email(email)
+        if user and verify_password(user['password_hash'], password):
+            # Create session
+            session['user_id'] = str(user['id'])
+            session['user_email'] = user['email']
+            
+            current_app.logger.info(f"✅ API signin successful: {email}")
+            
+            return jsonify({
+                'success': True,
+                'response_data': {
+                    'data': {
+                        'token': str(user['id']),  # Use user ID as token for now
+                        'email': user['email'],
+                        'status': 'active',
+                        'firstName': user.get('first_name', ''),
+                        'lastName': user.get('last_name', ''),
+                        'phoneNumber': user.get('phone_number', '')
+                    }
+                }
+            })
+        else:
+            current_app.logger.warning(f"⚠️ API signin failed: {email}")
+            return jsonify({
+                'success': False,
+                'error': 'Invalid email or password'
+            }), 401
+
+    except Exception as e:
+        current_app.logger.error(f"❌ API signin error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Sign in failed'
+        }), 500

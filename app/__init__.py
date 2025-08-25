@@ -35,6 +35,7 @@ def create_app(config_class=Config):
     from app.whatsapp import bp as whatsapp_bp
     from app.flowcharts import bp as flowcharts_bp
     from app.analytics import bp as analytics_bp
+    from app.shopify import bp as shopify_bp
     from app.main import bp as main_bp
     
     app.register_blueprint(main_bp)
@@ -42,6 +43,7 @@ def create_app(config_class=Config):
     app.register_blueprint(whatsapp_bp, url_prefix='/whatsapp')
     app.register_blueprint(flowcharts_bp, url_prefix='/flowcharts')
     app.register_blueprint(analytics_bp, url_prefix='/analytics')
+    app.register_blueprint(shopify_bp, url_prefix='/shopify')
     
     # Context processors
     @app.context_processor
@@ -74,6 +76,7 @@ def create_app(config_class=Config):
             from app.whatsapp.models import ChatLog, UserSession, BusinessAccount
             from app.flowcharts.models import FlowchartTemplate, TestPathwayChatLog
             from app.analytics.models import AnalyticsData
+            from app.shopify.models import ShopifyIntegration
             
             # Create tables
             db.create_all()

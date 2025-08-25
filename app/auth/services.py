@@ -2,10 +2,16 @@
 Authentication Services
 Business logic for OAuth, user management, and authentication
 """
+import os
+import uuid
+import psycopg2
+import psycopg2.extras
 import requests
 from datetime import datetime
-from flask import current_app, session
+from flask import current_app, session, flash, redirect, url_for
 from urllib.parse import urlparse
+from functools import wraps
+from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db
 from app.auth.models import User, UserDetails
 
@@ -120,3 +126,107 @@ def store_user_data(user_data, access_token):
         db.session.rollback()
         current_app.logger.error(f"❌ Store user data error: {str(e)}")
         raise e
+
+# Traditional Email/Password Authentication Functions
+
+def get_db_connection():
+    """Get PostgreSQL database connection"""
+    try:
+        database_url = os.environ.get("DATABASE_URL")
+        if not database_url:
+            raise ValueError("DATABASE_URL not found in environment variables")
+
+        # Parse the database URL
+        url_parts = urlparse(database_url)
+
+        conn = psycopg2.connect(
+            host=url_parts.hostname,
+            port=url_parts.port,
+            database=url_parts.path[1:],  # Remove leading slash
+            user=url_parts.username,
+            password=url_parts.password)
+        return conn
+    except Exception as e:
+        current_app.logger.error(f"Database connection error: {str(e)}")
+        return None
+
+def get_user_by_email(email):
+    """Get user by email from database"""
+    conn = get_db_connection()
+    if not conn:
+        return None
+
+    try:
+        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cursor.execute("SELECT * FROM user_details WHERE email = %s", (email,))
+        user = cursor.fetchone()
+        cursor.close()
+        conn.close()
+        return user
+    except Exception as e:
+        current_app.logger.error(f"Error fetching user: {str(e)}")
+        if conn:
+            conn.close()
+        return None
+
+def create_user(email, password):
+    """Create new user in database"""
+    conn = get_db_connection()
+    if not conn:
+        return None
+
+    try:
+        user_id = str(uuid.uuid4())
+        password_hash = generate_password_hash(password)
+
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO user_details (id, email, password_hash, created_at) VALUES (%s, %s, %s, %s)",
+            (user_id, email, password_hash, datetime.utcnow()))
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return {'id': user_id, 'email': email}
+    except Exception as e:
+        current_app.logger.error(f"Error creating user: {str(e)}")
+        if conn:
+            conn.rollback()
+            conn.close()
+        return None
+
+def verify_password(password_hash, password):
+    """Verify password against hash"""
+    return check_password_hash(password_hash, password)
+
+def get_current_user():
+    """Get current authenticated user"""
+    if 'user_id' in session:
+        user_id = session['user_id']
+        conn = get_db_connection()
+        if not conn:
+            return None
+
+        try:
+            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cursor.execute("SELECT * FROM user_details WHERE id = %s", (user_id,))
+            user = cursor.fetchone()
+            cursor.close()
+            conn.close()
+            return user
+        except Exception as e:
+            current_app.logger.error(f"Error fetching current user: {str(e)}")
+            if conn:
+                conn.close()
+            return None
+    return None
+
+def login_required(f):
+    """Decorator to require user authentication"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_id' not in session:
+            flash('Please sign in to access this page.', 'error')
+            return redirect(url_for('auth.login'))
+        return f(*args, **kwargs)
+    return decorated_function
