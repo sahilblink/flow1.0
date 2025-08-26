@@ -1277,25 +1277,16 @@ endblock %} {% block content %}
 <script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
 <script src="{{ url_for('static', filename='js/flow_builder.js') }}"></script>
 <script>
-    // Initialize flowchart with server-rendered data
+    // Initialize flowchart ID for API-based loading
     document.addEventListener('DOMContentLoaded', function() {
-      const initialFlowchart = {{ flowchart_json|tojson|safe if flowchart_json else 'null' }};
-
-      // Make initialFlowchart available globally for database detection
-      window.initialFlowchart = initialFlowchart;
-      
-      // CRITICAL FIX: Also pass the flowchart ID to prevent duplicates
+      // Only pass the flowchart ID - API will handle data loading
       {% if pathway_id %}
       window.flowchartId = '{{ pathway_id }}';
-      console.log('Template provided flowchart ID:', window.flowchartId);
+      console.log('✅ Flowchart ID set from backend:', window.flowchartId);
       {% endif %}
 
-      // Bland AI approach: No sessionStorage - flowcharts come directly from database or URL
-
-      console.log('Template flowchart data:', initialFlowchart);
-      console.log('Current URL pathway ID:', new URLSearchParams(window.location.search).get('id'));
-
-      if (initialFlowchart) {
+      // API-based loading is handled by FlowchartBuilder.loadSavedFlowchartFromDatabase()
+      if (false) { // Disable template-based loading - using API instead
         console.log('Loading flowchart from template database data:', initialFlowchart);
 
         // Enhanced loading with improved DOM readiness detection
