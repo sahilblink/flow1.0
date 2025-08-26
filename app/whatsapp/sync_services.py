@@ -104,31 +104,59 @@ def sync_business_managers(user_id, access_token):
             bm_id = bm_data['id']
             bm_name = bm_data.get('name', f"Business Manager {bm_id}")
             
-            # Check if Business Manager already exists (DUPLICATE PREVENTION)
-            existing_bm = BusinessManagerAccount.query.filter_by(
-                id=bm_id,
-                user_id=user_id
-            ).first()
-            
-            if existing_bm:
-                # Update existing Business Manager
-                existing_bm.name = bm_name
-                existing_bm.last_synced = datetime.utcnow()
-                current_app.logger.info(f"📝 Updated existing Business Manager: {bm_name} (ID: {bm_id})")
-            else:
-                # Create new Business Manager
-                new_bm = BusinessManagerAccount(
+            try:
+                # Use PostgreSQL UPSERT (ON CONFLICT) for atomic duplicate prevention
+                from sqlalchemy.dialects.postgresql import insert
+                
+                stmt = insert(BusinessManagerAccount).values(
                     id=bm_id,
                     name=bm_name,
-                    user_id=user_id,
+                    user_id=str(user_id),
                     created_at=datetime.utcnow(),
                     last_synced=datetime.utcnow()
                 )
-                db.session.add(new_bm)
-                current_app.logger.info(f"➕ Created new Business Manager: {bm_name} (ID: {bm_id})")
-            
-            business_manager_ids.append(bm_id)
-            synced_count += 1
+                
+                # On conflict, update name and last_synced
+                stmt = stmt.on_conflict_do_update(
+                    index_elements=['id'],
+                    set_=dict(
+                        name=stmt.excluded.name,
+                        last_synced=stmt.excluded.last_synced
+                    )
+                )
+                
+                db.session.execute(stmt)
+                current_app.logger.info(f"✅ Upserted Business Manager: {bm_name} (ID: {bm_id})")
+                
+                business_manager_ids.append(bm_id)
+                synced_count += 1
+                
+            except Exception as inner_e:
+                current_app.logger.error(f"❌ Error upserting Business Manager {bm_id}: {str(inner_e)}")
+                db.session.rollback()
+                # Try the traditional check-and-update approach as fallback
+                try:
+                    existing_bm = BusinessManagerAccount.query.filter_by(id=bm_id).first()
+                    if existing_bm:
+                        existing_bm.name = bm_name
+                        existing_bm.last_synced = datetime.utcnow()
+                        current_app.logger.info(f"📝 Fallback: Updated existing Business Manager: {bm_name} (ID: {bm_id})")
+                    else:
+                        new_bm = BusinessManagerAccount(
+                            id=bm_id,
+                            name=bm_name,
+                            user_id=str(user_id),
+                            created_at=datetime.utcnow(),
+                            last_synced=datetime.utcnow()
+                        )
+                        db.session.add(new_bm)
+                        current_app.logger.info(f"➕ Fallback: Created new Business Manager: {bm_name} (ID: {bm_id})")
+                    
+                    business_manager_ids.append(bm_id)
+                    synced_count += 1
+                except Exception as fallback_e:
+                    current_app.logger.error(f"❌ Fallback also failed for {bm_id}: {str(fallback_e)}")
+                    continue
         
         db.session.commit()
         
@@ -190,34 +218,66 @@ def sync_wabas_for_business_manager(user_id, business_manager_id, access_token):
             if owner_info:
                 business_name = owner_info.get('name', waba_name)
             
-            # Check if WABA already exists (DUPLICATE PREVENTION)
-            existing_waba = WhatsAppBusinessAccount.query.filter_by(
-                waba_id=waba_id,
-                user_id=user_id
-            ).first()
-            
-            if existing_waba:
-                # Update existing WABA
-                existing_waba.name = waba_name
-                existing_waba.business_manager_id = business_manager_id
-                existing_waba.business_name = business_name
-                existing_waba.last_synced = datetime.utcnow()
-                current_app.logger.info(f"📝 Updated existing WABA: {waba_name} (ID: {waba_id})")
-            else:
-                # Create new WABA
-                new_waba = WhatsAppBusinessAccount(
+            try:
+                # Use PostgreSQL UPSERT (ON CONFLICT) for atomic duplicate prevention
+                from sqlalchemy.dialects.postgresql import insert
+                
+                stmt = insert(WhatsAppBusinessAccount).values(
                     waba_id=waba_id,
                     name=waba_name,
+                    user_id=str(user_id),
                     business_manager_id=business_manager_id,
-                    user_id=user_id,
                     business_name=business_name,
                     created_at=datetime.utcnow(),
                     last_synced=datetime.utcnow()
                 )
-                db.session.add(new_waba)
-                current_app.logger.info(f"➕ Created new WABA: {waba_name} (ID: {waba_id})")
-            
-            synced_count += 1
+                
+                # On conflict (unique constraint on waba_id + user_id), update name and last_synced
+                stmt = stmt.on_conflict_do_update(
+                    index_elements=['waba_id', 'user_id'],
+                    set_=dict(
+                        name=stmt.excluded.name,
+                        business_name=stmt.excluded.business_name,
+                        last_synced=stmt.excluded.last_synced
+                    )
+                )
+                
+                db.session.execute(stmt)
+                current_app.logger.info(f"✅ Upserted WABA: {waba_name} (ID: {waba_id})")
+                synced_count += 1
+                
+            except Exception as inner_e:
+                current_app.logger.error(f"❌ Error upserting WABA {waba_id}: {str(inner_e)}")
+                # Fallback to traditional approach
+                try:
+                    existing_waba = WhatsAppBusinessAccount.query.filter_by(
+                        waba_id=waba_id,
+                        user_id=user_id
+                    ).first()
+                    
+                    if existing_waba:
+                        existing_waba.name = waba_name
+                        existing_waba.business_manager_id = business_manager_id
+                        existing_waba.business_name = business_name
+                        existing_waba.last_synced = datetime.utcnow()
+                        current_app.logger.info(f"📝 Fallback: Updated existing WABA: {waba_name} (ID: {waba_id})")
+                    else:
+                        new_waba = WhatsAppBusinessAccount(
+                            waba_id=waba_id,
+                            name=waba_name,
+                            business_manager_id=business_manager_id,
+                            user_id=str(user_id),
+                            business_name=business_name,
+                            created_at=datetime.utcnow(),
+                            last_synced=datetime.utcnow()
+                        )
+                        db.session.add(new_waba)
+                        current_app.logger.info(f"➕ Fallback: Created new WABA: {waba_name} (ID: {waba_id})")
+                    
+                    synced_count += 1
+                except Exception as fallback_e:
+                    current_app.logger.error(f"❌ WABA fallback also failed for {waba_id}: {str(fallback_e)}")
+                    continue
             
             # Sync phone numbers for this WABA
             phone_result = sync_phone_numbers_for_waba(user_id, waba_id, access_token)
@@ -291,23 +351,11 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
             status = phone_data.get('status', 'UNKNOWN')
             verification_status = phone_data.get('name_status', 'UNKNOWN')
             
-            # Check if phone number already exists (DUPLICATE PREVENTION)
-            existing_phone = PhoneNumber.query.filter_by(
-                id=phone_id,
-                waba_internal_id=waba_record.waba_internal_id
-            ).first()
-            
-            if existing_phone:
-                # Update existing phone number
-                existing_phone.display_phone_number = display_phone
-                existing_phone.verified_name = verified_name
-                existing_phone.status = status
-                existing_phone.verification_status = verification_status
-                existing_phone.last_synced = datetime.utcnow()
-                current_app.logger.info(f"📝 Updated existing phone: {display_phone} (ID: {phone_id})")
-            else:
-                # Create new phone number
-                new_phone = PhoneNumber(
+            try:
+                # Use PostgreSQL UPSERT (ON CONFLICT) for atomic duplicate prevention
+                from sqlalchemy.dialects.postgresql import insert
+                
+                stmt = insert(PhoneNumber).values(
                     id=phone_id,
                     phone_number_id=phone_id,
                     display_phone_number=display_phone,
@@ -315,12 +363,61 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
                     status=status,
                     verification_status=verification_status,
                     waba_internal_id=waba_record.waba_internal_id,
-                    user_id=user_id,
+                    user_id=str(user_id),
                     created_at=datetime.utcnow(),
                     last_synced=datetime.utcnow()
                 )
-                db.session.add(new_phone)
-                current_app.logger.info(f"➕ Created new phone: {display_phone} (ID: {phone_id})")
+                
+                # On conflict (unique constraint on id or phone_number_id), update fields
+                stmt = stmt.on_conflict_do_update(
+                    index_elements=['id'],
+                    set_=dict(
+                        display_phone_number=stmt.excluded.display_phone_number,
+                        verified_name=stmt.excluded.verified_name,
+                        status=stmt.excluded.status,
+                        verification_status=stmt.excluded.verification_status,
+                        last_synced=stmt.excluded.last_synced
+                    )
+                )
+                
+                db.session.execute(stmt)
+                current_app.logger.info(f"✅ Upserted phone: {display_phone} (ID: {phone_id})")
+                
+            except Exception as inner_e:
+                current_app.logger.error(f"❌ Error upserting phone {phone_id}: {str(inner_e)}")
+                # Fallback to traditional approach
+                try:
+                    existing_phone = PhoneNumber.query.filter_by(
+                        id=phone_id,
+                        waba_internal_id=waba_record.waba_internal_id
+                    ).first()
+                    
+                    if existing_phone:
+                        existing_phone.display_phone_number = display_phone
+                        existing_phone.verified_name = verified_name
+                        existing_phone.status = status
+                        existing_phone.verification_status = verification_status
+                        existing_phone.last_synced = datetime.utcnow()
+                        current_app.logger.info(f"📝 Fallback: Updated existing phone: {display_phone} (ID: {phone_id})")
+                    else:
+                        new_phone = PhoneNumber(
+                            id=phone_id,
+                            phone_number_id=phone_id,
+                            display_phone_number=display_phone,
+                            verified_name=verified_name,
+                            status=status,
+                            verification_status=verification_status,
+                            waba_internal_id=waba_record.waba_internal_id,
+                            user_id=str(user_id),
+                            created_at=datetime.utcnow(),
+                            last_synced=datetime.utcnow()
+                        )
+                        db.session.add(new_phone)
+                        current_app.logger.info(f"➕ Fallback: Created new phone: {display_phone} (ID: {phone_id})")
+                    
+                except Exception as fallback_e:
+                    current_app.logger.error(f"❌ Phone fallback also failed for {phone_id}: {str(fallback_e)}")
+                    continue
             
             # Update WABA record with primary phone number if not set
             if not waba_record.phone_number and display_phone:
