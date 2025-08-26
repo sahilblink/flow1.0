@@ -22,3 +22,4 @@ pandas
 python-dotenv
 flask-login
 flask-wtf
+passlib

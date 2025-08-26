@@ -12,6 +12,7 @@ from flask import current_app, session, flash, redirect, url_for
 from urllib.parse import urlparse
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
+from passlib.hash import scrypt
 from app.extensions import db
 
 def create_dynamic_redirect_uri(request):
@@ -261,8 +262,41 @@ def create_user(email, password):
         return None
 
 def verify_password(password_hash, password):
-    """Verify password against hash"""
-    return check_password_hash(password_hash, password)
+    """Verify password against hash - supports both scrypt and Werkzeug formats"""
+    try:
+        if password_hash.startswith('scrypt:'):
+            # Use passlib to verify scrypt hashes
+            return scrypt.verify(password, password_hash)
+        else:
+            # Use Werkzeug to verify standard hashes
+            return check_password_hash(password_hash, password)
+    except Exception as e:
+        current_app.logger.error(f"Password verification error: {str(e)}")
+        return False
+
+def update_user_password_hash(user_id, new_password_hash):
+    """Update user's password hash in database (for migration purposes)"""
+    conn = get_db_connection()
+    if not conn:
+        return False
+
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE user_details SET password_hash = %s WHERE id = %s",
+            (new_password_hash, user_id)
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+        current_app.logger.info(f"✅ Password hash updated for user {user_id}")
+        return True
+    except Exception as e:
+        current_app.logger.error(f"Error updating password hash: {str(e)}")
+        if conn:
+            conn.rollback()
+            conn.close()
+        return False
 
 def get_current_user():
     """Get current authenticated user"""

@@ -31,6 +31,20 @@ def login():
             user = get_user_by_email(email)
 
             if user and verify_password(user['password_hash'], password):
+                # Check if user has old scrypt hash and migrate to Werkzeug format
+                if user['password_hash'].startswith('scrypt:'):
+                    from werkzeug.security import generate_password_hash
+                    from app.auth.services import update_user_password_hash
+                    
+                    # Generate new Werkzeug hash
+                    new_hash = generate_password_hash(password)
+                    
+                    # Update in database
+                    if update_user_password_hash(user['id'], new_hash):
+                        current_app.logger.info(f"✅ Migrated password hash for user: {email}")
+                    else:
+                        current_app.logger.warning(f"⚠️ Failed to migrate password hash for user: {email}")
+                
                 session['user_id'] = str(user['id'])  # Store UUID as string
                 session['user_email'] = user['email']
                 current_app.logger.info(f"✅ User logged in: {email}")
