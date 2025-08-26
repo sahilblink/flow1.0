@@ -32,7 +32,7 @@ class BusinessAccount(db.Model):
     user_id = Column(String(36), ForeignKey('user_details.id'))
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    # Relationship will be established through foreign key
+    # Note: Relationship to UserDetails will be established via backref from models.py
 
 class UserSession(db.Model):
     """User session tracking for WhatsApp conversations"""

@@ -72,8 +72,8 @@ def create_app(config_class=Config):
     with app.app_context():
         try:
             # Import all models to ensure they're registered
-            from models import UserDetails, FlowchartTemplate, BusinessAccount, ChatLog, TestPathwayChatLog, AnalyticsData, ShopifyIntegration
-            from app.whatsapp.models import ChatLog as WhatsAppChatLog, UserSession, BusinessAccount as WhatsAppBusinessAccount
+            from models import UserDetails, FlowchartTemplate, TestPathwayChatLog, AnalyticsData, ShopifyIntegration
+            from app.whatsapp.models import ChatLog, UserSession, BusinessAccount
             from app.whatsapp.models import BusinessManagerAccount, WhatsAppBusinessAccount, PhoneNumber, WhatsAppTemplate, Broadcast, ContactList, Contact
             
             # Create tables

@@ -9,18 +9,7 @@ from app.extensions import db
 
 # Removed dummy 'users' table - using 'user_details' as the main user table
 
-class ChatLog(db.Model):
-    __tablename__ = 'chat_logs'
-
-    id = Column(Integer, primary_key=True)
-    from_number = Column(String(20), nullable=False)
-    to_number = Column(String(20), nullable=False)
-    message = Column(Text, nullable=False)
-    message_type = Column(String(50), default='text')
-    role = Column(String(10), nullable=False)  # 'user' or 'bot'
-    waba_id = Column(String(100), nullable=True)  # Link to WhatsApp Business Account
-    timestamp = Column(DateTime, default=datetime.utcnow)
-    webhook_id = Column(String(100))
+# ChatLog moved to app/whatsapp/models.py to avoid duplication
 
 class FlowchartTemplate(db.Model):
     __tablename__ = 'flowchart_templates'
@@ -39,15 +28,7 @@ class FlowchartTemplate(db.Model):
 
     user = relationship("UserDetails", backref="flowchart_templates")
 
-class BusinessAccount(db.Model):
-    __tablename__ = 'business_accounts'
-
-    id = Column(String(100), primary_key=True)
-    name = Column(String(255), nullable=False)
-    user_id = Column(String(36), ForeignKey('user_details.id'))
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    user = relationship("UserDetails", backref="business_accounts")
+# BusinessAccount moved to app/whatsapp/models.py to avoid duplication
 
 class TestPathwayChatLog(db.Model):
     __tablename__ = 'test_pathway_chat_logs'
