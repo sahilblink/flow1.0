@@ -128,9 +128,9 @@ def store_user_data(user_data, access_token):
             
             existing_user = UserDetails()
             existing_user.id = str(uuid.uuid4())
-            existing_user.email = user_email
-            existing_user.password_hash = generate_password_hash('meta_oauth_user')  # Temporary password for OAuth users
-            existing_user.status = 'verified'  # OAuth users are pre-verified
+            existing_user.email = user_email  
+            existing_user.password_hash = generate_password_hash('meta_oauth_user')
+            existing_user.status = 'verified'
             existing_user.created_at = datetime.utcnow()
             db.session.add(existing_user)
         

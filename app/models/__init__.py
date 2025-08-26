@@ -16,16 +16,13 @@ class UserDetails(db.Model):
     __table_args__ = {'extend_existing': True}
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    email = Column(String(255), unique=True, nullable=False)
-    first_name = Column(String(255))
-    last_name = Column(String(255))
+    email = Column(Text, nullable=False)
+    password_hash = Column(Text, nullable=False)
+    first_name = Column(String(100))
+    last_name = Column(String(100))
     phone_number = Column(String(20))
-    created_at = Column(DateTime, default=datetime.utcnow)
-    
-    # Meta OAuth fields
-    meta_user_id = Column(String(100), unique=True)
-    access_token = Column(Text)
-    token_expires_at = Column(DateTime)
+    status = Column(String(20), nullable=False)
+    created_at = Column(DateTime)
     
     # Relationships will be established via backrefs
 
@@ -248,7 +245,7 @@ class ShopifyIntegration(db.Model):
 
     id = Column(Integer, primary_key=True)
     user_id = Column(String(36), ForeignKey('user_details.id'))
-    shop_domain = Column(String(255))
+    store_name = Column(String(255))
     access_token = Column(Text)
     webhook_secret = Column(String(255))
     created_at = Column(DateTime, default=datetime.utcnow)
