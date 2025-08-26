@@ -12,7 +12,9 @@ from flask import current_app, session, flash, redirect, url_for
 from urllib.parse import urlparse
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
-from passlib.hash import scrypt
+import hashlib
+import base64
+import secrets
 from app.extensions import db
 
 def create_dynamic_redirect_uri(request):
@@ -262,16 +264,56 @@ def create_user(email, password):
         return None
 
 def verify_password(password_hash, password):
-    """Verify password against hash - supports both scrypt and Werkzeug formats"""
+    """Verify password against hash - supports both Werkzeug scrypt and standard formats"""
     try:
         if password_hash.startswith('scrypt:'):
-            # Use passlib to verify scrypt hashes
-            return scrypt.verify(password, password_hash)
+            # Handle Werkzeug scrypt format: scrypt:n:r:p$salt$hash
+            return _verify_werkzeug_scrypt(password_hash, password)
         else:
             # Use Werkzeug to verify standard hashes
             return check_password_hash(password_hash, password)
     except Exception as e:
         current_app.logger.error(f"Password verification error: {str(e)}")
+        return False
+
+def _verify_werkzeug_scrypt(password_hash, password):
+    """Verify Werkzeug scrypt hash format: scrypt:n:r:p$salt$hash"""
+    try:
+        # Parse the scrypt hash format
+        parts = password_hash.split('$')
+        if len(parts) != 3:
+            return False
+            
+        header, salt_b64, hash_b64 = parts
+        
+        # Parse scrypt parameters from header (scrypt:n:r:p)
+        scrypt_params = header.split(':')
+        if len(scrypt_params) != 4 or scrypt_params[0] != 'scrypt':
+            return False
+            
+        n = int(scrypt_params[1])  # CPU/memory cost parameter
+        r = int(scrypt_params[2])  # block size parameter
+        p = int(scrypt_params[3])  # parallelization parameter
+        
+        # Decode salt and expected hash
+        salt = base64.b64decode(salt_b64)
+        expected_hash = base64.b64decode(hash_b64)
+        
+        # Compute scrypt hash of provided password
+        computed_hash = hashlib.scrypt(
+            password.encode('utf-8'),
+            salt=salt,
+            n=n,
+            r=r,
+            p=p,
+            dklen=len(expected_hash)
+        )
+        
+        # Use safe comparison to prevent timing attacks
+        return secrets.compare_digest(computed_hash, expected_hash)
+        
+    except Exception as e:
+        current_app.logger.error(f"Werkzeug scrypt verification error: {str(e)}")
         return False
 
 def update_user_password_hash(user_id, new_password_hash):
