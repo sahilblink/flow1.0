@@ -146,15 +146,55 @@ def manage_phones():
 def templates():
     """Templates management page"""
     try:
-        # Provide default template data to avoid undefined variable errors
+        user_id = session.get('user_id')
+        if not user_id:
+            flash('Please log in to view templates', 'error')
+            return redirect(url_for('auth.login'))
+            
+        # Get selected WABA from session
+        selected_waba_id = session.get('waba_id')
+        
+        current_app.logger.info(f"📋 Loading templates for user {user_id} with WABA {selected_waba_id}")
+        
+        # Query templates from database
+        from app.models import WhatsAppTemplate
+        
+        if selected_waba_id:
+            templates_query = WhatsAppTemplate.query.filter_by(
+                user_id=user_id,
+                waba_id=selected_waba_id
+            ).all()
+        else:
+            templates_query = WhatsAppTemplate.query.filter_by(
+                user_id=user_id
+            ).all()
+        
+        # Format templates for template
+        templates_list = []
+        for template in templates_query:
+            templates_list.append({
+                'id': template.id,
+                'template_id': template.template_id,
+                'name': template.name,
+                'category': template.category,
+                'language': template.language,
+                'status': template.status,
+                'components': template.components,
+                'created_at': template.created_at,
+                'updated_at': template.updated_at
+            })
+        
+        current_app.logger.info(f"📋 Found {len(templates_list)} templates for user")
+        
         template_data = {
             'current_page': 1,
             'per_page': 10,
-            'total_templates': 0,
-            'templates': [],
+            'total_templates': len(templates_list),
+            'templates': templates_list,
             'total_pages': 1
         }
         return render_template('templates.html', **template_data)
+        
     except Exception as e:
         current_app.logger.error(f"❌ Templates page error: {str(e)}")
         template_data = {
