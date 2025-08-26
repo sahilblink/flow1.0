@@ -91,6 +91,26 @@
                     </h3>
                     <p class="text-gray-300 text-sm mb-4">You need to connect a WhatsApp Business Account to use this dashboard. You have {{ waba_options|length if waba_options else 0 }} WABAs in database.</p>
                     <p class="text-gray-400 text-xs mb-4">If you just connected your Meta account, please wait a moment for data synchronization or try refreshing the page.</p>
+                    
+                    <!-- Meta OAuth Status -->
+                    {% if session.get('access_token') %}
+                    <div class="bg-green-900/30 border border-green-600 rounded-lg p-3 mb-4">
+                        <h4 class="text-green-300 font-medium mb-2">
+                            <i class="fab fa-meta mr-2"></i>Meta Account Connected
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                            <div>
+                                <span class="text-gray-400">Email:</span>
+                                <span class="text-white ml-2">{{ user_email }}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400">Access Token:</span>
+                                <span class="text-green-400 ml-2">Active</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
                     <div class="space-y-2">
                         <a href="{{ url_for('auth.authorize') }}" class="bg-yellow-600 hover:bg-yellow-700 text-white font-medium py-2 px-4 rounded-lg transition-colors inline-block">
                             <i class="fab fa-whatsapp mr-2"></i>Connect WhatsApp Business
