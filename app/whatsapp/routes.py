@@ -89,28 +89,23 @@ def manage_phones():
             flash('Please log in to manage phone numbers', 'error')
             return redirect(url_for('auth.login'))
         
-        # Get selected WABA from session
-        selected_waba_id = session.get('waba_id')
-        current_app.logger.info(f"📞 Managing phones for user {user_id} with WABA {selected_waba_id}")
+        current_app.logger.info(f"📞 Managing ALL phones for user {user_id}")
         
         phone_numbers = []
         error_message = None
         
-        if selected_waba_id:
-            try:
-                # Import models
-                from app.models import WhatsAppBusinessAccount, PhoneNumber
+        try:
+            # Import models
+            from app.models import WhatsAppBusinessAccount, PhoneNumber
+            
+            # Get ALL WABAs for the user
+            waba_records = WhatsAppBusinessAccount.query.filter_by(user_id=user_id).all()
+            
+            if waba_records:
+                current_app.logger.info(f"📞 Found {len(waba_records)} WABA records for user")
                 
-                # Find the WABA record to get waba_internal_id
-                waba_record = WhatsAppBusinessAccount.query.filter_by(
-                    user_id=user_id,
-                    waba_id=selected_waba_id
-                ).first()
-                
-                if waba_record:
-                    current_app.logger.info(f"📞 Found WABA record with internal_id: {waba_record.waba_internal_id}")
-                    
-                    # Query phone numbers using waba_internal_id
+                # Query phone numbers for ALL WABAs
+                for waba_record in waba_records:
                     phone_records = PhoneNumber.query.filter_by(
                         waba_internal_id=waba_record.waba_internal_id
                     ).all()
@@ -124,24 +119,22 @@ def manage_phones():
                             'status': phone.status or 'Active',
                             'verification_status': phone.verification_status,
                             'business_name': waba_record.business_name or waba_record.name,
-                            'waba_id': waba_record.waba_id
+                            'waba_id': waba_record.waba_id,
+                            'business_id': waba_record.waba_internal_id  # For template display
                         })
-                    
-                    current_app.logger.info(f"📞 Found {len(phone_numbers)} phone numbers for WABA internal ID {waba_record.waba_internal_id}")
-                else:
-                    current_app.logger.warning(f"📞 No WABA record found for user {user_id} with waba_id {selected_waba_id}")
-                    error_message = "Selected WhatsApp Business Account not found"
-                    
-            except Exception as e:
-                current_app.logger.error(f"❌ Error fetching phone numbers: {str(e)}")
-                error_message = f"Error loading phone numbers: {str(e)}"
-        else:
-            error_message = "No WhatsApp Business Account selected. Please select a WABA from the dropdown."
+                
+                current_app.logger.info(f"📞 Found {len(phone_numbers)} total phone numbers across all WABAs")
+            else:
+                current_app.logger.warning(f"📞 No WABA records found for user {user_id}")
+                error_message = "No WhatsApp Business Accounts found for your user account"
+                
+        except Exception as e:
+            current_app.logger.error(f"❌ Error fetching phone numbers: {str(e)}")
+            error_message = f"Error loading phone numbers: {str(e)}"
         
         return render_template('manage_phones.html',
                              phone_data=phone_numbers,
-                             error_message=error_message,
-                             selected_waba_id=selected_waba_id)
+                             error_message=error_message)
                              
     except Exception as e:
         current_app.logger.error(f"❌ Error in manage_phones route: {str(e)}")
