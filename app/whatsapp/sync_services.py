@@ -5,7 +5,7 @@ Handles syncing data from Meta Graph API with duplicate prevention
 import requests
 from datetime import datetime
 from flask import current_app, session
-from app.extensions import db
+from app import db
 from app.whatsapp.models import BusinessManagerAccount, WhatsAppBusinessAccount, PhoneNumber
 
 def sync_user_business_data(user_id, access_token):
@@ -142,13 +142,12 @@ def sync_business_managers(user_id, access_token):
                         existing_bm.last_synced = datetime.utcnow()
                         current_app.logger.info(f"📝 Fallback: Updated existing Business Manager: {bm_name} (ID: {bm_id})")
                     else:
-                        new_bm = BusinessManagerAccount(
-                            id=bm_id,
-                            name=bm_name,
-                            user_id=str(user_id),
-                            created_at=datetime.utcnow(),
-                            last_synced=datetime.utcnow()
-                        )
+                        new_bm = BusinessManagerAccount()
+                        new_bm.id = bm_id
+                        new_bm.name = bm_name
+                        new_bm.user_id = str(user_id)
+                        new_bm.created_at = datetime.utcnow()
+                        new_bm.last_synced = datetime.utcnow()
                         db.session.add(new_bm)
                         current_app.logger.info(f"➕ Fallback: Created new Business Manager: {bm_name} (ID: {bm_id})")
                     
@@ -262,15 +261,14 @@ def sync_wabas_for_business_manager(user_id, business_manager_id, access_token):
                         existing_waba.last_synced = datetime.utcnow()
                         current_app.logger.info(f"📝 Fallback: Updated existing WABA: {waba_name} (ID: {waba_id})")
                     else:
-                        new_waba = WhatsAppBusinessAccount(
-                            waba_id=waba_id,
-                            name=waba_name,
-                            business_manager_id=business_manager_id,
-                            user_id=str(user_id),
-                            business_name=business_name,
-                            created_at=datetime.utcnow(),
-                            last_synced=datetime.utcnow()
-                        )
+                        new_waba = WhatsAppBusinessAccount()
+                        new_waba.waba_id = waba_id
+                        new_waba.name = waba_name
+                        new_waba.business_manager_id = business_manager_id
+                        new_waba.user_id = str(user_id)
+                        new_waba.business_name = business_name
+                        new_waba.created_at = datetime.utcnow()
+                        new_waba.last_synced = datetime.utcnow()
                         db.session.add(new_waba)
                         current_app.logger.info(f"➕ Fallback: Created new WABA: {waba_name} (ID: {waba_id})")
                     
@@ -400,18 +398,17 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
                         existing_phone.last_synced = datetime.utcnow()
                         current_app.logger.info(f"📝 Fallback: Updated existing phone: {display_phone} (ID: {phone_id})")
                     else:
-                        new_phone = PhoneNumber(
-                            id=phone_id,
-                            phone_number_id=phone_id,
-                            display_phone_number=display_phone,
-                            verified_name=verified_name,
-                            status=status,
-                            verification_status=verification_status,
-                            waba_internal_id=waba_record.waba_internal_id,
-                            user_id=str(user_id),
-                            created_at=datetime.utcnow(),
-                            last_synced=datetime.utcnow()
-                        )
+                        new_phone = PhoneNumber()
+                        new_phone.id = phone_id
+                        new_phone.phone_number_id = phone_id
+                        new_phone.display_phone_number = display_phone
+                        new_phone.verified_name = verified_name
+                        new_phone.status = status
+                        new_phone.verification_status = verification_status
+                        new_phone.waba_internal_id = waba_record.waba_internal_id
+                        new_phone.user_id = str(user_id)
+                        new_phone.created_at = datetime.utcnow()
+                        new_phone.last_synced = datetime.utcnow()
                         db.session.add(new_phone)
                         current_app.logger.info(f"➕ Fallback: Created new phone: {display_phone} (ID: {phone_id})")
                     

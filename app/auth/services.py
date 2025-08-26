@@ -116,6 +116,7 @@ def store_user_data(user_data, access_token):
         user_email = user_data.get('email', f"user_{user_data.get('id')}@meta.com")
         
         # Store user data in UserDetails table (main user table)
+        from app import db
         from models import UserDetails
         existing_user = UserDetails.query.filter_by(email=user_email).first()
         
@@ -127,13 +128,12 @@ def store_user_data(user_data, access_token):
             from werkzeug.security import generate_password_hash
             import uuid
             
-            existing_user = UserDetails(
-                id=str(uuid.uuid4()),
-                email=user_email,
-                password_hash=generate_password_hash('meta_oauth_user'),  # Temporary password for OAuth users
-                status='verified',  # OAuth users are pre-verified
-                created_at=datetime.utcnow()
-            )
+            existing_user = UserDetails()
+            existing_user.id = str(uuid.uuid4())
+            existing_user.email = user_email
+            existing_user.password_hash = generate_password_hash('meta_oauth_user')  # Temporary password for OAuth users
+            existing_user.status = 'verified'  # OAuth users are pre-verified
+            existing_user.created_at = datetime.utcnow()
             db.session.add(existing_user)
         
         db.session.commit()
@@ -141,6 +141,7 @@ def store_user_data(user_data, access_token):
         return existing_user
         
     except Exception as e:
+        from app import db
         db.session.rollback()
         current_app.logger.error(f"❌ Store user data error: {str(e)}")
         raise e
