@@ -321,6 +321,8 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
             current_app.logger.error(f"❌ {error_msg}")
             return {'success': False, 'error': error_msg}
         
+        current_app.logger.info(f"📋 WABA record found: internal_id={waba_record.waba_internal_id}, waba_id={waba_record.waba_id}")
+        
         # Call Meta Graph API to get phone numbers
         url = f"https://graph.facebook.com/v18.0/{waba_id}/phone_numbers"
         params = {
@@ -339,6 +341,7 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
         phone_numbers = data.get('data', [])
         
         current_app.logger.info(f"📡 Found {len(phone_numbers)} phone numbers for WABA {waba_id}")
+        current_app.logger.info(f"🔍 Phone numbers data: {phone_numbers}")
         
         synced_count = 0
         
@@ -350,6 +353,8 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
             verification_status = phone_data.get('name_status', 'UNKNOWN')
             
             try:
+                current_app.logger.info(f"📱 Processing phone: {phone_id} -> {display_phone} for WABA internal_id={waba_record.waba_internal_id}")
+                
                 # Use PostgreSQL UPSERT (ON CONFLICT) for atomic duplicate prevention
                 from sqlalchemy.dialects.postgresql import insert
                 
@@ -379,7 +384,7 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
                 )
                 
                 db.session.execute(stmt)
-                current_app.logger.info(f"✅ Upserted phone: {display_phone} (ID: {phone_id})")
+                current_app.logger.info(f"✅ Upserted phone: {display_phone} (ID: {phone_id}) successfully")
                 
             except Exception as inner_e:
                 current_app.logger.error(f"❌ Error upserting phone {phone_id}: {str(inner_e)}")
@@ -424,7 +429,14 @@ def sync_phone_numbers_for_waba(user_id, waba_id, access_token):
             
             synced_count += 1
         
-        db.session.commit()
+        # Wrap commit in try/except with detailed logging
+        try:
+            db.session.commit()
+            current_app.logger.info(f"✅ Phone numbers commit successful for WABA {waba_id}: {synced_count} phones synced")
+        except Exception as commit_error:
+            db.session.rollback()
+            current_app.logger.error(f"❌ Phone numbers commit failed for WABA {waba_id}: {str(commit_error)}")
+            return {'success': False, 'error': f'Commit failed: {str(commit_error)}'}
         
         return {
             'success': True,
