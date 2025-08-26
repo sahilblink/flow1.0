@@ -30,32 +30,29 @@ def login():
         try:
             user = get_user_by_email(email)
 
-            if user and verify_password(user['password_hash'], password):
-                # Check if user has old scrypt hash and migrate to Werkzeug format
+            if user:
+                # Check if user has legacy scrypt hash that needs migration
                 if user['password_hash'].startswith('scrypt:'):
-                    from werkzeug.security import generate_password_hash
-                    from app.auth.services import update_user_password_hash
-                    
-                    # Generate new Werkzeug hash
-                    new_hash = generate_password_hash(password)
-                    
-                    # Update in database
-                    if update_user_password_hash(user['id'], new_hash):
-                        current_app.logger.info(f"✅ Migrated password hash for user: {email}")
-                    else:
-                        current_app.logger.warning(f"⚠️ Failed to migrate password hash for user: {email}")
+                    flash('Your account uses an old password format that needs to be updated. Please use the password reset feature to create a new password.', 'error')
+                    current_app.logger.info(f"🔄 User {email} needs password migration from scrypt")
+                    return render_template('auth/login.html')
                 
-                session['user_id'] = str(user['id'])  # Store UUID as string
-                session['user_email'] = user['email']
-                current_app.logger.info(f"✅ User logged in: {email}")
-                flash('Successfully logged in!', 'success')
+                # Verify password using clean Werkzeug approach
+                if verify_password(user['password_hash'], password):
+                    session['user_id'] = str(user['id'])  # Store UUID as string
+                    session['user_email'] = user['email']
+                    current_app.logger.info(f"✅ User logged in: {email}")
+                    flash('Successfully logged in!', 'success')
 
-                # Redirect to original destination or home page
-                next_page = request.args.get('next')
-                return redirect(next_page) if next_page else redirect(url_for('main.home'))
+                    # Redirect to original destination or home page
+                    next_page = request.args.get('next')
+                    return redirect(next_page) if next_page else redirect(url_for('main.home'))
+                else:
+                    flash('Invalid email or password', 'error')
+                    current_app.logger.warning(f"⚠️ Failed login attempt: {email}")
             else:
                 flash('Invalid email or password', 'error')
-                current_app.logger.warning(f"⚠️ Failed login attempt: {email}")
+                current_app.logger.warning(f"⚠️ Failed login attempt (user not found): {email}")
 
         except Exception as e:
             current_app.logger.error(f"❌ Login error: {str(e)}")
@@ -108,6 +105,53 @@ def signup():
             flash('Registration failed. Please try again.', 'error')
 
     return render_template('auth/signup.html')
+
+@bp.route('/reset-password', methods=['GET', 'POST'])
+def reset_password():
+    """Password reset for users with legacy scrypt hashes"""
+    if request.method == 'POST':
+        from app.auth.services import get_user_by_email, migrate_user_to_pbkdf2
+        
+        email = request.form.get('email', '').strip().lower()
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        if not email or not new_password:
+            flash('Email and new password are required', 'error')
+            return render_template('auth/reset_password.html')
+
+        if len(new_password) < 6:
+            flash('Password must be at least 6 characters long', 'error')
+            return render_template('auth/reset_password.html')
+
+        if new_password != confirm_password:
+            flash('Passwords do not match', 'error')
+            return render_template('auth/reset_password.html')
+
+        try:
+            user = get_user_by_email(email)
+            if not user:
+                flash('No account found with this email address', 'error')
+                return render_template('auth/reset_password.html')
+
+            # Only allow reset for users with scrypt hashes
+            if not user['password_hash'].startswith('scrypt:'):
+                flash('This account does not need password migration. Please use regular login.', 'error')
+                return render_template('auth/reset_password.html')
+
+            # Migrate user to pbkdf2
+            if migrate_user_to_pbkdf2(user['id'], new_password):
+                current_app.logger.info(f"✅ Successfully migrated user {email} from scrypt to pbkdf2")
+                flash('Password updated successfully! You can now log in with your new password.', 'success')
+                return redirect(url_for('auth.login'))
+            else:
+                flash('Password reset failed. Please try again.', 'error')
+
+        except Exception as e:
+            current_app.logger.error(f"❌ Password reset error: {str(e)}")
+            flash('Password reset failed. Please try again.', 'error')
+
+    return render_template('auth/reset_password.html')
 
 @bp.route('/bm-accounts')
 def bm_accounts():

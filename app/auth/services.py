@@ -12,9 +12,6 @@ from flask import current_app, session, flash, redirect, url_for
 from urllib.parse import urlparse
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
-import hashlib
-import base64
-import secrets
 from app.extensions import db
 
 def create_dynamic_redirect_uri(request):
@@ -264,56 +261,18 @@ def create_user(email, password):
         return None
 
 def verify_password(password_hash, password):
-    """Verify password against hash - supports both Werkzeug scrypt and standard formats"""
+    """Verify password against hash - Clean approach using only Werkzeug defaults"""
     try:
+        # For users with old scrypt hashes, we'll mark them for migration
+        # but can't verify the password due to memory constraints
         if password_hash.startswith('scrypt:'):
-            # Handle Werkzeug scrypt format: scrypt:n:r:p$salt$hash
-            return _verify_werkzeug_scrypt(password_hash, password)
+            current_app.logger.info(f"Detected legacy scrypt hash - cannot verify, needs migration")
+            return False
         else:
-            # Use Werkzeug to verify standard hashes
+            # Use Werkzeug's standard verification (pbkdf2:sha256)
             return check_password_hash(password_hash, password)
     except Exception as e:
         current_app.logger.error(f"Password verification error: {str(e)}")
-        return False
-
-def _verify_werkzeug_scrypt(password_hash, password):
-    """Verify Werkzeug scrypt hash format: scrypt:n:r:p$salt$hash"""
-    try:
-        # Parse the scrypt hash format
-        parts = password_hash.split('$')
-        if len(parts) != 3:
-            return False
-            
-        header, salt_b64, hash_b64 = parts
-        
-        # Parse scrypt parameters from header (scrypt:n:r:p)
-        scrypt_params = header.split(':')
-        if len(scrypt_params) != 4 or scrypt_params[0] != 'scrypt':
-            return False
-            
-        n = int(scrypt_params[1])  # CPU/memory cost parameter
-        r = int(scrypt_params[2])  # block size parameter
-        p = int(scrypt_params[3])  # parallelization parameter
-        
-        # Decode salt and expected hash
-        salt = base64.b64decode(salt_b64)
-        expected_hash = base64.b64decode(hash_b64)
-        
-        # Compute scrypt hash of provided password
-        computed_hash = hashlib.scrypt(
-            password.encode('utf-8'),
-            salt=salt,
-            n=n,
-            r=r,
-            p=p,
-            dklen=len(expected_hash)
-        )
-        
-        # Use safe comparison to prevent timing attacks
-        return secrets.compare_digest(computed_hash, expected_hash)
-        
-    except Exception as e:
-        current_app.logger.error(f"Werkzeug scrypt verification error: {str(e)}")
         return False
 
 def update_user_password_hash(user_id, new_password_hash):
@@ -338,6 +297,23 @@ def update_user_password_hash(user_id, new_password_hash):
         if conn:
             conn.rollback()
             conn.close()
+        return False
+
+def migrate_user_to_pbkdf2(user_id, new_password):
+    """Migrate user from scrypt to pbkdf2:sha256 format"""
+    try:
+        # Generate new pbkdf2 hash (Werkzeug default)
+        new_hash = generate_password_hash(new_password)
+        
+        # Update in database
+        if update_user_password_hash(user_id, new_hash):
+            current_app.logger.info(f"✅ Successfully migrated user {user_id} from scrypt to pbkdf2")
+            return True
+        else:
+            current_app.logger.error(f"❌ Failed to migrate user {user_id} to pbkdf2")
+            return False
+    except Exception as e:
+        current_app.logger.error(f"Error migrating user {user_id}: {str(e)}")
         return False
 
 def get_current_user():

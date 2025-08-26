@@ -206,9 +206,16 @@
             <!-- Create Account Link -->
             <div class="text-center">
                 <p class="text-light mb-3">Don't have an account?</p>
-                <a href="{{ url_for('auth.signup') }}" class="btn btn-outline-light w-100">
+                <a href="{{ url_for('auth.signup') }}" class="btn btn-outline-light w-100 mb-3">
                     <i class="fas fa-user-plus me-2"></i>Create an account
                 </a>
+                
+                <!-- Password Migration Link -->
+                <div class="text-center">
+                    <a href="{{ url_for('auth.reset_password') }}" class="btn btn-link text-light p-0" style="text-decoration: none; border: none; background: none; font-size: 0.9rem;">
+                        <i class="fas fa-sync-alt me-2"></i>Need to update old password format?
+                    </a>
+                </div>
             </div>
         </form>
 
