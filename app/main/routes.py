@@ -85,8 +85,87 @@ def dashboard():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
+    
+    try:
+        from app.whatsapp.services import get_waba_options_for_user, get_active_waba_id
+        from app.models import WhatsAppBusinessAccount, PhoneNumber
+        from app.auth.services import get_current_user
         
-    return render_template('dashboard.html')
+        # Get current user data
+        current_user = get_current_user()
+        user_email = current_user['email'] if current_user else session.get('user_email', 'Unknown')
+        
+        # Get user's WABA options
+        waba_options = get_waba_options_for_user(user_id)
+        current_app.logger.info(f"✅ Found {len(waba_options)} WABA options for user {user_id}")
+        
+        # Get active/selected WABA
+        active_waba_id = get_active_waba_id()
+        selected_waba = None
+        phone_number = None
+        
+        if waba_options:
+            # Find the selected WABA details
+            if active_waba_id:
+                for waba in waba_options:
+                    if str(waba['waba_id']) == str(active_waba_id):
+                        selected_waba = waba
+                        break
+            
+            # If no active WABA set, use the first available
+            if not selected_waba and waba_options:
+                selected_waba = waba_options[0]
+                active_waba_id = selected_waba['waba_id']
+                current_app.logger.info(f"Using default WABA: {active_waba_id}")
+            
+            # Get phone numbers for the selected WABA
+            if selected_waba:
+                # Find the WABA record to get internal_id
+                waba_record = WhatsAppBusinessAccount.query.filter_by(
+                    waba_id=str(selected_waba['waba_id']),
+                    user_id=user_id
+                ).first()
+                
+                if waba_record:
+                    # Get phone numbers linked to this WABA
+                    phone_records = PhoneNumber.query.filter_by(
+                        waba_internal_id=waba_record.waba_internal_id,
+                        user_id=user_id
+                    ).all()
+                    
+                    if phone_records:
+                        # Use the first active phone number
+                        for phone_record in phone_records:
+                            if phone_record.status == 'CONNECTED':
+                                phone_number = phone_record.display_phone_number
+                                break
+                        
+                        # If no connected phone, use the first available
+                        if not phone_number and phone_records:
+                            phone_number = phone_records[0].display_phone_number
+                        
+                        current_app.logger.info(f"📱 Found phone number: {phone_number} for WABA {active_waba_id}")
+                    else:
+                        current_app.logger.warning(f"No phone numbers found for WABA internal_id {waba_record.waba_internal_id}")
+                else:
+                    current_app.logger.warning(f"WABA record not found for waba_id {selected_waba['waba_id']}")
+        
+        # Prepare template data
+        template_data = {
+            'user_email': user_email,
+            'waba_options': waba_options,
+            'selected_waba': selected_waba,
+            'active_waba_id': active_waba_id,
+            'phone_number': phone_number,
+            'last_updated': 'Just now'
+        }
+        
+        return render_template('dashboard.html', **template_data)
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Dashboard error: {str(e)}")
+        flash(f"Error loading dashboard: {str(e)}", 'error')
+        return render_template('dashboard.html', user_email='Unknown', waba_options=[], phone_number=None)
 
 @bp.route('/analytics')
 def analytics():
