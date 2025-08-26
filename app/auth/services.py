@@ -13,7 +13,6 @@ from urllib.parse import urlparse
 from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db
-from app.auth.models import User, UserDetails
 
 def create_dynamic_redirect_uri(request):
     """Create dynamic redirect URI for OAuth"""
@@ -116,7 +115,6 @@ def store_user_data(user_data, access_token):
         user_email = user_data.get('email', f"user_{user_data.get('id')}@meta.com")
         
         # Store user data in UserDetails table (main user table)
-        from app import db
         from models import UserDetails
         existing_user = UserDetails.query.filter_by(email=user_email).first()
         
@@ -141,7 +139,6 @@ def store_user_data(user_data, access_token):
         return existing_user
         
     except Exception as e:
-        from app import db
         db.session.rollback()
         current_app.logger.error(f"❌ Store user data error: {str(e)}")
         raise e

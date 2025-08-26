@@ -5,7 +5,7 @@ Handles syncing data from Meta Graph API with duplicate prevention
 import requests
 from datetime import datetime
 from flask import current_app, session
-from app import db
+from app.extensions import db
 from app.whatsapp.models import BusinessManagerAccount, WhatsAppBusinessAccount, PhoneNumber
 
 def sync_user_business_data(user_id, access_token):

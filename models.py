@@ -1,14 +1,11 @@
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase, relationship, foreign
+from sqlalchemy.orm import relationship
 from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from datetime import datetime
 import uuid
 
-class Base(DeclarativeBase):
-    pass
-
-db = SQLAlchemy(model_class=Base)
+# Import the centralized db instance
+from app.extensions import db
 
 # Removed dummy 'users' table - using 'user_details' as the main user table
 
