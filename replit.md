@@ -18,6 +18,9 @@ Preferred communication style: Simple, everyday language.
 - **✅ OAuth Link Testing Verified**: Comprehensive testing confirms session preservation works correctly - users remain logged in as their original account after Meta connection
 - **🔄 Business Data Sync Enhanced**: Modified sync to use original user ID from session, ensuring WhatsApp data associates with correct user account
 - **📱 Phone Number Sync Working**: Confirmed 3 out of 4 WABAs sync phone numbers correctly (1 WABA has no configured numbers)
+- **🎨 FLOWCHART SYSTEM FULLY RESTORED**: Complete flowchart data imported from CSV backup - both Restaurant Booking and Interior Design flows now have full 6-node, 5-edge structures
+- **🧹 JavaScript Cleanup Complete**: Removed obsolete template-based loading logic, eliminated misleading error messages, streamlined to use only API-based flowchart loading
+- **✅ FLOWCHART RENDERING PERFECT**: Console confirms "All nodes rendered: 6/6 successful" and "Edges rendered: 5" - flowchart builder displays complete conversation workflows correctly
 
 ## System Architecture
 The application employs a server-side rendered architecture using Flask for the backend and Jinja2 templates with Tailwind CSS for the frontend. Data persistence is managed via PostgreSQL with SQLAlchemy ORM. The core authentication mechanism utilizes the OAuth 2.0 flow with Meta's platform, including session management. The application features a base layout template with flash message support for user feedback. Key architectural decisions include:

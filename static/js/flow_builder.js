@@ -556,7 +556,7 @@ class FlowchartBuilder {
 
                                 return true;
                             } else {
-                                console.error('❌ Failed to render flowchart from database');
+                                console.error('❌ Failed to render flowchart - invalid data structure');
                                 return false;
                             }
                         } else {
@@ -600,36 +600,8 @@ class FlowchartBuilder {
                 }
             }
 
-            // Fallback: Check if initialFlowchart is available from the template (for direct template injection)
-            if (window.initialFlowchart) {
-                console.log('📋 Found initial flowchart from template, rendering it now...');
-                try {
-                    const flowchartData = typeof window.initialFlowchart === 'string'
-                        ? JSON.parse(window.initialFlowchart)
-                        : window.initialFlowchart;
-
-                    // CRITICAL FIX: Store the pathway ID for template-based loading too
-                    if (window.flowchartId) {
-                        this.pathwayId = window.flowchartId;
-                        console.log('✅ Stored template flowchart ID for future saves:', this.pathwayId);
-                    }
-
-                    const renderSuccess = this.renderFlowchartFromJSON(flowchartData);
-                    if (renderSuccess) {
-                        window.aiGeneratedFlowchartLoaded = true;
-                        this.markAsSaved();
-                        this.removeErrorNotifications();
-                        setTimeout(() => {
-                            this.centerView();
-                        }, 300);
-                        return true;
-                    }
-                } catch (error) {
-                    console.error('❌ Error rendering initial flowchart:', error);
-                }
-            }
-
-            console.log('📝 No flowchart data available to load');
+            // No fallback needed - API-based loading is the only source
+            console.log('📝 No flowchart data found via API');
             return false;
         } catch (error) {
             console.error('❌ Error in loadSavedFlowchartFromDatabase:', error);
