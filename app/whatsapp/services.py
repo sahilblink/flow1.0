@@ -7,7 +7,7 @@ import requests
 from datetime import datetime
 from flask import current_app, session
 from app.extensions import db
-from app.whatsapp.models import ChatLog
+from app.models import ChatLog
 
 def verify_webhook(request):
     """Verify WhatsApp webhook"""
@@ -203,7 +203,7 @@ def get_active_waba_id():
             return selected_waba
 
         # Second priority: Get default WABA from user's Business Manager accounts
-        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
         waba = db.session.query(WhatsAppBusinessAccount).join(
             BusinessManagerAccount).filter(
                 BusinessManagerAccount.user_id == current_user_id
@@ -238,7 +238,7 @@ def validate_user_waba_access(waba_id):
             current_user_id = str(current_user_id)
 
         # Check if WABA exists in user's Business Manager accounts
-        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
         waba = db.session.query(WhatsAppBusinessAccount).join(
             BusinessManagerAccount).filter(
                 WhatsAppBusinessAccount.waba_id == waba_id,
@@ -254,7 +254,7 @@ def validate_user_waba_access(waba_id):
 def get_waba_options_for_user(user_id):
     """Get WABA options for dropdown selection"""
     try:
-        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
         
         wabas = db.session.query(WhatsAppBusinessAccount).join(
             BusinessManagerAccount).filter(
@@ -301,7 +301,7 @@ def save_outgoing_message(phone_number, message_text, api_result):
 def get_waba_options_for_user(user_id):
     """Get WABA options for user from synced data"""
     try:
-        from app.whatsapp.models import WhatsAppBusinessAccount, PhoneNumber
+        from app.models import WhatsAppBusinessAccount, PhoneNumber
         
         if not user_id:
             current_app.logger.warning("No user_id provided to get_waba_options_for_user")
@@ -345,7 +345,7 @@ def get_waba_options_for_user(user_id):
 def get_business_manager_data_from_db(user_id):
     """Get business manager data from database"""
     try:
-        from app.whatsapp.models import BusinessAccount
+        from app.models import BusinessAccount
         
         if not user_id:
             return []
@@ -370,7 +370,7 @@ def get_business_manager_data_from_db(user_id):
 def calculate_dashboard_metrics():
     """Calculate dashboard metrics"""
     try:
-        from app.whatsapp.models import ChatLog
+        from app.models import ChatLog
         from sqlalchemy import func
         
         # Get basic metrics

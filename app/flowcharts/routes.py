@@ -4,7 +4,7 @@ Handles flowchart builder, AI generation, and testing
 """
 from flask import render_template, request, jsonify, current_app, session
 from app.flowcharts import bp
-from app.flowcharts.models import FlowchartTemplate, TestPathwayChatLog
+from app.models import FlowchartTemplate, TestPathwayChatLog
 from app.flowcharts.services import generate_ai_flowchart, save_flowchart_template
 
 @bp.route('/flow-builder')
@@ -77,7 +77,7 @@ def api_get_flowchart(flowchart_id):
     """Get flowchart by ID with user-only filtering"""
     try:
         import json
-        from app.flowcharts.models import FlowchartTemplate
+        from app.models import FlowchartTemplate
         from app.extensions import db
 
         # Get current user ID from session

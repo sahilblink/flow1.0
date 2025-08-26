@@ -115,7 +115,7 @@ def store_user_data(user_data, access_token):
         user_email = user_data.get('email', f"user_{user_data.get('id')}@meta.com")
         
         # Store user data in UserDetails table (main user table)
-        from models import UserDetails
+        from app.models import UserDetails
         existing_user = UserDetails.query.filter_by(email=user_email).first()
         
         if existing_user:

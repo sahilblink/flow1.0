@@ -6,7 +6,7 @@ import os
 from urllib.parse import urlencode
 from flask import render_template, request, redirect, url_for, session, jsonify, current_app, flash
 from app.auth import bp
-from app.auth.models import User, UserDetails
+from app.models import UserDetails
 from app.extensions import db
 from app.auth.services import handle_oauth_callback, create_dynamic_redirect_uri
 

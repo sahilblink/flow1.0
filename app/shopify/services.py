@@ -7,7 +7,7 @@ import hashlib
 import json
 from flask import current_app
 from app.extensions import db
-from app.shopify.models import ShopifyIntegration
+from app.models import ShopifyIntegration
 
 def verify_shopify_webhook(request, webhook_secret):
     """Verify Shopify webhook signature"""

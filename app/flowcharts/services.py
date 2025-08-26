@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from flask import current_app
 from app.extensions import db
-from app.flowcharts.models import FlowchartTemplate
+from app.models import FlowchartTemplate
 
 def generate_ai_flowchart(prompt):
     """Generate flowchart using AI (OpenRouter)"""

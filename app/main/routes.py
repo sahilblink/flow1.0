@@ -35,7 +35,7 @@ def set_waba(waba_id):
     """Set the active WABA ID in session and redirect back"""
     try:
         # Validate that the WABA exists in the database for this user
-        from app.whatsapp.models import WhatsAppBusinessAccount, BusinessManagerAccount
+        from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
         from app.extensions import db
         user_id = session.get('user_id')  # Get from session
 

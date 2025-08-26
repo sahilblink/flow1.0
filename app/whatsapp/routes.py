@@ -7,7 +7,7 @@ import uuid
 import requests
 from flask import request, jsonify, current_app, render_template, session, flash, redirect, url_for
 from app.whatsapp import bp
-from app.whatsapp.models import ChatLog
+from app.models import ChatLog
 from app.whatsapp.services import process_webhook, send_message, verify_webhook
 from app.extensions import db
 
@@ -664,7 +664,7 @@ def api_create_template():
         components = data.get('components', [])
 
         # Create template in database
-        from app.whatsapp.models import WhatsAppTemplate
+        from app.models import WhatsAppTemplate
         from app.extensions import db
         from datetime import datetime
         
@@ -704,7 +704,7 @@ def api_edit_template(template_id):
         if not user_id:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
 
-        from app.whatsapp.models import WhatsAppTemplate
+        from app.models import WhatsAppTemplate
         from app.extensions import db
         from datetime import datetime
         
@@ -750,7 +750,7 @@ def api_delete_template(template_id):
         if not user_id:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
 
-        from app.whatsapp.models import WhatsAppTemplate
+        from app.models import WhatsAppTemplate
         from app.extensions import db
         
         template = db.session.query(WhatsAppTemplate).filter(
@@ -782,7 +782,7 @@ def api_refresh_all_templates():
         if not user_id:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
 
-        from app.whatsapp.models import WhatsAppTemplate
+        from app.models import WhatsAppTemplate
         from app.extensions import db
         from datetime import datetime
         
@@ -876,7 +876,7 @@ def api_create_broadcast_campaign():
         current_app.logger.info(f"📤 Creating broadcast with {len(backend_templates)} templates for user {current_user_id}")
 
         # Create broadcast in database
-        from app.whatsapp.models import Broadcast
+        from app.models import Broadcast
         from app.extensions import db
         new_broadcast = Broadcast(
             name=broadcast_name,

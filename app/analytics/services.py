@@ -3,9 +3,7 @@ Analytics Services
 Business logic for analytics and dashboard data
 """
 from flask import current_app
-from app.whatsapp.models import ChatLog
-from app.flowcharts.models import FlowchartTemplate
-from app.analytics.models import AnalyticsData
+from app.models import ChatLog, FlowchartTemplate, AnalyticsData
 
 def get_dashboard_data(user_email):
     """Get dashboard data for user"""
