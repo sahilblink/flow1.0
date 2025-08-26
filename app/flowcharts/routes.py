@@ -153,7 +153,7 @@ def api_get_flowchart(flowchart_id):
                 'id': flowchart.id,
                 'name': flowchart.name,
                 'user_id': flowchart.user_id,
-                'data': flowchart_data,
+                'flowchart_json': flowchart_data,
                 'is_saved': flowchart.is_saved,
                 'created_at': flowchart.created_at.isoformat() if flowchart.created_at else None,
                 'updated_at': flowchart.updated_at.isoformat() if flowchart.updated_at else None
