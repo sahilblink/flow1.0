@@ -186,8 +186,8 @@ def sync_wabas_for_business_manager(user_id, business_manager_id, access_token):
     try:
         current_app.logger.info(f"🔄 Syncing WABAs for Business Manager {business_manager_id}")
         
-        # Call Meta Graph API to get WABAs
-        url = f"https://graph.facebook.com/v18.0/{business_manager_id}/client_whatsapp_business_accounts"
+        # Call Meta Graph API to get WABAs (using owned_whatsapp_business_accounts instead of client_)
+        url = f"https://graph.facebook.com/v18.0/{business_manager_id}/owned_whatsapp_business_accounts"
         params = {
             'access_token': access_token,
             'fields': 'id,name,account_review_status,business_verification_status,owner_business_info'

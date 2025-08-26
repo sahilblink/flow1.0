@@ -52,7 +52,7 @@ class BusinessManagerAccount(db.Model):
 
     id = Column(String(100), primary_key=True)
     name = Column(String(255), nullable=False)
-    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
+    user_id = Column(String(36), nullable=False)  # References users.id
     created_at = Column(DateTime, default=datetime.utcnow)
     last_synced = Column(DateTime, default=datetime.utcnow)
 
@@ -67,7 +67,7 @@ class WhatsAppBusinessAccount(db.Model):
     waba_id = Column(String(100), nullable=False)
     name = Column(String(255), nullable=False)
     business_manager_id = Column(String(100), ForeignKey('business_managers.id'))
-    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
+    user_id = Column(String(36), nullable=False)  # References users.id
     phone_number = Column(String(20), nullable=True)
     phone_number_id = Column(String(100), nullable=True)
     access_token = Column(Text, nullable=True)
