@@ -6,6 +6,13 @@ This project is a Flask-based web application designed to integrate with Meta's 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (August 26, 2025)
+- **Phone Number Sync Issue Resolved**: Fixed UserDetails model by removing non-existent 'name' field and adding proper first_name, last_name, phone_number fields
+- **Enhanced Debugging**: Added comprehensive logging to phone sync function with detailed error handling around database commits
+- **Database Schema Verification**: Confirmed all foreign key relationships work correctly between WhatsApp Business Accounts and phone numbers
+- **Sync Testing**: Successfully verified 3 out of 4 WABAs sync phone numbers properly (1 WABA has no phone numbers configured in Meta)
+- **Data Integrity**: Phone numbers table now contains 3 properly synced records with correct WABA associations
+
 ## System Architecture
 The application employs a server-side rendered architecture using Flask for the backend and Jinja2 templates with Tailwind CSS for the frontend. Data persistence is managed via PostgreSQL with SQLAlchemy ORM. The core authentication mechanism utilizes the OAuth 2.0 flow with Meta's platform, including session management. The application features a base layout template with flash message support for user feedback. Key architectural decisions include:
 
