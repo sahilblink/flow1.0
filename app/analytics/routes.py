@@ -32,10 +32,15 @@ def dashboard():
         selected_waba = None
         waba_phone_numbers = []
         
+        # Debug logging for dashboard phone number lookup
+        current_app.logger.info(f"🔍 Dashboard: user_id={user_id}, selected_waba_id={selected_waba_id}")
+        
         if user_id and selected_waba_id:
             try:
                 from app.models import WhatsAppBusinessAccount, BusinessManagerAccount, PhoneNumber
                 from app.extensions import db
+                
+                current_app.logger.info(f"🔍 Dashboard: Looking for WABA {selected_waba_id} for user {user_id}")
                 
                 # Get selected WABA details
                 selected_waba_query = db.session.query(WhatsAppBusinessAccount).join(
@@ -45,6 +50,7 @@ def dashboard():
                     ).first()
                 
                 if selected_waba_query:
+                    current_app.logger.info(f"✅ Dashboard: Found WABA {selected_waba_id} - {selected_waba_query.name}")
                     selected_waba = {
                         'waba_id': selected_waba_query.waba_id,
                         'business_name': selected_waba_query.name,
@@ -52,6 +58,7 @@ def dashboard():
                     }
                     
                     # Get phone number for this WABA
+                    current_app.logger.info(f"🔍 Dashboard: Looking for phone number with WABA ID {selected_waba_id}")
                     phone_record = PhoneNumber.query.filter_by(
                         waba_id=selected_waba_id
                     ).first()
@@ -60,14 +67,21 @@ def dashboard():
                         phone_number = phone_record.phone_number
                         selected_waba['phone_number'] = phone_number
                         current_app.logger.info(f"✅ Dashboard using phone {phone_number} for WABA {selected_waba_id}")
+                    else:
+                        current_app.logger.warning(f"❌ Dashboard: No phone number found for WABA {selected_waba_id}")
                     
                     # Get all phone numbers for this WABA for count
                     waba_phone_numbers = PhoneNumber.query.filter_by(
                         waba_id=selected_waba_id
                     ).all()
+                    current_app.logger.info(f"🔍 Dashboard: Found {len(waba_phone_numbers)} phone numbers for WABA {selected_waba_id}")
+                else:
+                    current_app.logger.warning(f"❌ Dashboard: WABA {selected_waba_id} not found or access denied for user {user_id}")
                     
             except Exception as waba_error:
                 current_app.logger.warning(f"⚠️ Could not get WABA data for dashboard: {waba_error}")
+        else:
+            current_app.logger.info(f"📝 Dashboard: Missing user_id or selected_waba_id - user_id:{user_id}, waba_id:{selected_waba_id}")
         
         # Update dashboard data with WABA-specific counts
         if waba_phone_numbers:
