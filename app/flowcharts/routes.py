@@ -14,27 +14,58 @@ def flow_builder():
     from app.models import FlowchartTemplate
     from app.whatsapp.services import get_waba_options_for_user, get_active_waba_id
     from app.models import WhatsAppBusinessAccount, PhoneNumber
+    from app.extensions import db
     
     user_id = session.get('user_id')
+    selected_waba_id = session.get('waba_id')  # Get selected WABA from session
     flowchart_id = None
     phone_number = None
     waba_id = None
     
     if user_id:
         try:
-            # Get the most recent saved flowchart for this user
-            recent_flowchart = FlowchartTemplate.query.filter_by(
-                user_id=user_id,
-                is_saved=True
-            ).order_by(FlowchartTemplate.updated_at.desc()).first()
-            
-            if recent_flowchart:
-                flowchart_id = recent_flowchart.id
-                phone_number = recent_flowchart.display_phone_number
-                waba_id = recent_flowchart.waba_id
-                current_app.logger.info(f"✅ Loading flowchart {flowchart_id} for user {user_id}")
+            # If there's a selected WABA in session, filter by both user_id AND waba_id
+            if selected_waba_id:
+                # Get the most recent saved flowchart for this user AND selected WABA
+                recent_flowchart = FlowchartTemplate.query.filter_by(
+                    user_id=user_id,
+                    waba_id=selected_waba_id,
+                    is_saved=True
+                ).order_by(FlowchartTemplate.updated_at.desc()).first()
+                
+                if recent_flowchart:
+                    flowchart_id = recent_flowchart.id
+                    phone_number = recent_flowchart.display_phone_number
+                    waba_id = recent_flowchart.waba_id
+                    current_app.logger.info(f"✅ Loading flowchart {flowchart_id} for user {user_id} and WABA {selected_waba_id}")
+                else:
+                    current_app.logger.info(f"📝 No saved flowchart found for user {user_id} and WABA {selected_waba_id}")
+                    
+                # If no flowchart found for this WABA, try to get phone number from WABA directly
+                if not phone_number:
+                    try:
+                        phone_query = db.session.query(PhoneNumber.phone_number).filter_by(
+                            waba_id=selected_waba_id
+                        ).first()
+                        if phone_query:
+                            phone_number = phone_query[0]
+                            current_app.logger.info(f"✅ Using phone number {phone_number} from WABA {selected_waba_id}")
+                    except Exception as phone_error:
+                        current_app.logger.warning(f"⚠️ Could not get phone number for WABA {selected_waba_id}: {phone_error}")
             else:
-                current_app.logger.info(f"No saved flowchart found for user {user_id}")
+                # Fallback: No WABA selected, get most recent flowchart for user
+                recent_flowchart = FlowchartTemplate.query.filter_by(
+                    user_id=user_id,
+                    is_saved=True
+                ).order_by(FlowchartTemplate.updated_at.desc()).first()
+                
+                if recent_flowchart:
+                    flowchart_id = recent_flowchart.id
+                    phone_number = recent_flowchart.display_phone_number
+                    waba_id = recent_flowchart.waba_id
+                    current_app.logger.info(f"✅ Loading most recent flowchart {flowchart_id} for user {user_id} (no WABA selected)")
+                else:
+                    current_app.logger.info(f"📝 No saved flowchart found for user {user_id}")
                 
         except Exception as e:
             current_app.logger.error(f"❌ Error loading flowchart: {str(e)}")
@@ -44,7 +75,8 @@ def flow_builder():
                          phone_number=phone_number,
                          pathway_id=flowchart_id,
                          api_key='Present',
-                         user_email=session.get('user_email', 'Unknown'))
+                         user_email=session.get('user_email', 'Unknown'),
+                         selected_waba_id=selected_waba_id)
 
 @bp.route('/ai-generator')
 def ai_generator():
