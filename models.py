@@ -10,17 +10,7 @@ class Base(DeclarativeBase):
 
 db = SQLAlchemy(model_class=Base)
 
-class User(db.Model):
-    __tablename__ = 'users'
-
-    id = Column(Integer, primary_key=True)
-    email = Column(String(255), unique=True, nullable=False)
-    whatsapp_phone = Column(String(20))
-    meta_access_token = Column(Text)
-    waba_id = Column(String(100))
-    phone_number_id = Column(String(100))
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+# Removed dummy 'users' table - using 'user_details' as the main user table
 
 class ChatLog(db.Model):
     __tablename__ = 'chat_logs'
@@ -57,10 +47,10 @@ class BusinessAccount(db.Model):
 
     id = Column(String(100), primary_key=True)
     name = Column(String(255), nullable=False)
-    user_id = Column(Integer, ForeignKey('users.id'))
+    user_id = Column(String(36), ForeignKey('user_details.id'))
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    user = relationship("User", backref="business_accounts")
+    user = relationship("UserDetails", backref="business_accounts")
 
 class TestPathwayChatLog(db.Model):
     __tablename__ = 'test_pathway_chat_logs'

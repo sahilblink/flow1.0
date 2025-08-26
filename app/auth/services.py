@@ -115,20 +115,24 @@ def store_user_data(user_data, access_token):
     try:
         user_email = user_data.get('email', f"user_{user_data.get('id')}@meta.com")
         
-        # Check if user exists (legacy table first)
-        existing_user = User.query.filter_by(email=user_email).first()
+        # Store user data in UserDetails table (main user table)
+        from models import UserDetails
+        existing_user = UserDetails.query.filter_by(email=user_email).first()
         
         if existing_user:
-            # Update existing user
-            existing_user.meta_access_token = access_token
-            existing_user.updated_at = datetime.utcnow()
+            # User exists, use existing record
+            pass  # OAuth users don't need meta_access_token stored in UserDetails
         else:
-            # Create new user
-            existing_user = User(
+            # Create new user in UserDetails table
+            from werkzeug.security import generate_password_hash
+            import uuid
+            
+            existing_user = UserDetails(
+                id=str(uuid.uuid4()),
                 email=user_email,
-                meta_access_token=access_token,
-                created_at=datetime.utcnow(),
-                updated_at=datetime.utcnow()
+                password_hash=generate_password_hash('meta_oauth_user'),  # Temporary password for OAuth users
+                status='verified',  # OAuth users are pre-verified
+                created_at=datetime.utcnow()
             )
             db.session.add(existing_user)
         
