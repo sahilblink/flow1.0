@@ -10,7 +10,41 @@ from app.flowcharts.services import generate_ai_flowchart, save_flowchart_templa
 @bp.route('/flow-builder')
 def flow_builder():
     """Visual flowchart builder interface"""
-    return render_template('flow_builder.html')
+    from flask import session
+    from app.models import FlowchartTemplate
+    from app.whatsapp.services import get_waba_options_for_user, get_active_waba_id
+    from app.models import WhatsAppBusinessAccount, PhoneNumber
+    
+    user_id = session.get('user_id')
+    flowchart_id = None
+    phone_number = None
+    waba_id = None
+    
+    if user_id:
+        try:
+            # Get the most recent saved flowchart for this user
+            recent_flowchart = FlowchartTemplate.query.filter_by(
+                user_id=user_id,
+                is_saved=True
+            ).order_by(FlowchartTemplate.updated_at.desc()).first()
+            
+            if recent_flowchart:
+                flowchart_id = recent_flowchart.id
+                phone_number = recent_flowchart.display_phone_number
+                waba_id = recent_flowchart.waba_id
+                current_app.logger.info(f"✅ Loading flowchart {flowchart_id} for user {user_id}")
+            else:
+                current_app.logger.info(f"No saved flowchart found for user {user_id}")
+                
+        except Exception as e:
+            current_app.logger.error(f"❌ Error loading flowchart: {str(e)}")
+    
+    return render_template('flow_builder.html', 
+                         flowchart_id=flowchart_id,
+                         phone_number=phone_number,
+                         pathway_id=flowchart_id,
+                         api_key='Present',
+                         user_email=session.get('user_email', 'Unknown'))
 
 @bp.route('/ai-generator')
 def ai_generator():

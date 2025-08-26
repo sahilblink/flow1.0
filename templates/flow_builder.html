@@ -1526,6 +1526,14 @@ endblock %} {% block content %}
         });
       }
     });
+    
+    // Set flowchart ID from backend if available
+    {% if flowchart_id %}
+    window.flowchartId = {{ flowchart_id | tojson }};
+    console.log('✅ Flowchart ID set from backend:', window.flowchartId);
+    {% else %}
+    console.log('No flowchart ID provided from backend');
+    {% endif %}
 </script>
 <style>
     /* Custom toggle switches */
