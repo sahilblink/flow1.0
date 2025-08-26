@@ -164,6 +164,7 @@ class WhatsAppTemplate(db.Model):
     __table_args__ = {'extend_existing': True}
 
     id = Column(String(100), primary_key=True)
+    template_id = Column(String(100), nullable=True)
     name = Column(String(255), nullable=False)
     category = Column(String(50))
     language = Column(String(10))
@@ -172,7 +173,7 @@ class WhatsAppTemplate(db.Model):
     user_id = Column(String(36), ForeignKey('user_details.id'))
     components = Column(Text)  # JSON string
     created_at = Column(DateTime, default=datetime.utcnow)
-    last_synced = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     waba = relationship("WhatsAppBusinessAccount", backref="templates")
     user = relationship("UserDetails", backref="whatsapp_templates")
