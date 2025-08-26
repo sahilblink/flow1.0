@@ -231,9 +231,9 @@ def sync_wabas_for_business_manager(user_id, business_manager_id, access_token):
                     last_synced=datetime.utcnow()
                 )
                 
-                # On conflict (unique constraint on waba_id + user_id), update name and last_synced
+                # On conflict on unique constraint (waba_id, user_id), update name and last_synced
                 stmt = stmt.on_conflict_do_update(
-                    index_elements=['waba_id', 'user_id'],
+                    constraint='unique_waba_user',
                     set_=dict(
                         name=stmt.excluded.name,
                         business_name=stmt.excluded.business_name,
