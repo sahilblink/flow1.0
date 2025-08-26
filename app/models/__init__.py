@@ -17,7 +17,9 @@ class UserDetails(db.Model):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     email = Column(String(255), unique=True, nullable=False)
-    name = Column(String(255))
+    first_name = Column(String(255))
+    last_name = Column(String(255))
+    phone_number = Column(String(20))
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Meta OAuth fields
