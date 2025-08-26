@@ -84,7 +84,7 @@ class FlowchartBuilder {
                     console.log('No pathway ID and no flowchart loaded, creating initial nodes as fallback');
                     this.createInitialNodes();
                 } else {
-                    console.log('Pathway ID exists but flowchart not found, showing empty canvas');
+                    console.log('📝 No flowchart data found for this pathway ID');
                 }
             }
         }).catch(error => {
@@ -539,9 +539,10 @@ class FlowchartBuilder {
 
                             // Clear existing flowchart and render the loaded one
                             this.clearCanvas();
-                            const renderSuccess = this.renderFlowchartFromJSON(flowchartData);
-
-                            if (renderSuccess) {
+                            
+                            try {
+                                this.renderFlowchartFromJSON(flowchartData);
+                                
                                 // Mark as loaded and saved since it came from database
                                 window.aiGeneratedFlowchartLoaded = true;
                                 this.markAsSaved();
@@ -555,8 +556,8 @@ class FlowchartBuilder {
                                 }, 300);
 
                                 return true;
-                            } else {
-                                console.error('❌ Failed to render flowchart - invalid data structure');
+                            } catch (renderError) {
+                                console.error('❌ Failed to render flowchart:', renderError);
                                 return false;
                             }
                         } else {
@@ -882,12 +883,10 @@ class FlowchartBuilder {
             console.log('Rendering nodes...');
             this.renderAllNodes();
 
-            // Then render edges after a brief delay
-            setTimeout(() => {
-                console.log('Rendering edges...');
-                this.renderAllEdges();
-                this.updateCounters();
-            }, 100);
+            // Render edges immediately to avoid timing issues
+            console.log('Rendering edges...');
+            this.renderAllEdges();
+            this.updateCounters();
 
             // Mark as saved since it's loaded from database
             this.markAsSaved();
