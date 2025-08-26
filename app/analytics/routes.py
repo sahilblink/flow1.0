@@ -57,10 +57,11 @@ def dashboard():
                         'phone_number': None
                     }
                     
-                    # Get phone number for this WABA
-                    current_app.logger.info(f"🔍 Dashboard: Looking for phone number with WABA ID {selected_waba_id}")
+                    # Get phone number for this WABA using the correct relationship
+                    # Need to use waba_internal_id from the WABA we just found
+                    current_app.logger.info(f"🔍 Dashboard: Looking for phone number with WABA internal ID {selected_waba_query.waba_internal_id}")
                     phone_record = PhoneNumber.query.filter_by(
-                        waba_id=selected_waba_id
+                        waba_internal_id=selected_waba_query.waba_internal_id
                     ).first()
                     
                     if phone_record:
@@ -72,7 +73,7 @@ def dashboard():
                     
                     # Get all phone numbers for this WABA for count
                     waba_phone_numbers = PhoneNumber.query.filter_by(
-                        waba_id=selected_waba_id
+                        waba_internal_id=selected_waba_query.waba_internal_id
                     ).all()
                     current_app.logger.info(f"🔍 Dashboard: Found {len(waba_phone_numbers)} phone numbers for WABA {selected_waba_id}")
                 else:
