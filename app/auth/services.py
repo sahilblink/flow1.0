@@ -242,7 +242,7 @@ def create_user(email, password):
 
     try:
         user_id = str(uuid.uuid4())
-        password_hash = generate_password_hash(password)
+        password_hash = generate_password_hash(password, method='pbkdf2:sha256')
 
         cursor = conn.cursor()
         cursor.execute(
@@ -302,8 +302,8 @@ def update_user_password_hash(user_id, new_password_hash):
 def migrate_user_to_pbkdf2(user_id, new_password):
     """Migrate user from scrypt to pbkdf2:sha256 format"""
     try:
-        # Generate new pbkdf2 hash (Werkzeug default)
-        new_hash = generate_password_hash(new_password)
+        # Generate new pbkdf2 hash (explicit method)
+        new_hash = generate_password_hash(new_password, method='pbkdf2:sha256')
         
         # Update in database
         if update_user_password_hash(user_id, new_hash):
