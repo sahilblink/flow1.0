@@ -117,7 +117,7 @@
                             </td>
                             <td class="px-6 py-4">
                                 {% if phone.display_phone_number %}
-                                    {% if phone.status == 'CONNECTED' or phone.code_verification_status == 'VERIFIED' %}
+                                    {% if phone.status == 'CONNECTED' or phone.verification_status == 'VERIFIED' %}
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                             <i class="fas fa-check-circle mr-1"></i>
                                             Verified
@@ -127,7 +127,7 @@
                                             <i class="fas fa-clock mr-1"></i>
                                             Pending
                                         </span>
-                                    {% elif phone.status == 'UNVERIFIED' or phone.code_verification_status == 'NOT_VERIFIED' %}
+                                    {% elif phone.status == 'UNVERIFIED' or phone.verification_status == 'NOT_VERIFIED' %}
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
                                             <i class="fas fa-times-circle mr-1"></i>
                                             Unverified
@@ -135,7 +135,7 @@
                                     {% else %}
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                                             <i class="fas fa-question-circle mr-1"></i>
-                                            {{ phone.status or 'Unknown' }}
+                                            {{ phone.status or 'Active' }}
                                         </span>
                                     {% endif %}
                                 {% else %}

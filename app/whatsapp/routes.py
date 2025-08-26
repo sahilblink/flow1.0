@@ -121,12 +121,10 @@ def manage_phones():
                             'id': phone.phone_number_id,
                             'display_phone_number': phone.display_phone_number,
                             'verified_name': phone.verified_name,
-                            'code_verification_status': phone.code_verification_status,
-                            'quality_rating': phone.quality_rating,
-                            'platform_type': phone.platform_type,
-                            'throughput': phone.throughput,
-                            'status': 'active',  # Default status
-                            'business_name': waba_record.business_name or waba_record.name
+                            'status': phone.status or 'Active',
+                            'verification_status': phone.verification_status,
+                            'business_name': waba_record.business_name or waba_record.name,
+                            'waba_id': waba_record.waba_id
                         })
                     
                     current_app.logger.info(f"📞 Found {len(phone_numbers)} phone numbers for WABA internal ID {waba_record.waba_internal_id}")
