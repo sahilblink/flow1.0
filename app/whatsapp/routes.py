@@ -83,7 +83,73 @@ def chat_conversation(phone_number):
 @bp.route('/manage-phones')
 def manage_phones():
     """Manage phone numbers"""
-    return render_template('manage_phones.html')
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            flash('Please log in to manage phone numbers', 'error')
+            return redirect(url_for('auth.login'))
+        
+        # Get selected WABA from session
+        selected_waba_id = session.get('waba_id')
+        current_app.logger.info(f"📞 Managing phones for user {user_id} with WABA {selected_waba_id}")
+        
+        phone_numbers = []
+        error_message = None
+        
+        if selected_waba_id:
+            try:
+                # Import models
+                from app.models import WhatsAppBusinessAccount, PhoneNumber
+                
+                # Find the WABA record to get waba_internal_id
+                waba_record = WhatsAppBusinessAccount.query.filter_by(
+                    user_id=user_id,
+                    waba_id=selected_waba_id
+                ).first()
+                
+                if waba_record:
+                    current_app.logger.info(f"📞 Found WABA record with internal_id: {waba_record.waba_internal_id}")
+                    
+                    # Query phone numbers using waba_internal_id
+                    phone_records = PhoneNumber.query.filter_by(
+                        waba_internal_id=waba_record.waba_internal_id
+                    ).all()
+                    
+                    # Format phone data for template
+                    for phone in phone_records:
+                        phone_numbers.append({
+                            'id': phone.phone_number_id,
+                            'display_phone_number': phone.display_phone_number,
+                            'verified_name': phone.verified_name,
+                            'code_verification_status': phone.code_verification_status,
+                            'quality_rating': phone.quality_rating,
+                            'platform_type': phone.platform_type,
+                            'throughput': phone.throughput,
+                            'status': 'active',  # Default status
+                            'business_name': waba_record.business_name or waba_record.name
+                        })
+                    
+                    current_app.logger.info(f"📞 Found {len(phone_numbers)} phone numbers for WABA internal ID {waba_record.waba_internal_id}")
+                else:
+                    current_app.logger.warning(f"📞 No WABA record found for user {user_id} with waba_id {selected_waba_id}")
+                    error_message = "Selected WhatsApp Business Account not found"
+                    
+            except Exception as e:
+                current_app.logger.error(f"❌ Error fetching phone numbers: {str(e)}")
+                error_message = f"Error loading phone numbers: {str(e)}"
+        else:
+            error_message = "No WhatsApp Business Account selected. Please select a WABA from the dropdown."
+        
+        return render_template('manage_phones.html',
+                             phone_data=phone_numbers,
+                             error_message=error_message,
+                             selected_waba_id=selected_waba_id)
+                             
+    except Exception as e:
+        current_app.logger.error(f"❌ Error in manage_phones route: {str(e)}")
+        return render_template('manage_phones.html', 
+                             phone_data=[],
+                             error_message=f"Error loading page: {str(e)}")
 
 @bp.route('/templates')
 def templates():
