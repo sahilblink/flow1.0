@@ -111,12 +111,11 @@ def api_get_flowchart(flowchart_id):
     """Get flowchart by ID with user-only filtering"""
     try:
         import json
-        from app.models import FlowchartTemplate
-        from app.extensions import db
-
+        
         # Get current user ID from session
         current_user_id = session.get('user_id')
         if not current_user_id:
+            current_app.logger.warning(f"❌ API: No user in session")
             return jsonify({'error': 'User not authenticated'}), 401
 
         # Ensure user ID is string for consistent comparison
@@ -124,8 +123,8 @@ def api_get_flowchart(flowchart_id):
 
         current_app.logger.info(f"🔍 API: Loading flowchart {flowchart_id} for user {current_user_id}")
 
-        # Query the flowchart using only the flowchart ID
-        flowchart = db.session.get(FlowchartTemplate, flowchart_id)
+        # Query the flowchart using direct filter_by instead of session.get
+        flowchart = FlowchartTemplate.query.filter_by(id=flowchart_id).first()
 
         if not flowchart:
             current_app.logger.warning(f"❌ API: Flowchart {flowchart_id} not found")

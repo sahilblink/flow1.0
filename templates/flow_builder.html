@@ -1444,7 +1444,7 @@ endblock %} {% block content %}
         }
 
         // Start loading attempt immediately
-        tryLoadFlowchart();
+        // tryLoadFlowchart(); // Commented out to avoid undefined function error
 
         // Only show placeholder if no flowchart ID is present in URL
         const urlParams = new URLSearchParams(window.location.search);

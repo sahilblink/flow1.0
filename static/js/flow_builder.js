@@ -493,7 +493,7 @@ class FlowchartBuilder {
             if (this.pathwayId) {
                 console.log('Loading specific flowchart by ID:', this.pathwayId);
                 try {
-                    const response = await fetch(`/api/flowchart/${this.pathwayId}`);
+                    const response = await fetch(`/flowcharts/api/flowchart/${this.pathwayId}`);
                     if (response.ok) {
                         const data = await response.json();
                         console.log('API response data:', data);
