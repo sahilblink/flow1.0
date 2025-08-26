@@ -10,7 +10,7 @@ class Base(DeclarativeBase):
 
 db = SQLAlchemy(model_class=Base)
 
-# Using 'user_details' as the main user table for authentication
+# Removed dummy 'users' table - using 'user_details' as the main user table
 
 class ChatLog(db.Model):
     __tablename__ = 'chat_logs'

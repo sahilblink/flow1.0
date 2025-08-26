@@ -22,10 +22,10 @@ def create_dynamic_redirect_uri(request):
         url_parts = urlparse(request.url)
         base_url = f"{url_parts.scheme}://{url_parts.netloc}"
         redirect_uri = f"{base_url}/auth/callback"
-
+        
         current_app.logger.info(f"🔗 Dynamic redirect URI: {redirect_uri}")
         return redirect_uri
-
+        
     except Exception as e:
         current_app.logger.error(f"❌ Error creating redirect URI: {str(e)}")
         # Fallback to localhost for development
@@ -35,7 +35,7 @@ def handle_oauth_callback(code, request):
     """Handle OAuth callback and exchange code for token"""
     try:
         redirect_uri = create_dynamic_redirect_uri(request)
-
+        
         # Exchange code for access token
         token_url = "https://graph.facebook.com/v18.0/oauth/access_token"
         token_params = {
@@ -44,48 +44,50 @@ def handle_oauth_callback(code, request):
             'redirect_uri': redirect_uri,
             'code': code
         }
-
+        
         current_app.logger.info(f"🔄 Exchanging code for token...")
         token_response = requests.get(token_url, params=token_params)
         token_data = token_response.json()
-
+        
         if 'access_token' not in token_data:
             error_msg = token_data.get('error', {}).get('message', 'Token exchange failed')
             current_app.logger.error(f"❌ Token exchange failed: {error_msg}")
             return {'success': False, 'error': error_msg}
-
+        
         access_token = token_data['access_token']
         current_app.logger.info(f"✅ Access token received: {access_token[:20]}...")
-
+        
         # Get user info from Meta
         user_info = get_user_info(access_token)
         if not user_info.get('success'):
             return user_info
-
+        
         # Store user data
         user_data = user_info['data']
         user = store_user_data(user_data, access_token)
         
-        if not user:
-            return {'success': False, 'error': 'Failed to store user data'}
-
         # Set session
         session['user_id'] = str(user.id)
         session['user_email'] = user.email
         session['access_token'] = access_token
-
-        current_app.logger.info(f"✅ OAuth callback successful for user: {user.email}")
-
-        # Sync business data in background
+        
+        # Sync Business Manager and WABA data
         try:
             from app.whatsapp.sync_services import sync_user_business_data
             sync_result = sync_user_business_data(str(user.id), access_token)
-            current_app.logger.info(f"📊 Business data sync result: {sync_result}")
+            
+            if sync_result['success']:
+                current_app.logger.info(f"✅ Business data synced: {sync_result['business_managers_synced']} BMs, {sync_result['wabas_synced']} WABAs, {sync_result['phone_numbers_synced']} phones")
+            else:
+                current_app.logger.warning(f"⚠️ Business data sync partial failure: {sync_result.get('errors', [])}")
+                
         except Exception as sync_error:
-            current_app.logger.warning(f"⚠️ Business data sync failed: {str(sync_error)}")
-
-        return {'success': True, 'user_id': str(user.id)}
-
+            current_app.logger.error(f"❌ Business data sync error: {str(sync_error)}")
+            # Don't fail authentication if sync fails - user can still use the system
+        
+        current_app.logger.info(f"✅ User authenticated: {user.email}")
+        return {'success': True, 'user': user}
+        
     except Exception as e:
         current_app.logger.error(f"❌ OAuth callback error: {str(e)}")
         return {'success': False, 'error': str(e)}
@@ -96,14 +98,14 @@ def get_user_info(access_token):
         user_url = f"https://graph.facebook.com/v18.0/me?access_token={access_token}"
         user_response = requests.get(user_url)
         user_data = user_response.json()
-
+        
         if 'error' in user_data:
             error_msg = user_data['error'].get('message', 'Failed to get user info')
             current_app.logger.error(f"❌ User info error: {error_msg}")
             return {'success': False, 'error': error_msg}
-
+        
         return {'success': True, 'data': user_data}
-
+        
     except Exception as e:
         current_app.logger.error(f"❌ Get user info error: {str(e)}")
         return {'success': False, 'error': str(e)}
@@ -111,42 +113,37 @@ def get_user_info(access_token):
 def store_user_data(user_data, access_token):
     """Store or update user data in database"""
     try:
-        from app.extensions import db
-        from werkzeug.security import generate_password_hash
-
-        email = user_data.get('email')
-        user_id = user_data.get('id')
-
-        if not email or not user_id:
-            current_app.logger.error(f"❌ Missing required user data: email={email}, id={user_id}")
-            return None
-
-        # Check if user exists
-        from app.auth.models import UserDetails
-        user = UserDetails.query.filter_by(email=email).first()
-
-        if not user:
-            # Create new user with Meta data
-            user = UserDetails(
-                email=email,
-                password_hash=generate_password_hash('meta_oauth_user'),  # Placeholder for OAuth users
-                status='verified'  # OAuth users are pre-verified
+        user_email = user_data.get('email', f"user_{user_data.get('id')}@meta.com")
+        
+        # Store user data in UserDetails table (main user table)
+        from models import UserDetails
+        existing_user = UserDetails.query.filter_by(email=user_email).first()
+        
+        if existing_user:
+            # User exists, use existing record
+            pass  # OAuth users don't need meta_access_token stored in UserDetails
+        else:
+            # Create new user in UserDetails table
+            from werkzeug.security import generate_password_hash
+            import uuid
+            
+            existing_user = UserDetails(
+                id=str(uuid.uuid4()),
+                email=user_email,
+                password_hash=generate_password_hash('meta_oauth_user'),  # Temporary password for OAuth users
+                status='verified',  # OAuth users are pre-verified
+                created_at=datetime.utcnow()
             )
-            db.session.add(user)
-
-        # Update user status if needed
-        if user.status == 'unverified':
-            user.status = 'verified'
-
+            db.session.add(existing_user)
+        
         db.session.commit()
-        current_app.logger.info(f"✅ User data stored: {email}")
-
-        return user
-
+        current_app.logger.info(f"✅ User data stored: {user_email}")
+        return existing_user
+        
     except Exception as e:
-        current_app.logger.error(f"❌ Store user data error: {str(e)}")
         db.session.rollback()
-        return None
+        current_app.logger.error(f"❌ Store user data error: {str(e)}")
+        raise e
 
 # Traditional Email/Password Authentication Functions
 

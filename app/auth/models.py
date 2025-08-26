@@ -8,6 +8,19 @@ from sqlalchemy import Column, Integer, String, Text, DateTime
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db
 
+class User(db.Model):
+    """Legacy user model for backward compatibility"""
+    __tablename__ = 'users'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    email = Column(String(255), unique=True, nullable=False)
+    whatsapp_phone = Column(String(20))
+    meta_access_token = Column(Text)
+    waba_id = Column(String(100))
+    phone_number_id = Column(String(100))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 class UserDetails(db.Model):
     """Enhanced user model with authentication"""
     __tablename__ = 'user_details'
