@@ -65,7 +65,7 @@ def dashboard():
                     ).first()
                     
                     if phone_record:
-                        phone_number = phone_record.phone_number
+                        phone_number = phone_record.display_phone_number
                         selected_waba['phone_number'] = phone_number
                         current_app.logger.info(f"✅ Dashboard using phone {phone_number} for WABA {selected_waba_id}")
                     else:
