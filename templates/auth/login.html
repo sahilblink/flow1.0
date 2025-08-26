@@ -8,40 +8,30 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e3a8a 100%);
             min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #eee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
         .login-container {
-            background: rgba(22, 33, 62, 0.9);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(15, 52, 96, 0.3);
-            border-radius: 20px;
+            max-width: 400px;
+            margin: 5vh auto;
             padding: 40px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
-            width: 100%;
-            max-width: 450px;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
         }
 
         .brand-logo {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            width: 80px;
-            height: 80px;
-            border-radius: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 30px;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            text-align: center;
+            margin-bottom: 30px;
         }
 
         .form-control {
-            background: rgba(16, 23, 42, 0.8);
-            border: 1px solid rgba(15, 52, 96, 0.5);
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 12px;
             color: #eee;
             padding: 15px;
@@ -53,10 +43,6 @@
             border-color: #667eea;
             box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
             color: #eee;
-        }
-
-        .form-control::placeholder {
-            color: #94a3b8;
         }
 
         .btn-primary {
@@ -81,21 +67,6 @@
             transition: all 0.3s ease;
         }
 
-        .btn-outline-light:hover {
-            background: rgba(255, 255, 255, 0.1);
-            transform: translateY(-2px);
-        }
-
-        .form-label {
-            color: #cbd5e1;
-            font-weight: 500;
-            margin-bottom: 8px;
-        }
-
-        .text-light {
-            color: #94a3b8 !important;
-        }
-
         .alert {
             border-radius: 12px;
             border: none;
@@ -111,20 +82,6 @@
             background: rgba(239, 68, 68, 0.1);
             color: #ef4444;
             border: 1px solid rgba(239, 68, 68, 0.2);
-        }
-
-        .loading-spinner {
-            display: none;
-        }
-
-        .loading-spinner.show {
-            display: inline-block;
-        }
-
-        .copyright {
-            color: #64748b;
-            font-size: 0.9rem;
-            margin-top: 30px;
         }
     </style>
 </head>
@@ -144,395 +101,77 @@
         <!-- Flash Messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <div id="flashMessages">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'info' }} alert-dismissible fade show mb-3" role="alert">
-                            <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'error' else 'info-circle' }} me-2"></i>
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    {% endfor %}
-                </div>
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'error' else 'info-circle' }} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
             {% endif %}
         {% endwith %}
 
         <!-- Login Form -->
-        <form id="loginForm" method="POST" action="{{ url_for('auth.login') }}">
-            <!-- Email Field -->
+        <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm">
             <div class="mb-3">
                 <label for="email" class="form-label">
                     <i class="fas fa-envelope me-2"></i>Email Address
                 </label>
-                <input type="email" class="form-control" id="email" name="email" required placeholder="Enter your email">
+                <input type="email" 
+                       class="form-control" 
+                       id="email" 
+                       name="email" 
+                       placeholder="Enter your email" 
+                       required 
+                       value="sahil.pate.30@gmail.com">
             </div>
 
-            <!-- Password Field -->
             <div class="mb-4">
                 <label for="password" class="form-label">
                     <i class="fas fa-lock me-2"></i>Password
                 </label>
-                <input type="password" class="form-control" id="password" name="password" required placeholder="Enter your password">
+                <input type="password" 
+                       class="form-control" 
+                       id="password" 
+                       name="password" 
+                       placeholder="Enter your password" 
+                       required>
             </div>
 
-            <!-- Alert Messages -->
-            <div id="alertContainer"></div>
-
-            <!-- Sign In Button -->
-            <button type="submit" class="btn btn-primary w-100 mb-3" id="signInBtn">
-                <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status"></span>
-                <i class="fas fa-sign-in-alt me-2" id="signInIcon"></i>
-                <span id="signInText">Sign In</span>
+            <button type="submit" class="btn btn-primary w-100 mb-3">
+                <i class="fas fa-sign-in-alt me-2"></i>Sign In
             </button>
-
-            <!-- Forgot Password Link -->
-            <div class="text-center mb-3">
-                <button type="button" class="btn btn-link text-light p-0" id="forgotPasswordBtn" style="text-decoration: none; border: none; background: none;">
-                    <i class="fas fa-key me-2"></i>Forgot your password?
-                </button>
-            </div>
-
-            <!-- OAuth Divider -->
-            <div class="d-flex align-items-center my-4">
-                <hr class="flex-grow-1" style="border-color: rgba(255, 255, 255, 0.2);">
-                <span class="px-3 text-light small">OR</span>
-                <hr class="flex-grow-1" style="border-color: rgba(255, 255, 255, 0.2);">
-            </div>
-
-            <!-- Meta OAuth Button -->
-            <a href="{{ url_for('auth.authorize') }}" class="btn w-100 mb-4" style="background: linear-gradient(135deg, #1877f2 0%, #42a5f5 100%); color: white; border: none; border-radius: 12px; padding: 15px; font-weight: 600; transition: all 0.3s ease;">
-                <i class="fab fa-facebook me-2"></i>Connect with Meta
-            </a>
-
-            <!-- Create Account Link -->
-            <div class="text-center">
-                <p class="text-light mb-3">Don't have an account?</p>
-                <a href="{{ url_for('auth.signup') }}" class="btn btn-outline-light w-100">
-                    <i class="fas fa-user-plus me-2"></i>Create an account
-                </a>
-            </div>
         </form>
 
-        <!-- Copyright -->
-        <div class="text-center copyright">
-            © 2025 Blink.AI. All rights reserved.
+        <!-- Connect with Meta -->
+        <div class="text-center my-4">
+            <span class="text-muted">OR</span>
         </div>
-    </div>
 
-    <!-- Forgot Password Modal -->
-    <div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-labelledby="forgotPasswordModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="background: rgba(22, 33, 62, 0.95); border: 1px solid rgba(15, 52, 96, 0.3);">
-                <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title text-white" id="forgotPasswordModalLabel">
-                        <i class="fas fa-key me-2"></i>Reset Password
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="text-light mb-4">Enter your email address and we'll send you a link to reset your password.</p>
-                    <div class="mb-3">
-                        <label for="forgotPasswordEmail" class="form-label">
-                            <i class="fas fa-envelope me-2"></i>Email Address
-                        </label>
-                        <input type="email" class="form-control" id="forgotPasswordEmail" placeholder="Enter your email">
-                    </div>
-                    <div id="forgotPasswordAlert"></div>
-                </div>
-                <div class="modal-footer border-top border-secondary">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" id="sendResetLinkBtn">
-                        <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status" style="display: none;"></span>
-                        <i class="fas fa-paper-plane me-2" id="sendResetIcon"></i>
-                        <span id="sendResetText">Send Reset Link</span>
-                    </button>
-                </div>
-            </div>
+        <a href="{{ url_for('auth.authorize') }}" class="btn btn-outline-light w-100 mb-3">
+            <i class="fab fa-facebook me-2"></i>Connect with Meta
+        </a>
+
+        <!-- Footer Links -->
+        <div class="text-center">
+            <p class="text-muted mb-0">Don't have an account? 
+                <a href="{{ url_for('auth.signup') }}" class="text-decoration-none">Sign up</a>
+            </p>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const form = document.getElementById('loginForm');
-            const signInBtn = document.getElementById('signInBtn');
-            const signInText = document.getElementById('signInText');
-            const signInIcon = document.getElementById('signInIcon');
-            const loadingSpinner = document.querySelector('.loading-spinner');
-            const alertContainer = document.getElementById('alertContainer');
-
-            // Function to store token in localStorage after successful login
-            async function storeTokenInLocalStorage() {
-                console.log('📱 Attempting to fetch and store token from login page...');
-                
-                try {
-                    const response = await fetch('/api/get-token', {
-                        method: 'GET',
-                        credentials: 'same-origin',
-                        headers: {
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json',
-                            'Cache-Control': 'no-cache',
-                            'Pragma': 'no-cache'
-                        }
-                    });
-                    
-                    console.log(`Response status: ${response.status}`);
-                    
-                    if (response.ok) {
-                        const data = await response.json();
-                        console.log('Token API response:', data);
-                        
-                        if (data.success && data.token) {
-                            localStorage.setItem('user_token', data.token);
-                            localStorage.setItem('user_email', data.user_email || '');
-                            localStorage.setItem('user_status', data.user_status || '');
-                            localStorage.setItem('user_authenticated', 'true');
-                            localStorage.setItem('login_timestamp', new Date().toISOString());
-                            console.log('✅ Token stored in localStorage successfully from login page');
-                            console.log('Token preview:', data.token.substring(0, 20) + '...');
-                            return true;
-                        } else {
-                            console.log('⚠️ No token received from API:', data);
-                            // Still set authentication status if user is authenticated
-                            if (data.user_email) {
-                                localStorage.setItem('user_email', data.user_email);
-                                localStorage.setItem('user_status', data.user_status || 'verified');
-                                localStorage.setItem('user_authenticated', 'true');
-                                localStorage.setItem('login_timestamp', new Date().toISOString());
-                                console.log('📝 Stored user info without token');
-                            }
-                            return false;
-                        }
-                    } else if (response.status === 401) {
-                        // User not authenticated - this is expected on login page, don't log as error
-                        console.log('ℹ️ User not authenticated (expected on login page)');
-                        return false;
-                    } else {
-                        console.error(`❌ Failed to fetch token from API, status: ${response.status}`);
-                        const errorText = await response.text();
-                        console.error('Error response:', errorText);
-                        return false;
-                    }
-                } catch (error) {
-                    console.error('❌ Error storing token from login page:', error);
-                    return false;
-                }
+        // Simple form validation only
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!email || !password) {
+                e.preventDefault();
+                alert('Please fill in all fields');
+                return false;
             }
-
-            // Alternative function to use the new API endpoint directly
-            async function storeTokenFromSigninAPI(email, password) {
-                console.log('🔑 Login form submitted successfully');
-                
-                // API call removed - using Flask form submission instead
-                return true;
-            }
-
-            // Hide flash messages after form submission starts
-            form.addEventListener('submit', function(e) {
-                const flashMessages = document.getElementById('flashMessages');
-                if (flashMessages) {
-                    flashMessages.style.display = 'none';
-                }
-
-                const email = document.getElementById('email').value;
-                const password = document.getElementById('password').value;
-
-                if (!email || !password) {
-                    e.preventDefault();
-                    showAlert('Please fill in all fields', 'danger');
-                    return;
-                }
-
-                // Store credentials for token retrieval after redirect
-                loginCredentials = { email, password };
-                
-                // Form will be submitted to Flask backend normally
-
-                // Show loading state
-                setLoadingState(true);
-                clearAlerts();
-
-                // Let the form submit normally to Flask backend
-                // Flask will handle the redirect and token storage
-            });
-
-            // Store email and password temporarily for token retrieval
-            let loginCredentials = null;
-
-            // Only attempt token storage if we detect successful login
-            if (window.location.search.includes('login=success') || 
-                document.querySelector('.alert-success')) {
-                console.log('🎉 Login success detected on login page');
-                
-                // Try multiple methods to get the token only after successful login
-                setTimeout(async () => {
-                    console.log('⏰ Attempting token storage after successful login...');
-                    
-                    // Method 1: Try session endpoint
-                    let success = await storeTokenInLocalStorage();
-                    
-                    // Method 2: If that fails and we have credentials, try signin API
-                    if (!success && loginCredentials) {
-                        console.log('🔄 Retrying with signin API...');
-                        await storeTokenFromSigninAPI(loginCredentials.email, loginCredentials.password);
-                    }
-                }, 1000); // Wait 1 second for session to be established
-                
-                // Additional retry after more time
-                setTimeout(async () => {
-                    if (!localStorage.getItem('user_token')) {
-                        console.log('⏰ Final token storage attempt...');
-                        await storeTokenInLocalStorage();
-                    }
-                }, 3000);
-            } else {
-                // User is on login page normally - clear any stale tokens but don't make API calls
-                console.log('🧹 Clearing any stale authentication data...');
-                localStorage.removeItem('user_token');
-                localStorage.removeItem('user_email');
-                localStorage.removeItem('user_status');
-                localStorage.removeItem('user_authenticated');
-                localStorage.removeItem('user_first_name');
-                localStorage.removeItem('user_last_name');
-                localStorage.removeItem('user_phone');
-                localStorage.removeItem('login_timestamp');
-                // Don't make any API calls when user is just on login page normally
-            }
-
-            function setLoadingState(loading) {
-                if (loading) {
-                    signInBtn.disabled = true;
-                    signInText.textContent = 'Signing In...';
-                    signInIcon.style.display = 'none';
-                    loadingSpinner.classList.add('show');
-                } else {
-                    signInBtn.disabled = false;
-                    signInText.textContent = 'Sign In';
-                    signInIcon.style.display = 'inline';
-                    loadingSpinner.classList.remove('show');
-                }
-            }
-
-            function showAlert(message, type) {
-                const alertHtml = `
-                    <div class="alert alert-${type} alert-dismissible fade show mb-3" role="alert">
-                        <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'danger' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
-                        ${message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                `;
-                alertContainer.innerHTML = alertHtml;
-            }
-
-            function clearAlerts() {
-                alertContainer.innerHTML = '';
-            }
-
-            // Clear alerts when user starts typing
-            document.getElementById('email').addEventListener('input', clearAlerts);
-            document.getElementById('password').addEventListener('input', clearAlerts);
-
-            // Forgot Password Modal functionality
-            const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
-            const forgotPasswordModal = new bootstrap.Modal(document.getElementById('forgotPasswordModal'));
-            const sendResetLinkBtn = document.getElementById('sendResetLinkBtn');
-            const forgotPasswordEmail = document.getElementById('forgotPasswordEmail');
-            const forgotPasswordAlert = document.getElementById('forgotPasswordAlert');
-            const sendResetIcon = document.getElementById('sendResetIcon');
-            const sendResetText = document.getElementById('sendResetText');
-
-            forgotPasswordBtn.addEventListener('click', function() {
-                // Pre-fill email if user has already entered it
-                const currentEmail = document.getElementById('email').value;
-                if (currentEmail) {
-                    forgotPasswordEmail.value = currentEmail;
-                }
-                forgotPasswordAlert.innerHTML = '';
-                forgotPasswordModal.show();
-            });
-
-            sendResetLinkBtn.addEventListener('click', async function() {
-                const email = forgotPasswordEmail.value.trim();
-                
-                if (!email) {
-                    showForgotPasswordAlert('Please enter your email address', 'danger');
-                    return;
-                }
-
-                if (!isValidEmail(email)) {
-                    showForgotPasswordAlert('Please enter a valid email address', 'danger');
-                    return;
-                }
-
-                setForgotPasswordLoadingState(true);
-                clearForgotPasswordAlerts();
-
-                try {
-                    const response = await fetch('/api/test/external-forgot-password', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            email: email
-                        })
-                    });
-
-                    const data = await response.json();
-
-                    if (data.success) {
-                        showForgotPasswordAlert('Password reset link sent successfully! Please check your email.', 'success');
-                        setTimeout(() => {
-                            forgotPasswordModal.hide();
-                        }, 2000);
-                    } else {
-                        showForgotPasswordAlert(data.error || 'Failed to send reset link. Please try again.', 'danger');
-                    }
-                } catch (error) {
-                    console.error('Error sending forgot password request:', error);
-                    showForgotPasswordAlert('Network error. Please try again later.', 'danger');
-                } finally {
-                    setForgotPasswordLoadingState(false);
-                }
-            });
-
-            function setForgotPasswordLoadingState(loading) {
-                if (loading) {
-                    sendResetLinkBtn.disabled = true;
-                    sendResetText.textContent = 'Sending...';
-                    sendResetIcon.style.display = 'none';
-                    sendResetLinkBtn.querySelector('.loading-spinner').style.display = 'inline-block';
-                } else {
-                    sendResetLinkBtn.disabled = false;
-                    sendResetText.textContent = 'Send Reset Link';
-                    sendResetIcon.style.display = 'inline';
-                    sendResetLinkBtn.querySelector('.loading-spinner').style.display = 'none';
-                }
-            }
-
-            function showForgotPasswordAlert(message, type) {
-                const alertHtml = `
-                    <div class="alert alert-${type} alert-dismissible fade show mb-3" role="alert">
-                        <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'danger' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
-                        ${message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                `;
-                forgotPasswordAlert.innerHTML = alertHtml;
-            }
-
-            function clearForgotPasswordAlerts() {
-                forgotPasswordAlert.innerHTML = '';
-            }
-
-            function isValidEmail(email) {
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                return emailRegex.test(email);
-            }
-
-            // Clear forgot password alerts when user starts typing
-            forgotPasswordEmail.addEventListener('input', clearForgotPasswordAlerts);
         });
     </script>
 </body>
