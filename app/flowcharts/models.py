@@ -24,6 +24,8 @@ class FlowchartTemplate(db.Model):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    # Note: Relationship to UserDetails will be established via backref from models.py
+
 class TestPathwayChatLog(db.Model):
     """Test pathway conversation logs"""
     __tablename__ = 'test_pathway_chat_logs'
