@@ -7,13 +7,17 @@ This project is a Flask-based web application designed to integrate with Meta's 
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 26, 2025)
+- **✅ PASSWORD SYSTEM FIXED**: Resolved authentication issues by implementing clean pbkdf2:sha256 password hashing
+- **🔧 Explicit Hash Method**: Updated `create_user()` and `migrate_user_to_pbkdf2()` to use `method='pbkdf2:sha256'` preventing Werkzeug from defaulting to scrypt
+- **🚫 Removed Scrypt Verification**: Simplified password verification to only use Werkzeug's `check_password_hash()` - no complex scrypt handling
+- **🔄 Legacy User Migration**: Added password reset system for users with old scrypt hashes to migrate to pbkdf2 format
+- **📋 Clean User Creation**: New signups now correctly generate pbkdf2 hashes instead of being flagged as legacy accounts
 - **🎯 CRITICAL OAUTH SESSION ISSUE RESOLVED**: Fixed Meta OAuth flow to preserve existing user sessions instead of creating new accounts
 - **📊 Session Management Fixed**: When logged-in users connect WhatsApp Business, system now maintains original user session (e.g., sahil.pate.30@gmail.com stays logged in as sahil.pate.30@gmail.com, not user_3107...@meta.com)
 - **🔗 MetaOAuthLink Table Created**: New table to track Meta account connections separately from main user records, preventing data pollution
 - **✅ OAuth Link Testing Verified**: Comprehensive testing confirms session preservation works correctly - users remain logged in as their original account after Meta connection
 - **🔄 Business Data Sync Enhanced**: Modified sync to use original user ID from session, ensuring WhatsApp data associates with correct user account
 - **📱 Phone Number Sync Working**: Confirmed 3 out of 4 WABAs sync phone numbers correctly (1 WABA has no configured numbers)
-- **🛠️ User Creation Fixed**: Resolved signup issues by adding required 'status' field to user creation function
 
 ## System Architecture
 The application employs a server-side rendered architecture using Flask for the backend and Jinja2 templates with Tailwind CSS for the frontend. Data persistence is managed via PostgreSQL with SQLAlchemy ORM. The core authentication mechanism utilizes the OAuth 2.0 flow with Meta's platform, including session management. The application features a base layout template with flash message support for user feedback. Key architectural decisions include:
