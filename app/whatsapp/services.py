@@ -299,48 +299,48 @@ def save_outgoing_message(phone_number, message_text, api_result):
         current_app.logger.error(f"❌ Save outgoing message error: {str(e)}")
 
 def get_waba_options_for_user(user_id):
-    """Get WABA options for user"""
+    """Get WABA options for user from synced data"""
     try:
-        from app.whatsapp.models import BusinessAccount
+        from app.whatsapp.models import WhatsAppBusinessAccount, PhoneNumber
         
         if not user_id:
+            current_app.logger.warning("No user_id provided to get_waba_options_for_user")
             return []
             
-        # Query business accounts for user
-        accounts = BusinessAccount.query.filter_by(user_id=user_id).all()
+        # Query WhatsApp Business Accounts for user
+        wabas = WhatsAppBusinessAccount.query.filter_by(user_id=user_id).all()
         
         options = []
-        for account in accounts:
+        for waba in wabas:
+            # Get primary phone number for this WABA
+            phone_number = waba.phone_number or "No Phone"
+            if not phone_number or phone_number == "No Phone":
+                # Try to get from phone_numbers table
+                phone_record = PhoneNumber.query.filter_by(waba_internal_id=waba.waba_internal_id).first()
+                if phone_record:
+                    phone_number = phone_record.display_phone_number or "No Phone"
+            
+            display_name = f"{waba.name}"
+            if waba.business_name and waba.business_name != waba.name:
+                display_name = f"{waba.business_name} - {waba.name}"
+            
             options.append({
-                'id': account.waba_id,
-                'name': account.name or f"Account {account.waba_id}",
-                'status': account.status or 'active'
+                'waba_id': waba.waba_id,
+                'name': waba.name,
+                'business_name': waba.business_name or waba.name,
+                'phone_number': phone_number,
+                'display_name': display_name,
+                'status': 'active'  # WABAs are active if they're in our database
             })
         
+        current_app.logger.info(f"✅ Found {len(options)} WABA options for user {user_id}")
         return options
+        
     except Exception as e:
         current_app.logger.error(f"❌ Error getting WABA options: {str(e)}")
         return []
 
-def get_active_waba_id():
-    """Get active WABA ID"""
-    try:
-        # First try to get from config
-        waba_id = current_app.config.get('WABA_ID')
-        if waba_id and waba_id != 'YOUR_WABA_ID_HERE':
-            return waba_id
-            
-        # Otherwise get first available WABA for current user
-        user_id = session.get('user_id')
-        if user_id:
-            waba_options = get_waba_options_for_user(user_id)
-            if waba_options:
-                return waba_options[0]['id']
-        
-        return None
-    except Exception as e:
-        current_app.logger.error(f"❌ Error getting active WABA ID: {str(e)}")
-        return None
+
 
 def get_business_manager_data_from_db(user_id):
     """Get business manager data from database"""

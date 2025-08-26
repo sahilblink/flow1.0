@@ -138,6 +138,33 @@ def authorize():
         flash('Authorization failed. Please try again.', 'error')
         return redirect(url_for('main.index'))
 
+@bp.route('/sync-business-data')
+def sync_business_data():
+    """Manual sync of business data"""
+    try:
+        user_id = session.get('user_id')
+        access_token = session.get('access_token')
+        
+        if not user_id or not access_token:
+            flash('Please log in first.', 'error')
+            return redirect(url_for('main.index'))
+        
+        from app.whatsapp.sync_services import sync_user_business_data
+        sync_result = sync_user_business_data(user_id, access_token)
+        
+        if sync_result['success']:
+            flash(f"Successfully synced {sync_result['business_managers_synced']} Business Managers, {sync_result['wabas_synced']} WhatsApp Business Accounts, and {sync_result['phone_numbers_synced']} phone numbers.", 'success')
+        else:
+            error_msg = '; '.join(sync_result.get('errors', ['Unknown error']))
+            flash(f"Sync completed with errors: {error_msg}", 'warning')
+            
+        return redirect(url_for('analytics.dashboard'))
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Manual sync error: {str(e)}")
+        flash('Sync failed. Please try again.', 'error')
+        return redirect(url_for('analytics.dashboard'))
+
 @bp.route('/callback')
 def callback():
     """Handle OAuth callback from Meta"""

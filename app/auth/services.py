@@ -71,6 +71,20 @@ def handle_oauth_callback(code, request):
         session['user_email'] = user.email
         session['access_token'] = access_token
         
+        # Sync Business Manager and WABA data
+        try:
+            from app.whatsapp.sync_services import sync_user_business_data
+            sync_result = sync_user_business_data(str(user.id), access_token)
+            
+            if sync_result['success']:
+                current_app.logger.info(f"✅ Business data synced: {sync_result['business_managers_synced']} BMs, {sync_result['wabas_synced']} WABAs, {sync_result['phone_numbers_synced']} phones")
+            else:
+                current_app.logger.warning(f"⚠️ Business data sync partial failure: {sync_result.get('errors', [])}")
+                
+        except Exception as sync_error:
+            current_app.logger.error(f"❌ Business data sync error: {str(sync_error)}")
+            # Don't fail authentication if sync fails - user can still use the system
+        
         current_app.logger.info(f"✅ User authenticated: {user.email}")
         return {'success': True, 'user': user}
         
