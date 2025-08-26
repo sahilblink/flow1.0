@@ -252,6 +252,20 @@ class ShopifyIntegration(db.Model):
 
     user = relationship("UserDetails", backref="shopify_integrations")
 
+class MetaOAuthLink(db.Model):
+    """Meta OAuth account linking"""
+    __tablename__ = 'meta_oauth_links'
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
+    meta_user_id = Column(String(100), unique=True, nullable=False)
+    meta_email = Column(String(255))
+    linked_at = Column(DateTime, default=datetime.utcnow)
+    last_token_refresh = Column(DateTime)
+    
+    user = relationship("UserDetails", backref="meta_oauth_links")
+
 # Export all models for easy importing
 __all__ = [
     'UserDetails',
@@ -268,5 +282,6 @@ __all__ = [
     'ContactList',
     'Contact',
     'AnalyticsData',
-    'ShopifyIntegration'
+    'ShopifyIntegration',
+    'MetaOAuthLink'
 ]

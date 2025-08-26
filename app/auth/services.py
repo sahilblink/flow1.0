@@ -61,19 +61,20 @@ def handle_oauth_callback(code, request):
         if not user_info.get('success'):
             return user_info
         
-        # Store user data
+        # Store user data - check if user is already logged in
         user_data = user_info['data']
-        user = store_user_data(user_data, access_token)
+        user = link_meta_to_existing_user(user_data, access_token)
         
-        # Set session
-        session['user_id'] = str(user.id)
-        session['user_email'] = user.email
+        # Update session with access token (keep existing user session intact)
         session['access_token'] = access_token
+        session['meta_user_id'] = user_data.get('id')
         
-        # Sync Business Manager and WABA data
+        # Sync Business Manager and WABA data using the correct user ID
         try:
             from app.whatsapp.sync_services import sync_user_business_data
-            sync_result = sync_user_business_data(str(user.id), access_token)
+            # Use the current session user_id if available, otherwise use the returned user
+            sync_user_id = session.get('user_id', str(user.id))
+            sync_result = sync_user_business_data(sync_user_id, access_token)
             
             if sync_result['success']:
                 current_app.logger.info(f"✅ Business data synced: {sync_result['business_managers_synced']} BMs, {sync_result['wabas_synced']} WABAs, {sync_result['phone_numbers_synced']} phones")
@@ -109,39 +110,87 @@ def get_user_info(access_token):
         current_app.logger.error(f"❌ Get user info error: {str(e)}")
         return {'success': False, 'error': str(e)}
 
-def store_user_data(user_data, access_token):
-    """Store or update user data in database"""
+def link_meta_to_existing_user(user_data, access_token):
+    """Link Meta account to existing logged-in user or create new user if no session"""
     try:
-        user_email = user_data.get('email', f"user_{user_data.get('id')}@meta.com")
+        from app.models import UserDetails, MetaOAuthLink
+        from flask import session
         
-        # Store user data in UserDetails table (main user table)
-        from app.models import UserDetails
-        existing_user = UserDetails.query.filter_by(email=user_email).first()
+        meta_user_id = user_data.get('id')
+        meta_email = user_data.get('email', f"user_{meta_user_id}@meta.com")
+        
+        # Check if user is already logged in via session
+        current_user_id = session.get('user_id')
+        current_user_email = session.get('user_email')
+        
+        if current_user_id and current_user_email:
+            # User is already logged in - link Meta to existing user
+            current_app.logger.info(f"🔗 Linking Meta account to existing user: {current_user_email}")
+            
+            existing_user = UserDetails.query.filter_by(id=current_user_id).first()
+            if existing_user:
+                # Create or update Meta OAuth link
+                oauth_link = MetaOAuthLink.query.filter_by(user_id=current_user_id).first()
+                if not oauth_link:
+                    oauth_link = MetaOAuthLink(
+                        user_id=current_user_id,
+                        meta_user_id=meta_user_id,
+                        meta_email=meta_email,
+                        linked_at=datetime.utcnow()
+                    )
+                    db.session.add(oauth_link)
+                else:
+                    oauth_link.last_token_refresh = datetime.utcnow()
+                
+                db.session.commit()
+                current_app.logger.info(f"✅ Meta account linked to existing user: {existing_user.email}")
+                return existing_user
+            else:
+                current_app.logger.warning(f"⚠️ Session user {current_user_id} not found in database")
+        
+        # No existing session - treat as new OAuth login
+        current_app.logger.info(f"📝 Creating new Meta user: {meta_email}")
+        
+        # Check if Meta user already exists
+        existing_user = UserDetails.query.filter_by(email=meta_email).first()
         
         if existing_user:
-            # User exists, use existing record
-            pass  # OAuth users don't need meta_access_token stored in UserDetails
+            current_app.logger.info(f"✅ Meta user already exists: {meta_email}")
+            return existing_user
         else:
-            # Create new user in UserDetails table
+            # Create new Meta user
             from werkzeug.security import generate_password_hash
             import uuid
             
-            existing_user = UserDetails()
-            existing_user.id = str(uuid.uuid4())
-            existing_user.email = user_email  
-            existing_user.password_hash = generate_password_hash('meta_oauth_user')
-            existing_user.status = 'verified'
-            existing_user.created_at = datetime.utcnow()
-            db.session.add(existing_user)
-        
-        db.session.commit()
-        current_app.logger.info(f"✅ User data stored: {user_email}")
-        return existing_user
+            new_user = UserDetails()
+            new_user.id = str(uuid.uuid4())
+            new_user.email = meta_email  
+            new_user.password_hash = generate_password_hash('meta_oauth_user')
+            new_user.status = 'verified'
+            new_user.created_at = datetime.utcnow()
+            db.session.add(new_user)
+            
+            # Create Meta OAuth link
+            oauth_link = MetaOAuthLink(
+                user_id=new_user.id,
+                meta_user_id=meta_user_id,
+                meta_email=meta_email,
+                linked_at=datetime.utcnow()
+            )
+            db.session.add(oauth_link)
+            db.session.commit()
+            
+            current_app.logger.info(f"✅ New Meta user created: {meta_email}")
+            return new_user
         
     except Exception as e:
         db.session.rollback()
-        current_app.logger.error(f"❌ Store user data error: {str(e)}")
+        current_app.logger.error(f"❌ Link Meta user error: {str(e)}")
         raise e
+
+def store_user_data(user_data, access_token):
+    """Legacy function - now redirects to link_meta_to_existing_user"""
+    return link_meta_to_existing_user(user_data, access_token)
 
 # Traditional Email/Password Authentication Functions
 
