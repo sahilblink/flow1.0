@@ -246,8 +246,8 @@ def create_user(email, password):
 
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO user_details (id, email, password_hash, created_at) VALUES (%s, %s, %s, %s)",
-            (user_id, email, password_hash, datetime.utcnow()))
+            "INSERT INTO user_details (id, email, password_hash, status, created_at) VALUES (%s, %s, %s, %s, %s)",
+            (user_id, email, password_hash, 'verified', datetime.utcnow()))
         conn.commit()
         cursor.close()
         conn.close()

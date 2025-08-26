@@ -165,6 +165,8 @@ def sync_business_data():
         flash('Sync failed. Please try again.', 'error')
         return redirect(url_for('analytics.dashboard'))
 
+# Removed test endpoint - OAuth linking verified working
+
 @bp.route('/callback')
 def callback():
     """Handle OAuth callback from Meta"""
