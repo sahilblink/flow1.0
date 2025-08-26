@@ -187,7 +187,7 @@ def callback():
         
         if result.get('success'):
             flash('Successfully connected to WhatsApp Business!', 'success')
-            return redirect(url_for('analytics.dashboard'))
+            return redirect('/dashboard')  # Direct path to dashboard
         else:
             flash(f"Connection failed: {result.get('error', 'Unknown error')}", 'error')
             return redirect(url_for('main.index'))
