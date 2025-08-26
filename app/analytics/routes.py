@@ -12,6 +12,8 @@ def dashboard():
     try:
         # Get user from session
         user_email = session.get('user_email', '')
+        user_id = session.get('user_id')
+        selected_waba_id = session.get('waba_id')  # Get selected WABA from session
         
         if not user_email:
             # Redirect to login if not authenticated
@@ -25,8 +27,58 @@ def dashboard():
         except ImportError:
             dashboard_data = {}
         
+        # Get WABA-specific data for phone numbers and business info
+        phone_number = None
+        selected_waba = None
+        waba_phone_numbers = []
+        
+        if user_id and selected_waba_id:
+            try:
+                from app.models import WhatsAppBusinessAccount, BusinessManagerAccount, PhoneNumber
+                from app.extensions import db
+                
+                # Get selected WABA details
+                selected_waba_query = db.session.query(WhatsAppBusinessAccount).join(
+                    BusinessManagerAccount).filter(
+                        WhatsAppBusinessAccount.waba_id == selected_waba_id,
+                        BusinessManagerAccount.user_id == user_id
+                    ).first()
+                
+                if selected_waba_query:
+                    selected_waba = {
+                        'waba_id': selected_waba_query.waba_id,
+                        'business_name': selected_waba_query.name,
+                        'phone_number': None
+                    }
+                    
+                    # Get phone number for this WABA
+                    phone_record = PhoneNumber.query.filter_by(
+                        waba_id=selected_waba_id
+                    ).first()
+                    
+                    if phone_record:
+                        phone_number = phone_record.phone_number
+                        selected_waba['phone_number'] = phone_number
+                        current_app.logger.info(f"✅ Dashboard using phone {phone_number} for WABA {selected_waba_id}")
+                    
+                    # Get all phone numbers for this WABA for count
+                    waba_phone_numbers = PhoneNumber.query.filter_by(
+                        waba_id=selected_waba_id
+                    ).all()
+                    
+            except Exception as waba_error:
+                current_app.logger.warning(f"⚠️ Could not get WABA data for dashboard: {waba_error}")
+        
+        # Update dashboard data with WABA-specific counts
+        if waba_phone_numbers:
+            dashboard_data['phone_numbers'] = len(waba_phone_numbers)
+            dashboard_data['phone_count'] = len(waba_phone_numbers)
+        
         return render_template('dashboard.html', 
                              user_email=user_email,
+                             phone_number=phone_number,
+                             selected_waba=selected_waba,
+                             waba_phone_numbers=waba_phone_numbers,
                              **dashboard_data)
         
     except Exception as e:

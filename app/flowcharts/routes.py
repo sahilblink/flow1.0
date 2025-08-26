@@ -44,11 +44,11 @@ def flow_builder():
                 # If no flowchart found for this WABA, try to get phone number from WABA directly
                 if not phone_number:
                     try:
-                        phone_query = db.session.query(PhoneNumber.phone_number).filter_by(
+                        phone_record = PhoneNumber.query.filter_by(
                             waba_id=selected_waba_id
                         ).first()
-                        if phone_query:
-                            phone_number = phone_query[0]
+                        if phone_record:
+                            phone_number = phone_record.phone_number
                             current_app.logger.info(f"✅ Using phone number {phone_number} from WABA {selected_waba_id}")
                     except Exception as phone_error:
                         current_app.logger.warning(f"⚠️ Could not get phone number for WABA {selected_waba_id}: {phone_error}")
