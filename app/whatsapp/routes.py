@@ -400,11 +400,36 @@ def templates():
 def broadcast():
     """Broadcast management page"""
     try:
-        # Remove unnecessary import that's causing issues
-        return render_template('broadcast.html')
+        from app.models import Broadcast
+        from app.whatsapp.services import get_active_waba_id
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            flash('Please log in to view broadcasts', 'error')
+            return redirect(url_for('auth.login'))
+        
+        # Get active WABA
+        active_waba_id = get_active_waba_id()
+        
+        # Load broadcasts from database
+        if active_waba_id:
+            broadcasts = Broadcast.query.filter_by(
+                user_id=user_id,
+                waba_id=active_waba_id
+            ).order_by(Broadcast.created_at.desc()).all()
+            
+            current_app.logger.info(f"📋 Found {len(broadcasts)} broadcasts for user {user_id}, WABA {active_waba_id}")
+        else:
+            broadcasts = []
+            current_app.logger.warning(f"❌ No active WABA found for user {user_id}")
+        
+        return render_template('broadcast.html', broadcasts=broadcasts)
+        
     except Exception as e:
         current_app.logger.error(f"❌ Broadcast page error: {str(e)}")
-        return render_template('broadcast.html', error=str(e))
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
+        return render_template('broadcast.html', broadcasts=[], error=str(e))
 
 @bp.route('/campaigns')
 def campaigns():
