@@ -162,7 +162,10 @@ def test_pathway():
     return render_template('test_pathway.html', 
                          flowchart=flowchart,
                          flowchart_data=flowchart_data,
-                         pathway_id=pathway_id)
+                         pathway_id=pathway_id,
+                         phone_number=flowchart.display_phone_number or "+1234567890",
+                         waba_id=flowchart.waba_id or "default_waba",
+                         user_email=flowchart.user_email or session.get('user_email', 'test@example.com'))
 
 @bp.route('/test-pathway/generate-response', methods=['POST'])
 def generate_test_response():
