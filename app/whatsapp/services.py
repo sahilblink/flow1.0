@@ -3,9 +3,10 @@ WhatsApp Services
 Business logic for WhatsApp Business API integration
 """
 import json
+import os
 import requests
 from datetime import datetime
-from flask import current_app, session
+from flask import current_app, session, jsonify
 from app.extensions import db
 from app.models import ChatLog
 
@@ -31,7 +32,6 @@ def verify_webhook(request):
 def process_webhook(request):
     """Process incoming WhatsApp webhook"""
     try:
-        from flask import jsonify
         data = request.get_json()
         current_app.logger.info(f"📱 Webhook received: {json.dumps(data, indent=2)}")
         
@@ -75,7 +75,7 @@ def process_message_change(message_data):
         current_app.logger.error(f"❌ Message change processing error: {str(e)}")
 
 def save_incoming_message(message, message_data):
-    """Save incoming message to database"""
+    """Save incoming message to database and trigger flowchart processing"""
     try:
         from_number = message.get('from', '')
         message_text = message.get('text', {}).get('body', '')
@@ -101,6 +101,10 @@ def save_incoming_message(message, message_data):
         db.session.commit()
         
         current_app.logger.info(f"💬 Saved message: {from_number} -> {message_text[:50]}")
+        
+        # Process message through flowchart system
+        if message_text and message_type == 'text':
+            process_whatsapp_message(from_number, message_text, message_data)
         
     except Exception as e:
         db.session.rollback()
@@ -251,28 +255,7 @@ def validate_user_waba_access(waba_id):
         current_app.logger.error(f"❌ Error validating WABA access: {str(e)}")
         return False
 
-def get_waba_options_for_user(user_id):
-    """Get WABA options for dropdown selection"""
-    try:
-        from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
-        
-        wabas = db.session.query(WhatsAppBusinessAccount).join(
-            BusinessManagerAccount).filter(
-                BusinessManagerAccount.user_id == user_id
-            ).all()
-        
-        options = []
-        for waba in wabas:
-            options.append({
-                'waba_id': waba.waba_id,
-                'name': waba.name,
-                'business_name': waba.business_name
-            })
-        
-        return options
-    except Exception as e:
-        current_app.logger.error(f"❌ Error getting WABA options: {str(e)}")
-        return []
+
 
 def save_outgoing_message(phone_number, message_text, api_result):
     """Save outgoing message to database"""
@@ -366,6 +349,276 @@ def get_business_manager_data_from_db(user_id):
     except Exception as e:
         current_app.logger.error(f"❌ Error getting business manager data: {str(e)}")
         return []
+
+def detect_receiving_phone_number(webhook_data=None):
+    """
+    Detect which of our phone numbers received the message from webhook data
+    Returns: (waba_id, phone_number_id, display_phone_number) or None
+    """
+    try:
+        from app.models import PhoneNumber, WhatsAppBusinessAccount
+        
+        # If webhook data is available, extract the receiving phone from webhook
+        receiving_phone_id = None
+        if webhook_data and isinstance(webhook_data, dict):
+            # Try to get phone_number_id from metadata
+            receiving_phone_id = webhook_data.get('metadata', {}).get('phone_number_id')
+            if not receiving_phone_id:
+                # Alternative: get from display_phone_number_id
+                receiving_phone_id = webhook_data.get('metadata', {}).get('display_phone_number_id')
+        
+        if receiving_phone_id:
+            # Query our phone numbers table for this phone_number_id
+            phone_record = PhoneNumber.query.filter_by(phone_number_id=receiving_phone_id).first()
+            if phone_record:
+                return (phone_record.waba_id, receiving_phone_id, phone_record.display_phone_number)
+        
+        # Fallback: return first available phone number
+        phone_record = PhoneNumber.query.first()
+        if phone_record:
+            return (phone_record.waba_id, phone_record.phone_number_id, phone_record.display_phone_number)
+        
+        return None
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Error detecting receiving phone number: {str(e)}")
+        return None
+
+def get_flowchart_for_phone(waba_id, display_phone_number):
+    """Get active flowchart for specific phone number"""
+    try:
+        from app.models import FlowchartTemplate
+        
+        # Get the most recent saved flowchart for this WABA
+        flowchart = FlowchartTemplate.query.filter_by(
+            waba_id=waba_id,
+            is_saved=True
+        ).order_by(FlowchartTemplate.updated_at.desc()).first()
+        
+        return flowchart
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Error getting flowchart for phone: {str(e)}")
+        return None
+
+def process_whatsapp_message(from_number, message_text, webhook_data=None):
+    """
+    Complete WhatsApp message processing with phone-specific flowchart routing
+    
+    Features:
+    - Detects which phone number received the message
+    - Loads phone-specific flowchart from database  
+    - Tracks conversation position using TestPathwayChatLog
+    - Generates contextual AI responses using current node's prompt
+    - Advances through flowchart based on edges
+    - Uses correct phone_number_id for sending responses
+    """
+    current_app.logger.info(f"🚨 📱 PROCESS_WHATSAPP_MESSAGE STARTED for {from_number}")
+    
+    try:
+        # Step 1: Detect which phone number received the message
+        receiving_phone_data = detect_receiving_phone_number(webhook_data)
+        if not receiving_phone_data:
+            current_app.logger.error("❌ Could not detect receiving phone number")
+            return
+        
+        waba_id, phone_number_id, display_phone_number = receiving_phone_data
+        current_app.logger.info(f"📱 Message received on: {display_phone_number} (WABA: {waba_id})")
+        
+        # Normalize sender phone number
+        original_number = from_number
+        if from_number and len(from_number) == 10 and from_number.isdigit():
+            if not from_number.startswith(('91', '1')):
+                from_number = '91' + from_number
+                current_app.logger.info(f"📞 Normalized phone: {original_number} -> {from_number}")
+        
+        # Step 2: Load phone-specific flowchart from database
+        active_flowchart = get_flowchart_for_phone(waba_id, display_phone_number)
+        if not active_flowchart:
+            current_app.logger.warning(f"⚠️ No flowchart found for WABA {waba_id}")
+            return
+        
+        current_app.logger.info(f"📋 Loaded flowchart: {active_flowchart.name} (ID: {active_flowchart.id})")
+        
+        # Step 3: Parse flowchart data
+        try:
+            flowchart_json = json.loads(active_flowchart.flowchart_json)
+            nodes = flowchart_json.get("nodes", [])
+            edges = flowchart_json.get("edges", [])
+            current_app.logger.info(f"📊 Flowchart has {len(nodes)} nodes and {len(edges)} edges")
+        except json.JSONDecodeError as e:
+            current_app.logger.error(f"❌ Invalid flowchart JSON: {str(e)}")
+            return
+        
+        # Step 4: Get or create conversation session
+        from app.models import TestPathwayChatLog
+        
+        # Find the last interaction for this user and flowchart
+        last_interaction = TestPathwayChatLog.query.filter_by(
+            user_phone=from_number,
+            flowchart_id=active_flowchart.id
+        ).order_by(TestPathwayChatLog.timestamp.desc()).first()
+        
+        # Determine current node
+        current_node_id = None
+        if last_interaction and last_interaction.current_node_id:
+            # Get next node based on last interaction
+            current_node_id = get_next_node_id(last_interaction.current_node_id, edges, message_text)
+        else:
+            # Start from first node (welcome node)
+            start_nodes = [node for node in nodes if node.get('type') == 'welcome' or 
+                          not any(edge['target'] == node['id'] for edge in edges)]
+            if start_nodes:
+                current_node_id = start_nodes[0]['id']
+        
+        if not current_node_id:
+            current_app.logger.error("❌ Could not determine current node")
+            return
+        
+        # Find current node data
+        current_node = next((node for node in nodes if node['id'] == current_node_id), None)
+        if not current_node:
+            current_app.logger.error(f"❌ Node {current_node_id} not found in flowchart")
+            return
+        
+        current_app.logger.info(f"🎯 Current node: {current_node.get('data', {}).get('label', 'Unknown')}")
+        
+        # Step 5: Generate AI response using node prompt
+        node_data = current_node.get('data', {})
+        node_prompt = node_data.get('prompt', '')
+        
+        if node_prompt:
+            ai_response = generate_smart_reply(
+                user_input=message_text,
+                node_prompt=node_prompt,
+                node_id=current_node_id,
+                flowchart_id=active_flowchart.id
+            )
+            
+            if ai_response:
+                # Step 6: Send response back to WhatsApp
+                send_result = send_message(from_number, ai_response)
+                
+                if send_result.get('success'):
+                    current_app.logger.info(f"✅ Response sent: {ai_response[:100]}...")
+                    
+                    # Log the interaction
+                    log_conversation_interaction(
+                        user_phone=from_number,
+                        flowchart_id=active_flowchart.id,
+                        current_node_id=current_node_id,
+                        user_message=message_text,
+                        bot_response=ai_response
+                    )
+                else:
+                    current_app.logger.error(f"❌ Failed to send response: {send_result.get('error')}")
+            else:
+                current_app.logger.error("❌ AI response generation failed")
+        else:
+            current_app.logger.warning("⚠️ No prompt found for current node")
+            
+    except Exception as e:
+        current_app.logger.error(f"❌ Process WhatsApp message error: {str(e)}")
+
+def get_next_node_id(current_node_id, edges, user_message):
+    """Determine next node based on current node and user response"""
+    try:
+        # Find edges from current node
+        outgoing_edges = [edge for edge in edges if edge['source'] == current_node_id]
+        
+        if not outgoing_edges:
+            # No outgoing edges, stay on current node
+            return current_node_id
+        
+        # For now, take the first available edge (can be enhanced with condition matching)
+        next_edge = outgoing_edges[0]
+        return next_edge['target']
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Error determining next node: {str(e)}")
+        return current_node_id
+
+def generate_smart_reply(user_input, node_prompt=None, node_id=None, flowchart_id=None):
+    """Generate smart reply using OpenRouter API with strict node-based control"""
+    try:
+        
+        current_app.logger.info(f"🤖 Generating smart reply for node {node_id}")
+        current_app.logger.info(f"👤 User input: '{user_input}'")
+        current_app.logger.info(f"📋 Node prompt preview: '{node_prompt[:100] if node_prompt else 'None'}...'")
+        
+        # Check for OpenRouter API key
+        openrouter_api_key = os.environ.get('OPENROUTER_API_KEY')
+        if not openrouter_api_key:
+            current_app.logger.error("❌ OPENROUTER_API_KEY not configured")
+            return None
+        
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {openrouter_api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        # Strict system prompt for node-based control
+        system_prompt = """
+        You are a WhatsApp chatbot assistant. Follow these STRICT rules:
+        1. ONLY respond to the current node's specific instructions
+        2. DO NOT jump ahead to completion or confirmation responses
+        3. Stay focused on the current step only
+        4. Keep responses concise and relevant
+        5. Use a friendly, conversational tone
+        """
+        
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"CURRENT NODE: {node_prompt}\n\nUser: {user_input}"}
+        ]
+        
+        data = {
+            "model": "openai/gpt-4o-mini",
+            "messages": messages,
+            "temperature": 0.7,
+            "max_tokens": 1000
+        }
+        
+        response = requests.post(url, headers=headers, json=data, timeout=30)
+        
+        if response.status_code == 200:
+            result = response.json()
+            ai_response = result["choices"][0]["message"]["content"]
+            current_app.logger.info(f"✅ AI response generated: {ai_response[:100]}...")
+            return ai_response
+        else:
+            current_app.logger.error(f"❌ OpenRouter API error: {response.status_code} - {response.text}")
+            return None
+            
+    except Exception as e:
+        current_app.logger.error(f"❌ Smart reply generation error: {str(e)}")
+        return None
+
+def log_conversation_interaction(user_phone, flowchart_id, current_node_id, user_message, bot_response):
+    """Log conversation interaction to database"""
+    try:
+        from app.models import TestPathwayChatLog
+        from app.extensions import db
+        
+        # Create new log entry
+        chat_log = TestPathwayChatLog(
+            user_phone=user_phone,
+            flowchart_id=flowchart_id,
+            current_node_id=current_node_id,
+            user_message=user_message,
+            bot_response=bot_response,
+            timestamp=datetime.utcnow()
+        )
+        
+        db.session.add(chat_log)
+        db.session.commit()
+        
+        current_app.logger.info(f"📊 Logged interaction for {user_phone} at node {current_node_id}")
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error logging conversation: {str(e)}")
 
 def calculate_dashboard_metrics():
     """Calculate dashboard metrics"""
