@@ -850,16 +850,8 @@ def api_broadcast_templates():
                 'error': 'User not authenticated'
             }), 401
 
-        # Debug session values
-        current_app.logger.info(f"🔍 Session Debug - user_id: {user_id}")
-        current_app.logger.info(f"🔍 Session keys: {list(session.keys())}")
-        for key in ['waba_id', 'active_waba_id', 'waba_internal_id']:
-            if key in session:
-                current_app.logger.info(f"🔍 Session[{key}]: {session[key]}")
-
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        current_app.logger.info(f"🔍 get_active_waba_id() returned: {active_waba_id}")
         
         if not active_waba_id:
             current_app.logger.warning(f"❌ No active WABA found for user {user_id}")

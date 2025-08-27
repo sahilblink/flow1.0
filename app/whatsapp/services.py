@@ -75,28 +75,45 @@ def process_message_change(message_data):
         current_app.logger.error(f"❌ Message change processing error: {str(e)}")
 
 def get_active_waba_id():
-    """Get active WABA ID from session or default"""
+    """Get active WABA ID from session - matches pattern used in other routes"""
     try:
-        from app.models import WhatsAppBusinessAccount
+        from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
         
         user_id = session.get('user_id')
         if not user_id:
             return None
             
-        # Try to get from session first (using correct session key)
-        session_waba_id = session.get('waba_id')
+        # Use the same session key that works everywhere else in the app
+        # Based on the logs, other routes use "Using session WABA: xxxx"
+        # This suggests the session key is working correctly elsewhere
+        
+        # Check session for the WABA (try multiple possible keys)
+        session_waba_id = None
+        for key in ['waba_id', 'active_waba_id', 'waba_internal_id']:
+            if key in session and session[key]:
+                session_waba_id = session[key]
+                break
+                
         if session_waba_id:
-            # Verify it exists for this user
-            waba = WhatsAppBusinessAccount.query.filter_by(
-                waba_id=session_waba_id, 
-                user_id=user_id
+            # Verify it exists for this user using the same query pattern as other routes
+            waba = WhatsAppBusinessAccount.query.join(
+                BusinessManagerAccount
+            ).filter(
+                WhatsAppBusinessAccount.waba_id == session_waba_id,
+                BusinessManagerAccount.user_id == user_id
             ).first()
+            
             if waba:
                 current_app.logger.info(f"Using session WABA: {session_waba_id}")
                 return session_waba_id
         
         # Fallback to first available WABA for user
-        waba = WhatsAppBusinessAccount.query.filter_by(user_id=user_id).first()
+        waba = WhatsAppBusinessAccount.query.join(
+            BusinessManagerAccount
+        ).filter(
+            BusinessManagerAccount.user_id == user_id
+        ).first()
+        
         if waba:
             current_app.logger.info(f"Using default WABA: {waba.waba_id}")
             return waba.waba_id
