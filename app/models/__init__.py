@@ -183,20 +183,19 @@ class Broadcast(db.Model):
     __tablename__ = 'broadcasts'
     __table_args__ = {'extend_existing': True}
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    id = Column(Integer, primary_key=True)  # Database shows integer, not string
     name = Column(String(255), nullable=False)
-    user_id = Column(String(36), ForeignKey('user_details.id'))
-    waba_id = Column(String(100), ForeignKey('whatsapp_business_accounts.waba_id'))
-    template_id = Column(String(100), ForeignKey('whatsapp_templates.id'))
-    contact_list_id = Column(String(36), ForeignKey('contact_lists.id'))
-    status = Column(String(50), default='draft')
-    scheduled_at = Column(DateTime)
-    sent_at = Column(DateTime)
+    description = Column(Text)  # Add missing description field
+    status = Column(String(50), default='DRAFT')
+    templates = Column(Text)  # JSON field for templates (matches db schema)
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
+    waba_id = Column(String(100), nullable=False)  # Remove FK constraint for now
     created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    scheduled_at = Column(DateTime)
+    completed_at = Column(DateTime)
 
     user = relationship("UserDetails", backref="broadcasts")
-    waba = relationship("WhatsAppBusinessAccount", backref="broadcasts")
-    template = relationship("WhatsAppTemplate", backref="broadcasts")
 
 class ContactList(db.Model):
     """Contact lists for broadcasts"""

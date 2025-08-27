@@ -404,11 +404,11 @@ def api_broadcast_create():
         # Create broadcast campaign
         campaign = Broadcast(
             name=broadcast_name,
-            description=description,
+            description=description,  # Now description field exists in model
             user_id=user_id,
             waba_id=active_waba_id,
-            templates=json.dumps(templates),  # Store template configuration (using 'templates' field)
-            status='DRAFT'  # Start as draft (created_at/updated_at auto-populated)
+            templates=json.dumps(templates),  # Store template configuration
+            status='DRAFT'  # Start as draft
         )
 
         db.session.add(campaign)
