@@ -124,7 +124,45 @@ def save_flowchart():
 @bp.route('/test-pathway')
 def test_pathway():
     """Flowchart testing interface"""
-    return render_template('test_pathway.html')
+    from flask import request, session, current_app
+    from app.models import FlowchartTemplate
+    import json
+    
+    # Get pathway_id from query parameters
+    pathway_id = request.args.get('pathway_id')
+    if not pathway_id:
+        current_app.logger.error("❌ Test Pathway: No pathway_id provided")
+        return "Error: No pathway ID provided", 400
+    
+    # Get current user ID from session
+    current_user_id = session.get('user_id')
+    if not current_user_id:
+        current_app.logger.error("❌ Test Pathway: User not authenticated")
+        return "Error: User not authenticated", 401
+    
+    # Load flowchart from database
+    flowchart = FlowchartTemplate.query.filter_by(
+        id=pathway_id,
+        user_id=current_user_id
+    ).first()
+    
+    if not flowchart:
+        current_app.logger.error(f"❌ Test Pathway: Flowchart {pathway_id} not found for user {current_user_id}")
+        return "Error: Flowchart not found", 404
+    
+    current_app.logger.info(f"✅ Test Pathway: Loading flowchart {pathway_id} for user {current_user_id}")
+    
+    # Parse flowchart data
+    try:
+        flowchart_data = json.loads(flowchart.flowchart_data) if flowchart.flowchart_data else {}
+    except json.JSONDecodeError:
+        current_app.logger.error(f"❌ Test Pathway: Invalid JSON in flowchart {pathway_id}")
+        flowchart_data = {}
+    
+    return render_template('test_pathway.html', 
+                         flowchart=flowchart,
+                         flowchart_data=flowchart_data,
+                         pathway_id=pathway_id)
 
 @bp.route('/test-pathway/generate-response', methods=['POST'])
 def generate_test_response():
