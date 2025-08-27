@@ -515,14 +515,14 @@ def api_create_template():
                 "text": footer_text
             })
 
-        # Generate unique template ID
+        # Generate unique template ID for Meta (not primary key)
         import time
         template_id = f"temp_{template_name}_{int(time.time())}"
 
-        # Create template in database
+        # Create template in database (let database auto-generate the integer ID)
         new_template = WhatsAppTemplate(
-            id=template_id,  # Use the id field (primary key)
-            template_id=template_id,  # Also set template_id field
+            # Don't set id - let database auto-increment
+            template_id=template_id,  # Set template_id field for Meta reference
             name=template_name,
             category=category.upper(),
             language=language,
@@ -535,12 +535,15 @@ def api_create_template():
         db.session.add(new_template)
         db.session.commit()
 
-        current_app.logger.info(f"✅ Template created successfully: ID {template_id}")
+        # Get the auto-generated database ID
+        db_id = new_template.id
+        current_app.logger.info(f"✅ Template created successfully: DB ID {db_id}, Template ID {template_id}")
 
         return jsonify({
             'success': True,
             'message': 'Template created successfully! It will be submitted to Meta for approval.',
-            'template_id': template_id,
+            'template_id': template_id,  # Meta template ID
+            'id': db_id,  # Database ID
             'status': 'PENDING'
         })
 
