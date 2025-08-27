@@ -871,6 +871,12 @@ def api_broadcast_templates():
         ).all()
 
         current_app.logger.info(f"📋 Found {len(approved_templates)} approved templates")
+        
+        # Debug: Also check if any templates exist for this user at all
+        all_user_templates = WhatsAppTemplate.query.filter_by(user_id=user_id).all()
+        current_app.logger.info(f"📋 Total templates for user: {len(all_user_templates)}")
+        for template in all_user_templates:
+            current_app.logger.info(f"📋 Template: {template.name}, WABA: {template.waba_id}, Status: {template.status}")
 
         # Convert to response format
         templates_data = []
