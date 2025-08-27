@@ -60,31 +60,24 @@ def chat_history():
         active_waba_id = get_active_waba_id()
         current_app.logger.info(f"Using session WABA: {active_waba_id}")
         
-        # Get phone numbers for selected WABA to filter chat messages
-        waba_phone_numbers = []
+        # Filter chat messages by selected WABA ID
         if active_waba_id:
             try:
-                # Get WABA record
-                waba_record = WhatsAppBusinessAccount.query.filter_by(waba_id=active_waba_id).first()
-                if waba_record:
-                    # Get phone numbers for this WABA
-                    phone_records = PhoneNumber.query.filter_by(waba_internal_id=waba_record.waba_internal_id).all()
-                    waba_phone_numbers = [phone.phone_number_id for phone in phone_records]
-                    current_app.logger.info(f"📱 WABA {active_waba_id} has phone_number_ids: {waba_phone_numbers}")
+                # Filter messages where from_number or to_number matches the WABA ID
+                # (Messages are stored with WABA IDs, not phone_number_ids)
+                all_chats = ChatLog.query.filter(
+                    (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+                ).order_by(ChatLog.timestamp.desc()).all()
+                current_app.logger.info(f"📊 Found {len(all_chats)} messages for WABA {active_waba_id}")
             except Exception as e:
-                current_app.logger.error(f"❌ Error getting WABA phone numbers: {str(e)}")
-        
-        # Filter chat messages by selected WABA's phone numbers
-        if waba_phone_numbers:
-            # Filter messages where to_number matches any of our WABA's phone_number_ids
-            all_chats = ChatLog.query.filter(
-                ChatLog.to_number.in_(waba_phone_numbers)
-            ).order_by(ChatLog.timestamp.desc()).all()
-            current_app.logger.info(f"📊 Found {len(all_chats)} messages for WABA {active_waba_id}")
+                current_app.logger.error(f"❌ Error filtering messages by WABA: {str(e)}")
+                # Fallback: show all messages if filtering fails
+                all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
+                current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages (filter failed)")
         else:
-            # Fallback: show all messages if no specific WABA filtering
+            # Fallback: show all messages if no specific WABA selected
             all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
-            current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages (no WABA filter)")
+            current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages (no WABA selected)")
         
         if not all_chats:
             waba_options = get_waba_options_for_user(user_id)
