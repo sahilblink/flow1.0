@@ -89,30 +89,14 @@ class TestPathway {
     }
     
     async logMessage(sender, message, nodeId = null, responseType = 'dynamic') {
-        if (!this.flowchartId) return;
-        
-        try {
-            const response = await fetch('/api/log-message', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    flowchart_id: this.flowchartId,
-                    sender: sender,
-                    message: message,
-                    node_id: nodeId,
-                    response_type: responseType
-                })
-            });
-            
-            if (response.ok) {
-                const data = await response.json();
-                console.log('Logged message:', data.log_id);
-            }
-        } catch (error) {
-            console.error('Error logging message:', error);
-        }
+        // Log message locally for debugging - API endpoint not implemented yet
+        console.log('Test Pathway Log:', {
+            flowchart_id: this.flowchartId,
+            sender: sender,
+            message: message,
+            node_id: nodeId,
+            response_type: responseType
+        });
     }
     
 
@@ -137,12 +121,12 @@ class TestPathway {
         
         // Back to flow button
         document.getElementById('backToFlowBtn').addEventListener('click', () => {
-            window.location.href = '/flow-builder';
+            window.location.href = '/flowcharts/flow-builder';
         });
         
         // Modal buttons
         document.getElementById('goToFlowBuilder').addEventListener('click', () => {
-            window.location.href = '/flow-builder';
+            window.location.href = '/flowcharts/flow-builder';
         });
         
         document.getElementById('goToAiGenerator').addEventListener('click', () => {
