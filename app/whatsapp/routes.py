@@ -8,7 +8,7 @@ import requests
 from flask import request, jsonify, current_app, render_template, session, flash, redirect, url_for
 from app.whatsapp import bp
 from app.models import ChatLog
-from app.whatsapp.services import process_webhook, send_message, verify_webhook
+from app.whatsapp.services import process_webhook, send_message, verify_webhook, get_current_waba_phone_number
 from app.extensions import db
 
 @bp.route('/api-check', methods=['GET', 'POST']) 
@@ -101,13 +101,18 @@ def chat_history():
         
         current_app.logger.info(f"📊 Processed {len(conversations)} conversations from {len(all_chats)} messages")
         
-        return render_template('chat_history.html', conversations=conversations)
+        # Get WABA phone number for display
+        waba_phone_number = get_current_waba_phone_number()
+        
+        return render_template('chat_history.html', 
+                             conversations=conversations,
+                             waba_phone_number=waba_phone_number)
         
     except Exception as e:
         current_app.logger.error(f"❌ Chat history error: {str(e)}")
         import traceback
         current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
-        return render_template('chat_history.html', conversations=[], error=str(e))
+        return render_template('chat_history.html', conversations=[], error=str(e), waba_phone_number=None)
 
 @bp.route('/chat-conversation/<phone_number>')
 def chat_conversation(phone_number):
@@ -147,6 +152,25 @@ def chat_conversation(phone_number):
                              messages=[], 
                              message_count=0,
                              error=str(e))
+
+@bp.route('/api/delete-conversation/<phone_number>', methods=['DELETE'])
+def delete_conversation(phone_number):
+    """Delete conversation with specific phone number"""
+    try:
+        # Delete all chat logs for this phone number
+        deleted_count = ChatLog.query.filter(
+            (ChatLog.from_number == phone_number) | (ChatLog.to_number == phone_number)
+        ).delete()
+        
+        db.session.commit()
+        current_app.logger.info(f"🗑️ Deleted {deleted_count} messages for phone {phone_number}")
+        
+        return jsonify({'success': True, 'deleted_count': deleted_count})
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Delete conversation error: {str(e)}")
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @bp.route('/manage-phones')
 def manage_phones():

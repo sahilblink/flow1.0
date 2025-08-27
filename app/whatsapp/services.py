@@ -74,6 +74,63 @@ def process_message_change(message_data):
     except Exception as e:
         current_app.logger.error(f"❌ Message change processing error: {str(e)}")
 
+def get_active_waba_id():
+    """Get active WABA ID from session or default"""
+    try:
+        from app.models import WhatsAppBusinessAccount
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return None
+            
+        # Try to get from session first
+        session_waba_id = session.get('active_waba_id')
+        if session_waba_id:
+            # Verify it exists for this user
+            waba = WhatsAppBusinessAccount.query.filter_by(
+                waba_id=session_waba_id, 
+                user_id=user_id
+            ).first()
+            if waba:
+                current_app.logger.info(f"Using session WABA: {session_waba_id}")
+                return session_waba_id
+        
+        # Fallback to first available WABA for user
+        waba = WhatsAppBusinessAccount.query.filter_by(user_id=user_id).first()
+        if waba:
+            current_app.logger.info(f"Using default WABA: {waba.waba_id}")
+            return waba.waba_id
+            
+        return None
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Error getting active WABA ID: {str(e)}")
+        return None
+
+def get_current_waba_phone_number():
+    """Get the phone number for the current WABA"""
+    try:
+        from app.models import PhoneNumber
+        
+        # Get active WABA ID from session or default
+        active_waba_id = get_active_waba_id()
+        if not active_waba_id:
+            return None
+            
+        # Find phone number for this WABA
+        phone_record = PhoneNumber.query.join(
+            PhoneNumber.waba
+        ).filter_by(waba_id=active_waba_id).first()
+        
+        if phone_record:
+            return phone_record.display_phone_number
+            
+        return None
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Error getting WABA phone number: {str(e)}")
+        return None
+
 def save_incoming_message(message, message_data):
     """Save incoming message to database and trigger flowchart processing"""
     try:
@@ -186,43 +243,7 @@ def get_waba_phone_numbers(access_token, waba_id):
         current_app.logger.error(f"❌ Exception getting phone numbers: {str(e)}")
         return []
 
-def get_active_waba_id():
-    """Get the active WABA ID with session-first approach"""
-    try:
-        from flask import session
-        # Get current user_id from session
-        current_user_id = session.get('user_id')
-        if not current_user_id:
-            current_app.logger.warning("No user logged in")
-            return None
 
-        # Keep user_id as string - no UUID object conversion
-        if not isinstance(current_user_id, str):
-            current_user_id = str(current_user_id)
-
-        # First priority: Check session for user-selected WABA
-        if 'waba_id' in session and session['waba_id']:
-            selected_waba = session['waba_id']
-            current_app.logger.info(f"Using session WABA: {selected_waba}")
-            return selected_waba
-
-        # Second priority: Get default WABA from user's Business Manager accounts
-        from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
-        waba = db.session.query(WhatsAppBusinessAccount).join(
-            BusinessManagerAccount).filter(
-                BusinessManagerAccount.user_id == current_user_id
-            ).first()
-
-        if waba:
-            current_app.logger.info(f"Using default WABA: {waba.waba_id}")
-            return waba.waba_id
-
-        current_app.logger.warning(f"No WABA found for user {current_user_id}")
-        return None
-
-    except Exception as e:
-        current_app.logger.error(f"❌ Error getting active WABA ID: {str(e)}")
-        return None
 
 def validate_user_waba_access(waba_id):
     """Validate that the user has access to the specified WABA"""
