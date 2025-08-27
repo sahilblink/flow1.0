@@ -259,15 +259,7 @@ def api_contact_lists():
     # Return empty list for now - can be expanded with real data later
     return jsonify({'success': True, 'contact_lists': []})
 
-@bp.route('/api/broadcast/templates')
-def api_broadcast_templates():
-    """API endpoint for broadcast templates"""
-    user_id = session.get('user_id')
-    if not user_id:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-        
-    # Return empty list for now - can be expanded with real data later
-    return jsonify({'success': True, 'templates': []})
+# Removed duplicate api_broadcast_templates route - now handled by whatsapp blueprint
 
 # API Testing endpoints
 @bp.route('/api/test/meta-token', methods=['POST'])

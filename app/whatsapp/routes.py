@@ -861,6 +861,7 @@ def api_broadcast_templates():
                 'templates': []
             }), 400
 
+        print("📋 Fetching broadcast templates for user:", user_id, session.get('waba_id'))
         current_app.logger.info(f"📋 Fetching broadcast templates for user {user_id}, WABA {active_waba_id}")
 
         # Query approved templates for the current user and WABA
