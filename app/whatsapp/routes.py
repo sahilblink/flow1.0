@@ -172,6 +172,55 @@ def delete_conversation(phone_number):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@bp.route('/api/export-conversation/<phone_number>', methods=['GET'])
+def export_conversation(phone_number):
+    """Export conversation as CSV file"""
+    try:
+        import csv
+        import io
+        from flask import make_response
+        
+        # Get conversation messages
+        messages = ChatLog.query.filter(
+            (ChatLog.from_number == phone_number) | (ChatLog.to_number == phone_number)
+        ).order_by(ChatLog.timestamp.asc()).all()
+        
+        if not messages:
+            return jsonify({'error': 'No conversation found'}), 404
+        
+        # Create CSV content
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow(['Timestamp', 'Phone Number', 'Role', 'Message', 'Message Type'])
+        
+        # Write data
+        for msg in messages:
+            writer.writerow([
+                msg.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
+                phone_number,
+                msg.role,
+                msg.message,
+                msg.message_type or 'text'
+            ])
+        
+        # Prepare response
+        csv_content = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_content)
+        response.headers['Content-Disposition'] = f'attachment; filename=whatsapp-conversation-{phone_number}-{datetime.now().strftime("%Y%m%d")}.csv'
+        response.headers['Content-Type'] = 'text/csv'
+        
+        current_app.logger.info(f"📄 Exported {len(messages)} messages for phone {phone_number}")
+        
+        return response
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Export conversation error: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 @bp.route('/manage-phones')
 def manage_phones():
     """Manage phone numbers"""

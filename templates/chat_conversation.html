@@ -31,7 +31,7 @@
             </button>
             
             <!-- Export Button -->
-            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+            <button onclick="exportConversation('{{ phone_number }}')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
                 <i class="fas fa-download"></i>
                 <span>Export</span>
             </button>
@@ -224,6 +224,82 @@ function showNotification(message, type) {
             notification.remove();
         }, 300);
     }, 4000);
+}
+
+function exportConversation(phoneNumber) {
+    // Show loading state
+    const exportBtn = event.target.closest('button');
+    const originalText = exportBtn.innerHTML;
+    exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Exporting...</span>';
+    exportBtn.disabled = true;
+    
+    fetch(`/whatsapp/api/export-conversation/${phoneNumber}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Export failed');
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            // Create download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `whatsapp-conversation-${phoneNumber}-${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            // Reset button
+            exportBtn.innerHTML = originalText;
+            exportBtn.disabled = false;
+            
+            alert('Conversation exported successfully!');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error exporting conversation');
+            
+            // Reset button
+            exportBtn.innerHTML = originalText;
+            exportBtn.disabled = false;
+        });
+}
+
+// Update confirmClearChat to use the correct API endpoint
+function confirmClearChat(phoneNumber) {
+    if (confirm(`Are you sure you want to clear all messages for ${phoneNumber}? This action cannot be undone.`)) {
+        const clearBtn = event.target.closest('button');
+        const originalText = clearBtn.innerHTML;
+        clearBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Clearing...</span>';
+        clearBtn.disabled = true;
+        
+        fetch(`/whatsapp/api/delete-conversation/${phoneNumber}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Successfully cleared ${data.deleted_count} messages`);
+                window.location.href = '{{ url_for("whatsapp.chat_history") }}';
+            } else {
+                alert('Error clearing chat: ' + (data.error || 'Unknown error'));
+                clearBtn.innerHTML = originalText;
+                clearBtn.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error clearing chat');
+            clearBtn.innerHTML = originalText;
+            clearBtn.disabled = false;
+        });
+    }
 }
 </script>
 {% endblock %}
