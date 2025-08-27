@@ -259,7 +259,10 @@ document.addEventListener('DOMContentLoaded', function() {
             templateSelect.innerHTML = '<option value="">Loading templates...</option>';
             templateLoadError.classList.add('hidden');
 
-            const response = await fetch('/api/broadcast/templates');
+            const response = await fetch('/api/broadcast/templates', {
+                method: 'GET',
+                credentials: 'include'  // ✅ This is required to send session data
+            });
             const data = await response.json();
 
             if (data.success && data.templates.length > 0) {
@@ -399,6 +402,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 headers: {
                     'Content-Type': 'application/json',
                 },
+                credentials: 'include',  // ✅ This is required to send session data
                 body: JSON.stringify(broadcastData)
             });
 
