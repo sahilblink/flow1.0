@@ -44,40 +44,108 @@ def send_whatsapp_message():
 
 @bp.route('/chat-history')
 def chat_history():
-    """Display chat history"""
+    """Display chat history grouped by phone number conversations"""
     try:
-        # Get chat logs with pagination
-        page = request.args.get('page', 1, type=int)
-        per_page = 50
+        from collections import defaultdict
+        from datetime import datetime
         
-        chat_logs = ChatLog.query.order_by(ChatLog.timestamp.desc()).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
+        # Get all chat logs
+        all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
+        current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages")
         
-        return render_template('chat_history.html', chat_logs=chat_logs)
+        if not all_chats:
+            return render_template('chat_history.html', conversations=[])
+        
+        # Group chats by phone number (exclude WABA numbers, focus on customer numbers)
+        phone_conversations = defaultdict(list)
+        
+        for chat in all_chats:
+            # Determine customer phone number (should be the non-WABA number)
+            customer_phone = chat.from_number if chat.role == 'user' else chat.to_number
+            
+            # Skip if this looks like a WABA ID (very long number)
+            if len(customer_phone) > 15:
+                continue
+                
+            phone_conversations[customer_phone].append(chat)
+        
+        # Create conversation summaries
+        conversations = []
+        for phone_number, chats in phone_conversations.items():
+            if not chats:
+                continue
+                
+            # Sort chats by timestamp (newest first for latest message)
+            chats_sorted = sorted(chats, key=lambda x: x.timestamp, reverse=True)
+            latest_chat = chats_sorted[0]
+            
+            # Count messages
+            user_messages = len([c for c in chats if c.role == 'user'])
+            bot_messages = len([c for c in chats if c.role == 'bot'])
+            total_messages = user_messages + bot_messages
+            
+            conversation_summary = {
+                'phone_number': phone_number,
+                'latest_message': latest_chat.message[:150],
+                'latest_timestamp': latest_chat.timestamp,
+                'formatted_time': latest_chat.timestamp.strftime('%b %d, %Y at %I:%M %p'),
+                'message_count': total_messages,
+                'last_role': latest_chat.role,
+                'user_message_count': user_messages,
+                'bot_message_count': bot_messages
+            }
+            conversations.append(conversation_summary)
+        
+        # Sort conversations by latest message time
+        conversations.sort(key=lambda x: x['latest_timestamp'], reverse=True)
+        
+        current_app.logger.info(f"📊 Processed {len(conversations)} conversations from {len(all_chats)} messages")
+        
+        return render_template('chat_history.html', conversations=conversations)
         
     except Exception as e:
         current_app.logger.error(f"❌ Chat history error: {str(e)}")
-        return render_template('chat_history.html', chat_logs=None, error=str(e))
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
+        return render_template('chat_history.html', conversations=[], error=str(e))
 
 @bp.route('/chat-conversation/<phone_number>')
 def chat_conversation(phone_number):
     """Display conversation with specific phone number"""
     try:
-        # Get conversation history
+        # Get conversation history for this specific phone number
         messages = ChatLog.query.filter(
             (ChatLog.from_number == phone_number) | (ChatLog.to_number == phone_number)
         ).order_by(ChatLog.timestamp.asc()).all()
         
+        current_app.logger.info(f"📱 Found {len(messages)} messages for phone {phone_number}")
+        
+        # Format messages for display
+        formatted_messages = []
+        for msg in messages:
+            formatted_msg = {
+                'message': msg.message,
+                'role': msg.role,
+                'timestamp': msg.timestamp,
+                'formatted_time': msg.timestamp.strftime('%I:%M %p'),
+                'is_user': msg.role == 'user',
+                'is_bot': msg.role == 'bot'
+            }
+            formatted_messages.append(formatted_msg)
+        
         return render_template('chat_conversation.html', 
                              phone_number=phone_number, 
-                             messages=messages)
+                             messages=formatted_messages,
+                             message_count=len(formatted_messages))
         
     except Exception as e:
         current_app.logger.error(f"❌ Chat conversation error: {str(e)}")
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
         return render_template('chat_conversation.html', 
                              phone_number=phone_number, 
                              messages=[], 
+                             message_count=0,
                              error=str(e))
 
 @bp.route('/manage-phones')
