@@ -44,12 +44,16 @@ def flow_builder():
                 # If no flowchart found for this WABA, try to get phone number from WABA directly
                 if not phone_number:
                     try:
-                        phone_record = PhoneNumber.query.filter_by(
-                            waba_id=selected_waba_id
-                        ).first()
-                        if phone_record:
-                            phone_number = phone_record.phone_number
-                            current_app.logger.info(f"✅ Using phone number {phone_number} from WABA {selected_waba_id}")
+                        # Get WABA internal ID first, then find phone number
+                        from app.models import WhatsAppBusinessAccount
+                        waba_record = WhatsAppBusinessAccount.query.filter_by(waba_id=selected_waba_id).first()
+                        if waba_record:
+                            phone_record = PhoneNumber.query.filter_by(
+                                waba_internal_id=waba_record.waba_internal_id
+                            ).first()
+                            if phone_record:
+                                phone_number = phone_record.display_phone_number
+                                current_app.logger.info(f"✅ Using phone number {phone_number} from WABA {selected_waba_id}")
                     except Exception as phone_error:
                         current_app.logger.warning(f"⚠️ Could not get phone number for WABA {selected_waba_id}: {phone_error}")
             else:

@@ -83,8 +83,8 @@ def get_active_waba_id():
         if not user_id:
             return None
             
-        # Try to get from session first
-        session_waba_id = session.get('active_waba_id')
+        # Try to get from session first (using correct session key)
+        session_waba_id = session.get('waba_id')
         if session_waba_id:
             # Verify it exists for this user
             waba = WhatsAppBusinessAccount.query.filter_by(

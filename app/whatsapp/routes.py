@@ -44,17 +44,57 @@ def send_whatsapp_message():
 
 @bp.route('/chat-history')
 def chat_history():
-    """Display chat history grouped by phone number conversations"""
+    """Display chat history grouped by phone number conversations, filtered by selected WABA"""
     try:
         from collections import defaultdict
         from datetime import datetime
+        from app.whatsapp.services import get_waba_options_for_user, get_active_waba_id
+        from app.models import PhoneNumber, WhatsAppBusinessAccount
         
-        # Get all chat logs
-        all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
-        current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages")
+        user_id = session.get('user_id')
+        if not user_id:
+            flash('Please log in to view chat history', 'error')
+            return redirect(url_for('auth.login'))
+        
+        # Get active WABA and its phone numbers for filtering
+        active_waba_id = get_active_waba_id()
+        current_app.logger.info(f"Using session WABA: {active_waba_id}")
+        
+        # Get phone numbers for selected WABA to filter chat messages
+        waba_phone_numbers = []
+        if active_waba_id:
+            try:
+                # Get WABA record
+                waba_record = WhatsAppBusinessAccount.query.filter_by(waba_id=active_waba_id).first()
+                if waba_record:
+                    # Get phone numbers for this WABA
+                    phone_records = PhoneNumber.query.filter_by(waba_internal_id=waba_record.waba_internal_id).all()
+                    waba_phone_numbers = [phone.phone_number_id for phone in phone_records]
+                    current_app.logger.info(f"📱 WABA {active_waba_id} has phone_number_ids: {waba_phone_numbers}")
+            except Exception as e:
+                current_app.logger.error(f"❌ Error getting WABA phone numbers: {str(e)}")
+        
+        # Filter chat messages by selected WABA's phone numbers
+        if waba_phone_numbers:
+            # Filter messages where to_number matches any of our WABA's phone_number_ids
+            all_chats = ChatLog.query.filter(
+                ChatLog.to_number.in_(waba_phone_numbers)
+            ).order_by(ChatLog.timestamp.desc()).all()
+            current_app.logger.info(f"📊 Found {len(all_chats)} messages for WABA {active_waba_id}")
+        else:
+            # Fallback: show all messages if no specific WABA filtering
+            all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
+            current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages (no WABA filter)")
         
         if not all_chats:
-            return render_template('chat_history.html', conversations=[])
+            waba_options = get_waba_options_for_user(user_id)
+            return render_template('chat_history.html', 
+                                 conversations=[], 
+                                 waba_options=waba_options,
+                                 active_waba_id=active_waba_id,
+                                 total_messages=0,
+                                 total_conversations=0,
+                                 user_email=session.get('user_email', 'Unknown'))
         
         # Group chats by phone number (exclude WABA numbers, focus on customer numbers)
         phone_conversations = defaultdict(list)
@@ -101,18 +141,32 @@ def chat_history():
         
         current_app.logger.info(f"📊 Processed {len(conversations)} conversations from {len(all_chats)} messages")
         
-        # Get WABA phone number for display
+        # Get WABA options for dropdown and current phone number
+        waba_options = get_waba_options_for_user(user_id)
         waba_phone_number = get_current_waba_phone_number()
         
         return render_template('chat_history.html', 
                              conversations=conversations,
-                             waba_phone_number=waba_phone_number)
+                             waba_options=waba_options,
+                             active_waba_id=active_waba_id,
+                             total_messages=len(all_chats),
+                             total_conversations=len(conversations),
+                             waba_phone_number=waba_phone_number,
+                             user_email=session.get('user_email', 'Unknown'))
         
     except Exception as e:
         current_app.logger.error(f"❌ Chat history error: {str(e)}")
         import traceback
         current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
-        return render_template('chat_history.html', conversations=[], error=str(e), waba_phone_number=None)
+        return render_template('chat_history.html', 
+                             conversations=[], 
+                             waba_options=[],
+                             active_waba_id=None,
+                             total_messages=0,
+                             total_conversations=0,
+                             waba_phone_number=None,
+                             error=str(e), 
+                             user_email=session.get('user_email', 'Unknown'))
 
 @bp.route('/chat-conversation/<phone_number>')
 def chat_conversation(phone_number):
