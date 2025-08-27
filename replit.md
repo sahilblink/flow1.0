@@ -17,6 +17,8 @@ Preferred communication style: Simple, everyday language.
 - **🎨 API Testing Display Fix**: Corrected token validation display logic - now shows success when Meta API responds correctly
 - **🧹 UI Cleanup**: Commented out HubSpot and GC integrations (Shopify-only focus), removed Scheduled Campaigns section
 - **📱 Template Model Alignment**: Fixed WhatsAppTemplate model to match database schema (removed non-existent last_synced column)
+- **🎯 Test Pathway Route Fixed**: Added missing `/flowcharts/test-pathway` route with proper pathway_id parameter handling
+- **🔧 FlowchartTemplate Model Fix**: Corrected attribute from `flowchart_data` to `flowchart_json` to match database schema
 
 ## System Architecture
 The application employs a server-side rendered architecture using Flask for the backend and Jinja2 templates with Tailwind CSS for the frontend. Data persistence is managed via PostgreSQL with SQLAlchemy ORM. The core authentication mechanism utilizes the OAuth 2.0 flow with Meta's platform, including session management. The application features a base layout template with flash message support for user feedback. Key architectural decisions include:

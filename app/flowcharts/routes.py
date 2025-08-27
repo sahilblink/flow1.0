@@ -154,7 +154,7 @@ def test_pathway():
     
     # Parse flowchart data
     try:
-        flowchart_data = json.loads(flowchart.flowchart_data) if flowchart.flowchart_data else {}
+        flowchart_data = json.loads(flowchart.flowchart_json) if flowchart.flowchart_json else {}
     except json.JSONDecodeError:
         current_app.logger.error(f"❌ Test Pathway: Invalid JSON in flowchart {pathway_id}")
         flowchart_data = {}
