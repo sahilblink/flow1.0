@@ -29,7 +29,15 @@ class TestPathway {
         console.log('Loading flowchart with ID:', this.flowchartId);
         
         try {
-            // First try to load from localStorage (for unsaved flowcharts from Flow Builder)
+            // First check if flowchart data was passed directly from the template
+            if (window.pathwayData?.flowchart_data && Object.keys(window.pathwayData.flowchart_data).length > 0) {
+                console.log('Found flowchart data from template');
+                this.flowchartData = window.pathwayData.flowchart_data;
+                console.log('Loaded flowchart from template:', this.flowchartData);
+                return;
+            }
+            
+            // Try to load from localStorage (for unsaved flowcharts from Flow Builder)
             const storedFlowchart = localStorage.getItem('flowchartForTesting');
             if (storedFlowchart) {
                 console.log('Found flowchart in localStorage');
@@ -43,7 +51,7 @@ class TestPathway {
             }
             
             // Try to load from database using the correct API endpoint
-            const response = await fetch(`/api/flowchart/${this.flowchartId}`);
+            const response = await fetch(`/flowcharts/api/flowchart/${this.flowchartId}`);
             
             if (response.ok) {
                 const data = await response.json();
@@ -56,7 +64,7 @@ class TestPathway {
             }
             
             // Final fallback - try to get any saved flowchart
-            const fallbackResponse = await fetch('/api/flowcharts');
+            const fallbackResponse = await fetch('/flowcharts/api/flowcharts');
             if (fallbackResponse.ok) {
                 const fallbackData = await fallbackResponse.json();
                 if (fallbackData.flowcharts && fallbackData.flowcharts.length > 0) {

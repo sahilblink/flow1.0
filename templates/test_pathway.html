@@ -175,7 +175,8 @@
     window.pathwayData = {
         pathway_id: {{ pathway_id | tojson }},
         user_email: {{ user_email | tojson }},
-        phone_number: {{ phone_number | tojson }}
+        phone_number: {{ phone_number | tojson }},
+        flowchart_data: {{ flowchart_data | tojson }}
     };
 </script>
 <script src="{{ url_for('static', filename='js/test_pathway.js') }}"></script>
