@@ -844,7 +844,9 @@ def api_broadcast_templates():
         from app.whatsapp.services import get_active_waba_id
         
         user_id = session.get('user_id')
+        current_app.logger.info(f"📋 API called - Session user_id: {user_id}, Session keys: {list(session.keys())}")
         if not user_id:
+            current_app.logger.warning(f"❌ No user_id in session for broadcast templates API")
             return jsonify({
                 'success': False,
                 'error': 'User not authenticated'
