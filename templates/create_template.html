@@ -1038,7 +1038,7 @@
                 language: formData.get('language'),
                 header_type: formData.get('headerType'),
                 header_text: formData.get('headerText'),
-                message_body: formData.get('messageBody'),
+                body_text: formData.get('messageBody'), // Fixed: backend expects 'body_text'
                 footer_text: formData.get('footerText'),
                 button_type: selectedButtonType,
                 cta_buttons: getCTAButtonsData(),
