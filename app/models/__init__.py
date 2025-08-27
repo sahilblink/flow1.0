@@ -163,19 +163,18 @@ class WhatsAppTemplate(db.Model):
     __tablename__ = 'whatsapp_templates'
     __table_args__ = {'extend_existing': True}
 
-    id = Column(String(100), primary_key=True)
-    template_id = Column(String(100), nullable=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)  # Fixed: Integer with autoincrement
+    template_id = Column(String(100), nullable=False)  # Meta's template ID
     name = Column(String(255), nullable=False)
     category = Column(String(50))
     language = Column(String(10))
     status = Column(String(50))
-    waba_id = Column(String(100), ForeignKey('whatsapp_business_accounts.waba_id'))
-    user_id = Column(String(36), ForeignKey('user_details.id'))
+    waba_id = Column(String(100), nullable=False)  # Remove FK constraint for flexibility
+    user_id = Column(String(36), ForeignKey('user_details.id'), nullable=False)
     components = Column(Text)  # JSON string
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    waba = relationship("WhatsAppBusinessAccount", backref="templates")
     user = relationship("UserDetails", backref="whatsapp_templates")
 
 class Broadcast(db.Model):
