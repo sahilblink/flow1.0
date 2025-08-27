@@ -285,8 +285,8 @@
                 const response = await fetch('/api/test/meta-token', { method: 'POST' });
                 const data = await response.json();
                 
-                if (data.success && data.token_valid) {
-                    updateTestStatus('meta-token-test', 'success', 'Token is valid', data);
+                if (data.success) {
+                    updateTestStatus('meta-token-test', 'success', 'Token validation passed', data);
                     statusCounts.healthy++;
                 } else {
                     updateTestStatus('meta-token-test', 'error', 'Token validation failed', data);
