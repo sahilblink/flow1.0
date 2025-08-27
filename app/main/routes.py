@@ -433,6 +433,127 @@ def api_broadcast_create():
             'error': 'Failed to create broadcast campaign'
         }), 500
 
+@bp.route('/api/create-template', methods=['POST'])
+def api_create_template():
+    """Create new WhatsApp template and save to database"""
+    try:
+        from app.models import WhatsAppTemplate
+        from app.extensions import db
+        from app.whatsapp.services import get_active_waba_id
+        from datetime import datetime
+        import json
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        # Get active WABA from session
+        active_waba_id = get_active_waba_id()
+        
+        if not active_waba_id:
+            return jsonify({
+                'success': False,
+                'error': 'No active WhatsApp Business Account found'
+            }), 400
+
+        # Get request data
+        data = request.get_json()
+        if not data:
+            return jsonify({
+                'success': False,
+                'error': 'No data provided'
+            }), 400
+
+        template_name = data.get('name', '').strip()
+        category = data.get('category', 'MARKETING')
+        language = data.get('language', 'en')
+        header_type = data.get('header_type', 'NONE')
+        header_text = data.get('header_text', '')
+        body_text = data.get('body_text', '').strip()
+        footer_text = data.get('footer_text', '').strip()
+
+        # Validate required fields
+        if not template_name:
+            return jsonify({
+                'success': False,
+                'error': 'Template name is required'
+            }), 400
+
+        if not body_text:
+            return jsonify({
+                'success': False,
+                'error': 'Body text is required'
+            }), 400
+
+        print(f"📋 Creating template: {template_name} for user {user_id}")
+        current_app.logger.info(f"📋 Creating template '{template_name}' for user {user_id}, WABA {active_waba_id}")
+
+        # Build components structure
+        components = []
+        
+        # Add header component if specified
+        if header_type != 'NONE' and header_text:
+            components.append({
+                "type": "HEADER",
+                "format": "TEXT",
+                "text": header_text
+            })
+
+        # Add body component (required)
+        components.append({
+            "type": "BODY", 
+            "text": body_text
+        })
+
+        # Add footer component if specified
+        if footer_text:
+            components.append({
+                "type": "FOOTER",
+                "text": footer_text
+            })
+
+        # Generate unique template ID
+        import time
+        template_id = f"temp_{template_name}_{int(time.time())}"
+
+        # Create template in database
+        new_template = WhatsAppTemplate(
+            id=template_id,  # Use the id field (primary key)
+            template_id=template_id,  # Also set template_id field
+            name=template_name,
+            category=category.upper(),
+            language=language,
+            status='PENDING',  # Meta approval pending
+            components=json.dumps(components),
+            user_id=user_id,
+            waba_id=active_waba_id
+        )
+
+        db.session.add(new_template)
+        db.session.commit()
+
+        current_app.logger.info(f"✅ Template created successfully: ID {template_id}")
+
+        return jsonify({
+            'success': True,
+            'message': 'Template created successfully! It will be submitted to Meta for approval.',
+            'template_id': template_id,
+            'status': 'PENDING'
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error creating template: {str(e)}")
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to create template'
+        }), 500
+
 # API Testing endpoints
 @bp.route('/api/test/meta-token', methods=['POST'])
 def test_meta_token():
