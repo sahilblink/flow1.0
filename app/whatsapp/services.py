@@ -387,18 +387,39 @@ def detect_receiving_phone_number(webhook_data=None):
 def get_flowchart_for_phone(waba_internal_id, display_phone_number):
     """Get active flowchart for specific phone number"""
     try:
-        from app.models import FlowchartTemplate
+        from app.models import FlowchartTemplate, WhatsAppBusinessAccount
+        
+        current_app.logger.info(f"🔍 Looking for flowchart with waba_internal_id: {waba_internal_id}")
+        
+        # First, get the waba_id (string) from waba_internal_id (integer)
+        waba_record = WhatsAppBusinessAccount.query.filter_by(
+            waba_internal_id=waba_internal_id
+        ).first()
+        
+        if not waba_record:
+            current_app.logger.error(f"❌ No WABA record found for waba_internal_id: {waba_internal_id}")
+            return None
+        
+        waba_id_string = waba_record.waba_id
+        current_app.logger.info(f"🔍 Found WABA string: {waba_id_string} for internal ID: {waba_internal_id}")
         
         # Get the most recent saved flowchart for this WABA
         flowchart = FlowchartTemplate.query.filter_by(
-            waba_id=waba_internal_id,
+            waba_id=waba_id_string,
             is_saved=True
         ).order_by(FlowchartTemplate.updated_at.desc()).first()
+        
+        if flowchart:
+            current_app.logger.info(f"✅ Found flowchart: {flowchart.name} for WABA {waba_id_string}")
+        else:
+            current_app.logger.warning(f"⚠️ No flowchart found for WABA {waba_id_string}")
         
         return flowchart
         
     except Exception as e:
         current_app.logger.error(f"❌ Error getting flowchart for phone: {str(e)}")
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
         return None
 
 def process_whatsapp_message(from_number, message_text, webhook_data=None):
@@ -414,16 +435,19 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
     - Uses correct phone_number_id for sending responses
     """
     current_app.logger.info(f"🚨 📱 PROCESS_WHATSAPP_MESSAGE STARTED for {from_number}")
+    current_app.logger.info(f"📥 STEP 1: Detecting receiving phone number from webhook data")
     
     try:
         # Step 1: Detect which phone number received the message
         receiving_phone_data = detect_receiving_phone_number(webhook_data)
         if not receiving_phone_data:
-            current_app.logger.error("❌ Could not detect receiving phone number")
+            current_app.logger.error("❌ STEP 1 FAILED: Could not detect receiving phone number")
+            current_app.logger.error(f"❌ Webhook data: {webhook_data}")
             return
         
         waba_internal_id, phone_number_id, display_phone_number = receiving_phone_data
-        current_app.logger.info(f"📱 Message received on: {display_phone_number} (WABA: {waba_internal_id})")
+        current_app.logger.info(f"✅ STEP 1 SUCCESS: Message received on {display_phone_number} (WABA: {waba_internal_id})")
+        current_app.logger.info(f"📥 STEP 2: Loading flowchart for WABA {waba_internal_id}")
         
         # Normalize sender phone number
         original_number = from_number
@@ -435,19 +459,21 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
         # Step 2: Load phone-specific flowchart from database
         active_flowchart = get_flowchart_for_phone(waba_internal_id, display_phone_number)
         if not active_flowchart:
-            current_app.logger.warning(f"⚠️ No flowchart found for WABA {waba_internal_id}")
+            current_app.logger.error(f"❌ STEP 2 FAILED: No flowchart found for WABA {waba_internal_id}")
             return
         
-        current_app.logger.info(f"📋 Loaded flowchart: {active_flowchart.name} (ID: {active_flowchart.id})")
+        current_app.logger.info(f"✅ STEP 2 SUCCESS: Loaded flowchart '{active_flowchart.name}' (ID: {active_flowchart.id})")
+        current_app.logger.info(f"📥 STEP 3: Parsing flowchart JSON data")
         
         # Step 3: Parse flowchart data
         try:
             flowchart_json = json.loads(active_flowchart.flowchart_json)
             nodes = flowchart_json.get("nodes", [])
             edges = flowchart_json.get("edges", [])
-            current_app.logger.info(f"📊 Flowchart has {len(nodes)} nodes and {len(edges)} edges")
+            current_app.logger.info(f"✅ STEP 3 SUCCESS: Flowchart has {len(nodes)} nodes and {len(edges)} edges")
+            current_app.logger.info(f"📥 STEP 4: Getting conversation session for user {from_number}")
         except json.JSONDecodeError as e:
-            current_app.logger.error(f"❌ Invalid flowchart JSON: {str(e)}")
+            current_app.logger.error(f"❌ STEP 3 FAILED: Invalid flowchart JSON: {str(e)}")
             return
         
         # Step 4: Get or create conversation session
@@ -455,15 +481,15 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
         
         # Find the last interaction for this user and flowchart
         last_interaction = TestPathwayChatLog.query.filter_by(
-            user_phone=from_number,
+            phone_number=from_number,
             flowchart_id=active_flowchart.id
         ).order_by(TestPathwayChatLog.timestamp.desc()).first()
         
         # Determine current node
         current_node_id = None
-        if last_interaction and last_interaction.current_node_id:
+        if last_interaction and last_interaction.node_id:
             # Get next node based on last interaction
-            current_node_id = get_next_node_id(last_interaction.current_node_id, edges, message_text)
+            current_node_id = get_next_node_id(last_interaction.node_id, edges, message_text)
         else:
             # Start from first node (welcome node)
             start_nodes = [node for node in nodes if node.get('type') == 'welcome' or 
@@ -472,22 +498,24 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
                 current_node_id = start_nodes[0]['id']
         
         if not current_node_id:
-            current_app.logger.error("❌ Could not determine current node")
+            current_app.logger.error("❌ STEP 4 FAILED: Could not determine current node")
             return
         
         # Find current node data
         current_node = next((node for node in nodes if node['id'] == current_node_id), None)
         if not current_node:
-            current_app.logger.error(f"❌ Node {current_node_id} not found in flowchart")
+            current_app.logger.error(f"❌ STEP 4 FAILED: Node {current_node_id} not found in flowchart")
             return
         
-        current_app.logger.info(f"🎯 Current node: {current_node.get('data', {}).get('label', 'Unknown')}")
+        current_app.logger.info(f"✅ STEP 4 SUCCESS: Current node '{current_node.get('data', {}).get('label', 'Unknown')}' (ID: {current_node_id})")
+        current_app.logger.info(f"📥 STEP 5: Generating AI response using node prompt")
         
         # Step 5: Generate AI response using node prompt
         node_data = current_node.get('data', {})
         node_prompt = node_data.get('prompt', '')
         
         if node_prompt:
+            current_app.logger.info(f"🤖 Generating AI response with prompt length: {len(node_prompt)} chars")
             ai_response = generate_smart_reply(
                 user_input=message_text,
                 node_prompt=node_prompt,
@@ -496,17 +524,21 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
             )
             
             if ai_response:
+                current_app.logger.info(f"✅ STEP 5 SUCCESS: AI generated response: '{ai_response[:100]}...'")
+                current_app.logger.info(f"📥 STEP 6: Sending response back to WhatsApp using phone_number_id {phone_number_id}")
+                
                 # Step 6: Send response back to WhatsApp
                 send_result = send_message(from_number, ai_response)
                 
                 if send_result.get('success'):
-                    current_app.logger.info(f"✅ Response sent: {ai_response[:100]}...")
+                    current_app.logger.info(f"✅ STEP 6 SUCCESS: Message sent to WhatsApp successfully")
+                    current_app.logger.info(f"📥 STEP 7: Logging interaction to database")
                     
                     # Log the interaction
                     log_conversation_interaction(
-                        user_phone=from_number,
+                        phone_number=from_number,
                         flowchart_id=active_flowchart.id,
-                        current_node_id=current_node_id,
+                        node_id=current_node_id,
                         user_message=message_text,
                         bot_response=ai_response
                     )
@@ -595,26 +627,38 @@ def generate_smart_reply(user_input, node_prompt=None, node_id=None, flowchart_i
         current_app.logger.error(f"❌ Smart reply generation error: {str(e)}")
         return None
 
-def log_conversation_interaction(user_phone, flowchart_id, current_node_id, user_message, bot_response):
+def log_conversation_interaction(phone_number, flowchart_id, node_id, user_message, bot_response):
     """Log conversation interaction to database"""
     try:
         from app.models import TestPathwayChatLog
         from app.extensions import db
         
-        # Create new log entry
-        chat_log = TestPathwayChatLog(
-            user_phone=user_phone,
+        # Create new log entry for user message
+        user_log = TestPathwayChatLog(
             flowchart_id=flowchart_id,
-            current_node_id=current_node_id,
-            user_message=user_message,
-            bot_response=bot_response,
-            timestamp=datetime.utcnow()
+            sender='user',
+            message=user_message,
+            phone_number=phone_number,
+            node_id=node_id,
+            response_type='user_input'
         )
         
-        db.session.add(chat_log)
+        db.session.add(user_log)
+        
+        # Create new log entry for bot response
+        bot_log = TestPathwayChatLog(
+            flowchart_id=flowchart_id,
+            sender='assistant',
+            message=bot_response,
+            phone_number=phone_number,
+            node_id=node_id,
+            response_type='dynamic'
+        )
+        
+        db.session.add(bot_log)
         db.session.commit()
         
-        current_app.logger.info(f"📊 Logged interaction for {user_phone} at node {current_node_id}")
+        current_app.logger.info(f"📊 Logged interaction for {phone_number} at node {node_id}")
         
     except Exception as e:
         db.session.rollback()
