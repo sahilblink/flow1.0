@@ -332,6 +332,107 @@ def api_broadcast_templates():
             'templates': []
         }), 500
 
+@bp.route('/api/broadcast/create', methods=['POST'])
+def api_broadcast_create():
+    """API endpoint to create a new broadcast campaign"""
+    try:
+        from app.models import Broadcast, WhatsAppTemplate
+        from app.extensions import db
+        from app.whatsapp.services import get_active_waba_id
+        import json
+        from datetime import datetime
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        # Get active WABA from session
+        active_waba_id = get_active_waba_id()
+        
+        if not active_waba_id:
+            return jsonify({
+                'success': False,
+                'error': 'No active WhatsApp Business Account found'
+            }), 400
+
+        # Get request data
+        data = request.get_json()
+        if not data:
+            return jsonify({
+                'success': False,
+                'error': 'No data provided'
+            }), 400
+
+        broadcast_name = data.get('name', '').strip()
+        description = data.get('description', '').strip()
+        templates = data.get('templates', [])
+
+        # Validate required fields
+        if not broadcast_name:
+            return jsonify({
+                'success': False,
+                'error': 'Broadcast name is required'
+            }), 400
+
+        if not templates:
+            return jsonify({
+                'success': False,
+                'error': 'At least one template is required'
+            }), 400
+
+        print(f"📋 Creating broadcast: {broadcast_name} with {len(templates)} templates")
+        current_app.logger.info(f"📋 Creating broadcast '{broadcast_name}' for user {user_id}, WABA {active_waba_id}")
+
+        # Validate templates exist in database
+        template_ids = [t.get('template_id') for t in templates if t.get('template_id')]
+        db_templates = WhatsAppTemplate.query.filter(
+            WhatsAppTemplate.template_id.in_(template_ids),
+            WhatsAppTemplate.user_id == user_id,
+            WhatsAppTemplate.waba_id == active_waba_id,
+            WhatsAppTemplate.status == 'APPROVED'
+        ).all()
+
+        if len(db_templates) != len(template_ids):
+            return jsonify({
+                'success': False,
+                'error': 'One or more templates are invalid or not approved'
+            }), 400
+
+        # Create broadcast campaign
+        campaign = Broadcast(
+            name=broadcast_name,
+            description=description,
+            user_id=user_id,
+            waba_id=active_waba_id,
+            templates=json.dumps(templates),  # Store template configuration (using 'templates' field)
+            status='DRAFT'  # Start as draft (created_at/updated_at auto-populated)
+        )
+
+        db.session.add(campaign)
+        db.session.commit()
+
+        current_app.logger.info(f"✅ Broadcast campaign created successfully: ID {campaign.id}")
+
+        return jsonify({
+            'success': True,
+            'message': 'Broadcast campaign created successfully',
+            'campaign_id': campaign.id,
+            'redirect_url': url_for('whatsapp.broadcast')
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error creating broadcast: {str(e)}")
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to create broadcast campaign'
+        }), 500
+
 # API Testing endpoints
 @bp.route('/api/test/meta-token', methods=['POST'])
 def test_meta_token():
