@@ -371,12 +371,12 @@ def detect_receiving_phone_number(webhook_data=None):
             # Query our phone numbers table for this phone_number_id
             phone_record = PhoneNumber.query.filter_by(phone_number_id=receiving_phone_id).first()
             if phone_record:
-                return (phone_record.waba_id, receiving_phone_id, phone_record.display_phone_number)
+                return (phone_record.waba_internal_id, receiving_phone_id, phone_record.display_phone_number)
         
         # Fallback: return first available phone number
         phone_record = PhoneNumber.query.first()
         if phone_record:
-            return (phone_record.waba_id, phone_record.phone_number_id, phone_record.display_phone_number)
+            return (phone_record.waba_internal_id, phone_record.phone_number_id, phone_record.display_phone_number)
         
         return None
         
@@ -384,14 +384,14 @@ def detect_receiving_phone_number(webhook_data=None):
         current_app.logger.error(f"❌ Error detecting receiving phone number: {str(e)}")
         return None
 
-def get_flowchart_for_phone(waba_id, display_phone_number):
+def get_flowchart_for_phone(waba_internal_id, display_phone_number):
     """Get active flowchart for specific phone number"""
     try:
         from app.models import FlowchartTemplate
         
         # Get the most recent saved flowchart for this WABA
         flowchart = FlowchartTemplate.query.filter_by(
-            waba_id=waba_id,
+            waba_id=waba_internal_id,
             is_saved=True
         ).order_by(FlowchartTemplate.updated_at.desc()).first()
         
@@ -422,8 +422,8 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
             current_app.logger.error("❌ Could not detect receiving phone number")
             return
         
-        waba_id, phone_number_id, display_phone_number = receiving_phone_data
-        current_app.logger.info(f"📱 Message received on: {display_phone_number} (WABA: {waba_id})")
+        waba_internal_id, phone_number_id, display_phone_number = receiving_phone_data
+        current_app.logger.info(f"📱 Message received on: {display_phone_number} (WABA: {waba_internal_id})")
         
         # Normalize sender phone number
         original_number = from_number
@@ -433,9 +433,9 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
                 current_app.logger.info(f"📞 Normalized phone: {original_number} -> {from_number}")
         
         # Step 2: Load phone-specific flowchart from database
-        active_flowchart = get_flowchart_for_phone(waba_id, display_phone_number)
+        active_flowchart = get_flowchart_for_phone(waba_internal_id, display_phone_number)
         if not active_flowchart:
-            current_app.logger.warning(f"⚠️ No flowchart found for WABA {waba_id}")
+            current_app.logger.warning(f"⚠️ No flowchart found for WABA {waba_internal_id}")
             return
         
         current_app.logger.info(f"📋 Loaded flowchart: {active_flowchart.name} (ID: {active_flowchart.id})")
