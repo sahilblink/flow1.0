@@ -290,7 +290,7 @@
             icon.className = 'fas fa-spinner fa-spin';
             button.disabled = true;
 
-            fetch(`/api/templates/refresh/${templateId}`, {
+            fetch(`/whatsapp/api/templates/refresh/${templateId}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -328,7 +328,7 @@
             icon.className = 'fas fa-spinner fa-spin';
             button.disabled = true;
 
-            fetch('/api/templates/refresh-all', {
+            fetch('/whatsapp/api/templates/refresh-all', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
