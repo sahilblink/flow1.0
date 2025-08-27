@@ -836,78 +836,7 @@ def api_upload_contacts():
             'error': f'Error uploading contacts: {str(e)}'
         }), 500
 
-@bp.route('/api/broadcast/templates', methods=['GET'])
-def api_broadcast_templates():
-    """API endpoint to get WhatsApp templates for broadcast"""
-    try:
-        from app.models import WhatsAppTemplate
-        from app.whatsapp.services import get_active_waba_id
-        
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({
-                'success': False,
-                'error': 'User not authenticated'
-            }), 401
-
-        # Get active WABA from session
-        active_waba_id = get_active_waba_id()
-        
-        if not active_waba_id:
-            current_app.logger.warning(f"❌ No active WABA found for user {user_id}")
-            return jsonify({
-                'success': False,
-                'error': 'No active WhatsApp Business Account found',
-                'templates': []
-            }), 400
-
-        print("📋 Fetching broadcast templates for user:", user_id, session.get('waba_id'))
-        current_app.logger.info(f"📋 Fetching broadcast templates for user {user_id}, WABA {active_waba_id}")
-
-        # Query approved templates for the current user and WABA
-        approved_templates = WhatsAppTemplate.query.filter_by(
-            user_id=user_id,
-            waba_id=active_waba_id,
-            status='APPROVED'
-        ).all()
-
-        current_app.logger.info(f"📋 Found {len(approved_templates)} approved templates")
-        
-        # Debug: Also check if any templates exist for this user at all
-        all_user_templates = WhatsAppTemplate.query.filter_by(user_id=user_id).all()
-        current_app.logger.info(f"📋 Total templates for user: {len(all_user_templates)}")
-        for template in all_user_templates:
-            current_app.logger.info(f"📋 Template: {template.name}, WABA: {template.waba_id}, Status: {template.status}")
-
-        # Convert to response format
-        templates_data = []
-        for template in approved_templates:
-            template_data = {
-                'id': template.template_id,
-                'name': template.name,
-                'display_name': f"{template.name.replace('_', ' ').title()} ({template.category.title()})",
-                'category': template.category.lower(),
-                'language': template.language,
-                'status': template.status,
-                'components': template.components if hasattr(template, 'components') else []
-            }
-            templates_data.append(template_data)
-
-        return jsonify({
-            'success': True,
-            'templates': templates_data,
-            'count': len(templates_data)
-        })
-
-    except Exception as e:
-        current_app.logger.error(f"❌ Error in api_broadcast_templates: {str(e)}")
-        import traceback
-        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
-        return jsonify({
-            'success': False,
-            'error': 'Internal server error',
-            'templates': []
-        }), 500
+# Route moved to main blueprint to match frontend URL expectations (/api/broadcast/templates)
 
 # Additional route endpoints
 
