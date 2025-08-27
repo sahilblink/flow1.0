@@ -352,7 +352,7 @@ class FlowchartBuilder {
             return;
         }
         console.log('Opening Test Pathway with ID:', this.pathwayId);
-        window.open(`/test-pathway?pathway_id=${this.pathwayId}`, '_blank');
+        window.open(`/flowcharts/test-pathway?pathway_id=${this.pathwayId}`, '_blank');
     }
 
     initializeSaveButton() {
