@@ -8,7 +8,7 @@
     <div class="flex items-center justify-between">
         <div>
             <div class="flex items-center space-x-4 mb-2">
-                <a href="{{ url_for('chat_history') }}" class="text-blue-400 hover:text-blue-300 transition-colors">
+                <a href="{{ url_for('whatsapp.chat_history') }}" class="text-blue-400 hover:text-blue-300 transition-colors">
                     <i class="fas fa-arrow-left"></i> Back to Chat History
                 </a>
             </div>
@@ -41,10 +41,10 @@
 
 <!-- Main Content -->
 <div class="bg-gray-800 rounded-xl border border-gray-700 min-h-96">
-    {% if chat_history and chat_history|length > 0 %}
+    {% if messages and messages|length > 0 %}
         <!-- Chat Messages -->
         <div class="p-6 space-y-4 max-h-96 overflow-y-auto">
-            {% for msg in chat_history %}
+            {% for msg in messages %}
                 <div class="flex items-start space-x-4 {% if msg.role == 'bot' %}flex-row-reverse space-x-reverse{% endif %}">
                     <!-- Avatar -->
                     <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 
@@ -107,21 +107,21 @@
                 <div class="flex items-center space-x-4">
                     <span class="text-gray-400">
                         <i class="fas fa-comments"></i> 
-                        {{ chat_history|length }} messages
+                        {{ messages|length }} messages
                     </span>
                     <span class="text-gray-400">
                         <i class="fas fa-user"></i> 
-                        {{ chat_history|selectattr('role', 'equalto', 'user')|list|length }} user
+                        {{ messages|selectattr('role', 'equalto', 'user')|list|length }} user
                     </span>
                     <span class="text-gray-400">
                         <i class="fas fa-robot"></i> 
-                        {{ chat_history|selectattr('role', 'equalto', 'bot')|list|length }} bot
+                        {{ messages|selectattr('role', 'equalto', 'bot')|list|length }} bot
                     </span>
                 </div>
                 <div class="text-gray-400">
                     <i class="fas fa-clock"></i> 
-                    {% if chat_history %}
-                        {{ chat_history[0].formatted_time }} - {{ chat_history[-1].formatted_time }}
+                    {% if messages %}
+                        {{ messages[0].formatted_time }} - {{ messages[-1].formatted_time }}
                     {% endif %}
                 </div>
             </div>
