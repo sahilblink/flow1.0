@@ -6,21 +6,17 @@ This project is a Flask-based web application designed to integrate with Meta's 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (August 26, 2025)
-- **✅ PASSWORD SYSTEM FIXED**: Resolved authentication issues by implementing clean pbkdf2:sha256 password hashing
-- **🔧 Explicit Hash Method**: Updated `create_user()` and `migrate_user_to_pbkdf2()` to use `method='pbkdf2:sha256'` preventing Werkzeug from defaulting to scrypt
-- **🚫 Removed Scrypt Verification**: Simplified password verification to only use Werkzeug's `check_password_hash()` - no complex scrypt handling
-- **🔄 Legacy User Migration**: Added password reset system for users with old scrypt hashes to migrate to pbkdf2 format
-- **📋 Clean User Creation**: New signups now correctly generate pbkdf2 hashes instead of being flagged as legacy accounts
-- **🎯 CRITICAL OAUTH SESSION ISSUE RESOLVED**: Fixed Meta OAuth flow to preserve existing user sessions instead of creating new accounts
-- **📊 Session Management Fixed**: When logged-in users connect WhatsApp Business, system now maintains original user session (e.g., sahil.pate.30@gmail.com stays logged in as sahil.pate.30@gmail.com, not user_3107...@meta.com)
-- **🔗 MetaOAuthLink Table Created**: New table to track Meta account connections separately from main user records, preventing data pollution
-- **✅ OAuth Link Testing Verified**: Comprehensive testing confirms session preservation works correctly - users remain logged in as their original account after Meta connection
-- **🔄 Business Data Sync Enhanced**: Modified sync to use original user ID from session, ensuring WhatsApp data associates with correct user account
-- **📱 Phone Number Sync Working**: Confirmed 3 out of 4 WABAs sync phone numbers correctly (1 WABA has no configured numbers)
-- **🎨 FLOWCHART SYSTEM FULLY RESTORED**: Complete flowchart data imported from CSV backup - both Restaurant Booking and Interior Design flows now have full 6-node, 5-edge structures
-- **🧹 JavaScript Cleanup Complete**: Removed obsolete template-based loading logic, eliminated misleading error messages, streamlined to use only API-based flowchart loading
-- **✅ FLOWCHART RENDERING PERFECT**: Console confirms "All nodes rendered: 6/6 successful" and "Edges rendered: 5" - flowchart builder displays complete conversation workflows correctly
+## Recent Changes (August 27, 2025)
+- **✅ WHATSAPP TEMPLATE SYNC IMPLEMENTED**: Fixed broken template status sync from Meta Graph API to database
+- **🔄 Real Meta API Integration**: Replaced placeholder template sync with actual API calls to fetch live template status from Meta
+- **📋 Individual Template Refresh**: Added `/api/templates/refresh/<template_id>` endpoint to update single template status from Meta
+- **🔄 Bulk Template Refresh**: Added `/api/templates/refresh-all` endpoint to sync all templates for selected WABA from Meta
+- **✅ Template Status Updates**: Templates now correctly update from PENDING → APPROVED based on actual Meta approval status
+- **🎯 Dashboard Phone Number Fix**: Fixed PhoneNumber model attribute error - changed `phone_number` to `display_phone_number`
+- **🏠 Sidebar Home Link Fix**: Updated Home link to route to `/home` for authenticated users instead of landing page
+- **🎨 API Testing Display Fix**: Corrected token validation display logic - now shows success when Meta API responds correctly
+- **🧹 UI Cleanup**: Commented out HubSpot and GC integrations (Shopify-only focus), removed Scheduled Campaigns section
+- **📱 Template Model Alignment**: Fixed WhatsAppTemplate model to match database schema (removed non-existent last_synced column)
 
 ## System Architecture
 The application employs a server-side rendered architecture using Flask for the backend and Jinja2 templates with Tailwind CSS for the frontend. Data persistence is managed via PostgreSQL with SQLAlchemy ORM. The core authentication mechanism utilizes the OAuth 2.0 flow with Meta's platform, including session management. The application features a base layout template with flash message support for user feedback. Key architectural decisions include:
