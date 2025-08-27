@@ -264,8 +264,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 credentials: 'include'  // ✅ This is required to send session data
             });
             const data = await response.json();
-
-            if (data.success && data.templates.length > 0) {
+            
+            console.log("Fetched templates:", data.templates); // Debug logging
+            
+            if (data.success && data.templates && data.templates.length > 0) {
                 availableTemplates = data.templates;
                 templateSelect.innerHTML = '<option value="">Choose a template...</option>' +
                     data.templates.map(template => {
@@ -273,11 +275,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         const templateName = template.name || 'Unnamed Template';
                         const templateCategory = template.category || 'MARKETING';
                         
-                        return `<option value="${template.id}" data-name="${templateName}" data-category="${templateCategory}">
+                        return `<option value="${template.template_id}" data-name="${templateName}" data-category="${templateCategory}">
                             ${displayName}
                          </option>`;
                     }).join('');
             } else {
+                console.error("No templates received or API error:", data);
                 templateSelect.innerHTML = '<option value="">No approved templates found</option>';
                 templateLoadError.classList.remove('hidden');
             }
