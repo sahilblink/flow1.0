@@ -331,23 +331,84 @@ def api_refresh_template(template_id):
         if not user_id:
             return jsonify({'error': 'User not authenticated'}), 401
 
-        # Get access token
-        access_token = session.get('access_token')
-        if not access_token:
-            return jsonify({'error': 'No access token found. Please reconnect your account.'}), 401
+        from app.models import WhatsAppTemplate, WhatsAppBusinessAccount
+        from app.extensions import db
+        import requests
+        from datetime import datetime
 
-        current_app.logger.info(f"🔄 Refreshing template {template_id}")
+        # Get template from database
+        template = db.session.query(WhatsAppTemplate).filter(
+            WhatsAppTemplate.id == template_id,
+            WhatsAppTemplate.user_id == user_id
+        ).first()
+        
+        if not template:
+            return jsonify({'error': 'Template not found'}), 404
 
-        # For now, return success
-        # In production, this would call Meta API
+        # Get WABA details to get access token
+        waba = db.session.query(WhatsAppBusinessAccount).filter(
+            WhatsAppBusinessAccount.waba_id == template.waba_id,
+            WhatsAppBusinessAccount.user_id == user_id
+        ).first()
+        
+        if not waba or not waba.access_token:
+            return jsonify({'error': 'No access token found for this WABA. Please reconnect your account.'}), 401
+
+        current_app.logger.info(f"🔄 Refreshing template {template_id} from Meta API")
+
+        # Call Meta Graph API to get template status
+        api_url = f"https://graph.facebook.com/v18.0/{template.waba_id}/message_templates"
+        params = {
+            'access_token': waba.access_token,
+            'name': template.name,
+            'fields': 'name,status,language,category,components'
+        }
+
+        response = requests.get(api_url, params=params)
+        
+        if response.status_code != 200:
+            current_app.logger.error(f"❌ Meta API error: {response.status_code} - {response.text}")
+            return jsonify({
+                'success': False,
+                'error': f'Meta API error: {response.status_code}'
+            }), 500
+
+        api_data = response.json()
+        
+        if not api_data.get('data'):
+            return jsonify({
+                'success': False,
+                'error': 'Template not found in Meta API'
+            }), 404
+
+        # Update template status from Meta API response
+        meta_template = api_data['data'][0]  # First matching template
+        previous_status = template.status
+        
+        template.status = meta_template.get('status', 'PENDING')
+        template.category = meta_template.get('category', template.category)
+        template.language = meta_template.get('language', template.language)
+        template.updated_at = datetime.utcnow()
+        
+        # Update components if available
+        if meta_template.get('components'):
+            import json
+            template.components = json.dumps(meta_template['components'])
+
+        db.session.commit()
+
+        current_app.logger.info(f"✅ Template {template_id} status updated: {previous_status} → {template.status}")
+
         return jsonify({
             'success': True,
-            'message': f'Template {template_id} status updated successfully',
+            'message': f'Template {template.name} status updated successfully',
             'template': {
                 'id': template_id,
-                'name': template_id,
-                'status': 'APPROVED',
-                'previous_status': 'PENDING'
+                'name': template.name,
+                'status': template.status,
+                'previous_status': previous_status,
+                'category': template.category,
+                'language': template.language
             }
         })
 
@@ -879,37 +940,122 @@ def api_refresh_all_templates():
         if not user_id:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
 
-        from app.models import WhatsAppTemplate
+        from app.models import WhatsAppTemplate, WhatsAppBusinessAccount
         from app.extensions import db
         from datetime import datetime
+        import requests
+        import json
         
         waba_id = session.get('waba_id') or session.get('active_waba_id')
         if not waba_id:
             return jsonify({'success': False, 'error': 'No active WABA selected'}), 400
 
-        # Get all templates for this user and WABA
-        templates = db.session.query(WhatsAppTemplate).filter(
+        # Get WABA details to get access token
+        waba = db.session.query(WhatsAppBusinessAccount).filter(
+            WhatsAppBusinessAccount.waba_id == waba_id,
+            WhatsAppBusinessAccount.user_id == user_id
+        ).first()
+        
+        if not waba or not waba.access_token:
+            return jsonify({'success': False, 'error': 'No access token found for this WABA. Please reconnect your account.'}), 401
+
+        current_app.logger.info(f"🔄 Refreshing all templates for WABA {waba_id}")
+
+        # Call Meta Graph API to get all templates
+        api_url = f"https://graph.facebook.com/v18.0/{waba_id}/message_templates"
+        params = {
+            'access_token': waba.access_token,
+            'fields': 'name,status,language,category,components,id',
+            'limit': 100  # Get up to 100 templates
+        }
+
+        response = requests.get(api_url, params=params)
+        
+        if response.status_code != 200:
+            current_app.logger.error(f"❌ Meta API error: {response.status_code} - {response.text}")
+            return jsonify({
+                'success': False,
+                'error': f'Meta API error: {response.status_code}'
+            }), 500
+
+        api_data = response.json()
+        meta_templates = api_data.get('data', [])
+        
+        current_app.logger.info(f"📋 Found {len(meta_templates)} templates from Meta API")
+
+        # Get all templates for this user and WABA from database
+        db_templates = db.session.query(WhatsAppTemplate).filter(
             WhatsAppTemplate.user_id == user_id,
             WhatsAppTemplate.waba_id == waba_id
         ).all()
 
+        # Create a mapping of template names to database objects
+        db_template_map = {template.name: template for template in db_templates}
+        
         refreshed_count = 0
-        for template in templates:
-            # Here would be the actual Meta API call to refresh template status
-            template.updated_at = datetime.utcnow()
-            refreshed_count += 1
+        updated_count = 0
+        created_count = 0
+
+        # Update existing templates and create new ones
+        for meta_template in meta_templates:
+            template_name = meta_template.get('name')
+            if not template_name:
+                continue
+                
+            if template_name in db_template_map:
+                # Update existing template
+                db_template = db_template_map[template_name]
+                old_status = db_template.status
+                
+                db_template.status = meta_template.get('status', 'PENDING')
+                db_template.category = meta_template.get('category', db_template.category)
+                db_template.language = meta_template.get('language', db_template.language)
+                db_template.updated_at = datetime.utcnow()
+                
+                if meta_template.get('components'):
+                    db_template.components = json.dumps(meta_template['components'])
+                
+                if old_status != db_template.status:
+                    updated_count += 1
+                    current_app.logger.info(f"✅ Updated template {template_name}: {old_status} → {db_template.status}")
+                
+                refreshed_count += 1
+                
+            else:
+                # Create new template that exists in Meta but not in DB
+                new_template = WhatsAppTemplate(
+                    id=meta_template.get('id', template_name),
+                    template_id=meta_template.get('id'),
+                    name=template_name,
+                    status=meta_template.get('status', 'PENDING'),
+                    category=meta_template.get('category', 'MARKETING'),
+                    language=meta_template.get('language', 'en'),
+                    waba_id=waba_id,
+                    user_id=user_id,
+                    components=json.dumps(meta_template.get('components', [])),
+                    created_at=datetime.utcnow(),
+                    updated_at=datetime.utcnow()
+                )
+                
+                db.session.add(new_template)
+                created_count += 1
+                refreshed_count += 1
+                current_app.logger.info(f"✅ Created new template {template_name} with status {new_template.status}")
 
         db.session.commit()
 
         return jsonify({
             'success': True,
             'message': f'Refreshed {refreshed_count} templates successfully',
-            'refreshed_count': refreshed_count
+            'refreshed_count': refreshed_count,
+            'updated_count': updated_count,
+            'created_count': created_count,
+            'total_meta_templates': len(meta_templates)
         })
 
     except Exception as e:
         current_app.logger.error(f"❌ Error refreshing templates: {str(e)}")
-        return jsonify({'success': False, 'error': 'Internal server error'}), 500
+        return jsonify({'success': False, 'error': f'Internal server error: {str(e)}'}), 500
 
 # Broadcast Management APIs
 
