@@ -60,20 +60,25 @@ def chat_history():
         active_waba_id = get_active_waba_id()
         current_app.logger.info(f"Using session WABA: {active_waba_id}")
         
-        # Get all chat messages and let users see conversations from all WABAs
-        # This provides better visibility into all customer interactions
-        try:
-            all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
-            current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages")
-            
-            # If user has selected a specific WABA, we'll highlight it in the UI
-            # but still show all conversations for better customer service visibility
-            if active_waba_id:
-                current_app.logger.info(f"📱 Active WABA filter: {active_waba_id} (showing all conversations for better visibility)")
-                
-        except Exception as e:
-            current_app.logger.error(f"❌ Error loading chat messages: {str(e)}")
-            all_chats = []
+        # Filter chat messages by selected WABA ID - only show conversations for that specific WABA
+        if active_waba_id:
+            try:
+                # Filter messages where from_number or to_number matches the WABA ID
+                all_chats = ChatLog.query.filter(
+                    (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+                ).order_by(ChatLog.timestamp.desc()).all()
+                current_app.logger.info(f"📊 Found {len(all_chats)} messages for WABA {active_waba_id}")
+            except Exception as e:
+                current_app.logger.error(f"❌ Error filtering messages by WABA: {str(e)}")
+                all_chats = []
+        else:
+            # If no WABA selected, show all messages
+            try:
+                all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
+                current_app.logger.info(f"📊 Found {len(all_chats)} total chat messages (no WABA selected)")
+            except Exception as e:
+                current_app.logger.error(f"❌ Error loading chat messages: {str(e)}")
+                all_chats = []
         
         if not all_chats:
             waba_options = get_waba_options_for_user(user_id)
