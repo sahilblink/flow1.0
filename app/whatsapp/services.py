@@ -374,35 +374,57 @@ def get_business_manager_data_from_db(user_id):
 def detect_receiving_phone_number(webhook_data=None):
     """
     Detect which of our phone numbers received the message from webhook data
-    Returns: (waba_id, phone_number_id, display_phone_number) or None
+    Returns: (waba_internal_id, phone_number_id, display_phone_number) or None
     """
     try:
-        from app.models import PhoneNumber, WhatsAppBusinessAccount
+        from app.models import PhoneNumber
         
-        # If webhook data is available, extract the receiving phone from webhook
+        # Log the webhook data structure for debugging
+        current_app.logger.info(f"🔍 PHONE DETECTION: Analyzing webhook data: {webhook_data}")
+        
+        # Extract phone_number_id from webhook metadata
         receiving_phone_id = None
         if webhook_data and isinstance(webhook_data, dict):
+            metadata = webhook_data.get('metadata', {})
+            current_app.logger.info(f"🔍 PHONE DETECTION: Metadata found: {metadata}")
+            
             # Try to get phone_number_id from metadata
-            receiving_phone_id = webhook_data.get('metadata', {}).get('phone_number_id')
+            receiving_phone_id = metadata.get('phone_number_id')
+            current_app.logger.info(f"🔍 PHONE DETECTION: Extracted phone_number_id: {receiving_phone_id}")
+            
             if not receiving_phone_id:
-                # Alternative: get from display_phone_number_id
-                receiving_phone_id = webhook_data.get('metadata', {}).get('display_phone_number_id')
+                # Alternative: get from display_phone_number_id (fallback field name)
+                receiving_phone_id = metadata.get('display_phone_number_id')
+                current_app.logger.info(f"🔍 PHONE DETECTION: Using display_phone_number_id: {receiving_phone_id}")
+        else:
+            current_app.logger.warning(f"⚠️ PHONE DETECTION: Invalid webhook_data structure: {type(webhook_data)}")
         
         if receiving_phone_id:
+            # Convert to string to ensure consistent matching
+            receiving_phone_id = str(receiving_phone_id)
+            current_app.logger.info(f"🔍 PHONE DETECTION: Searching database for phone_number_id: {receiving_phone_id}")
+            
             # Query our phone numbers table for this phone_number_id
             phone_record = PhoneNumber.query.filter_by(phone_number_id=receiving_phone_id).first()
             if phone_record:
+                current_app.logger.info(f"✅ PHONE DETECTION SUCCESS: Found {phone_record.display_phone_number} (WABA ID: {phone_record.waba_internal_id})")
                 return (phone_record.waba_internal_id, receiving_phone_id, phone_record.display_phone_number)
-        
-        # Fallback: return first available phone number
-        phone_record = PhoneNumber.query.first()
-        if phone_record:
-            return (phone_record.waba_internal_id, phone_record.phone_number_id, phone_record.display_phone_number)
-        
-        return None
+            else:
+                current_app.logger.error(f"❌ PHONE DETECTION FAILED: No phone record found for phone_number_id: {receiving_phone_id}")
+                current_app.logger.error(f"❌ Available phone numbers in database:")
+                all_phones = PhoneNumber.query.all()
+                for phone in all_phones:
+                    current_app.logger.error(f"   - {phone.display_phone_number}: {phone.phone_number_id}")
+                return None
+        else:
+            current_app.logger.error(f"❌ PHONE DETECTION FAILED: Could not extract phone_number_id from webhook metadata")
+            current_app.logger.error(f"❌ Webhook data: {webhook_data}")
+            return None
         
     except Exception as e:
         current_app.logger.error(f"❌ Error detecting receiving phone number: {str(e)}")
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
         return None
 
 def get_flowchart_for_phone(waba_internal_id, display_phone_number):
@@ -463,7 +485,9 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
         receiving_phone_data = detect_receiving_phone_number(webhook_data)
         if not receiving_phone_data:
             current_app.logger.error("❌ STEP 1 FAILED: Could not detect receiving phone number")
-            current_app.logger.error(f"❌ Webhook data: {webhook_data}")
+            current_app.logger.error(f"❌ This means the phone_number_id in webhook metadata doesn't match any phone in our database")
+            current_app.logger.error(f"❌ Message processing cannot continue without proper phone detection")
+            current_app.logger.error(f"❌ Webhook data structure: {webhook_data}")
             return
         
         waba_internal_id, phone_number_id, display_phone_number = receiving_phone_data
