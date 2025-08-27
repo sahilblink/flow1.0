@@ -178,14 +178,21 @@ def process_message_status(status):
     except Exception as e:
         current_app.logger.error(f"❌ Status processing error: {str(e)}")
 
-def send_message(phone_number, message_text):
-    """Send WhatsApp message"""
+def send_message(phone_number, message_text, sender_phone_number_id=None):
+    """Send WhatsApp message using the correct phone_number_id"""
     try:
         access_token = current_app.config.get('META_ACCESS_TOKEN')
-        phone_number_id = current_app.config.get('PHONE_NUMBER_ID')
+        
+        # Use the provided phone_number_id or fall back to config
+        phone_number_id = sender_phone_number_id or current_app.config.get('PHONE_NUMBER_ID')
+        
+        current_app.logger.info(f"📤 SENDING MESSAGE: Using phone_number_id {phone_number_id} to send to {phone_number}")
         
         if not access_token or access_token == 'YOUR_FRESH_TOKEN_HERE':
             return {'success': False, 'error': 'Access token not configured'}
+        
+        if not phone_number_id:
+            return {'success': False, 'error': 'Phone number ID not provided'}
         
         url = f"https://graph.facebook.com/v18.0/{phone_number_id}/messages"
         
@@ -200,13 +207,14 @@ def send_message(phone_number, message_text):
             "Content-Type": "application/json"
         }
         
+        current_app.logger.info(f"📤 SENDING TO API: POST {url}")
         response = requests.post(url, json=payload, headers=headers)
         result = response.json()
         
         if response.status_code == 200:
             # Save outgoing message
             save_outgoing_message(phone_number, message_text, result)
-            current_app.logger.info(f"✅ Message sent to {phone_number}")
+            current_app.logger.info(f"✅ Message sent to {phone_number} from phone_number_id {phone_number_id}")
             return {'success': True, 'data': result}
         else:
             current_app.logger.error(f"❌ Send message failed: {result}")
@@ -572,8 +580,8 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
                 current_app.logger.info(f"✅ STEP 5 SUCCESS: AI generated response: '{ai_response[:100]}...'")
                 current_app.logger.info(f"📥 STEP 6: Sending response back to WhatsApp using phone_number_id {phone_number_id}")
                 
-                # Step 6: Send response back to WhatsApp
-                send_result = send_message(from_number, ai_response)
+                # Step 6: Send response back to WhatsApp using the correct phone_number_id
+                send_result = send_message(from_number, ai_response, phone_number_id)
                 
                 if send_result.get('success'):
                     current_app.logger.info(f"✅ STEP 6 SUCCESS: Message sent to WhatsApp successfully")
