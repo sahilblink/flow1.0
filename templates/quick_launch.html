@@ -406,6 +406,7 @@
             loadTemplates();
             loadContactLists();
             resetSteps(); // Initialize steps
+            setupEventListeners(); // Set up event listeners after DOM is ready
         });
 
         // Step navigation functions
@@ -653,42 +654,55 @@
             });
         }
 
-        // Event handlers
-        document.getElementById('template-select').addEventListener('change', function() {
-            const templateId = this.value;
-            selectedTemplate = templates.find(t => t.id == templateId);
+        // Event handlers setup function
+        function setupEventListeners() {
+            // Template selection event listener
+            const templateSelect = document.getElementById('template-select');
+            if (templateSelect) {
+                templateSelect.addEventListener('change', function() {
+                    const templateId = this.value;
+                    console.log('Template selected:', templateId); // Debug log
+                    selectedTemplate = templates.find(t => t.id == templateId);
 
-            if (selectedTemplate) {
-                document.getElementById('proceed-contacts-btn').disabled = false;
-                document.getElementById('template-preview').style.display = 'block';
-                updatePreview();
-            } else {
-                document.getElementById('proceed-contacts-btn').disabled = true;
-                document.getElementById('template-preview').style.display = 'none';
-                selectedTemplate = null;
+                    if (selectedTemplate) {
+                        console.log('Enabling button for template:', selectedTemplate.name); // Debug log
+                        document.getElementById('proceed-contacts-btn').disabled = false;
+                        document.getElementById('template-preview').style.display = 'block';
+                        updatePreview();
+                    } else {
+                        console.log('Disabling button - no template selected'); // Debug log
+                        document.getElementById('proceed-contacts-btn').disabled = true;
+                        document.getElementById('template-preview').style.display = 'none';
+                        selectedTemplate = null;
+                    }
+                });
             }
-        });
 
-        document.getElementById('contact-list-select').addEventListener('change', function() {
-            const listId = this.value;
-            const list = contactLists.find(l => l.id === listId);
+            // Contact list selection event listener
+            const contactSelect = document.getElementById('contact-list-select');
+            if (contactSelect) {
+                contactSelect.addEventListener('change', function() {
+                    const listId = this.value;
+                    const list = contactLists.find(l => l.id === listId);
 
-            if (list) {
-                selectedContactList = listId;
-                document.getElementById('proceed-mapping-btn').disabled = false;
-                document.getElementById('contact-summary').style.display = 'block';
-                document.getElementById('contact-count').textContent = list.contact_count;
-                document.getElementById('contact-details').innerHTML = `
-                    <div><strong>List:</strong> ${list.name}</div>
-                    <div class="text-muted small">Created: ${list.created_at || 'Unknown'}</div>
-                `;
-                loadContactColumns();
-            } else {
-                selectedContactList = null;
-                document.getElementById('proceed-mapping-btn').disabled = true;
-                document.getElementById('contact-summary').style.display = 'none';
+                    if (list) {
+                        selectedContactList = listId;
+                        document.getElementById('proceed-mapping-btn').disabled = false;
+                        document.getElementById('contact-summary').style.display = 'block';
+                        document.getElementById('contact-count').textContent = list.contact_count;
+                        document.getElementById('contact-details').innerHTML = `
+                            <div><strong>List:</strong> ${list.name}</div>
+                            <div class="text-muted small">Created: ${list.created_at || 'Unknown'}</div>
+                        `;
+                        loadContactColumns();
+                    } else {
+                        selectedContactList = null;
+                        document.getElementById('proceed-mapping-btn').disabled = true;
+                        document.getElementById('contact-summary').style.display = 'none';
+                    }
+                });
             }
-        });
+        }
 
         function onMappingTypeChange(placeholder) {
             const type = document.getElementById(`mapping-type-${placeholder}`).value;
