@@ -512,7 +512,7 @@
             if (!selectedTemplate) return;
 
             try {
-                const response = await fetch(`/api/templates/${selectedTemplate.id}/placeholders`);
+                const response = await fetch(`/api/templates/${selectedTemplate.template_id}/placeholders`);
                 const data = await response.json();
 
                 if (data.success) {
@@ -571,7 +571,7 @@
 
             templates.forEach(template => {
                 const option = document.createElement('option');
-                option.value = template.id;
+                option.value = template.template_id;
                 option.textContent = `${template.name} (${template.category})`;
                 select.appendChild(option);
             });
@@ -667,7 +667,7 @@
                     console.log('Looking for template with ID:', templateId, 'Type:', typeof templateId); // Debug log
                     
                     // Try both string and number comparison since API might return different types
-                    selectedTemplate = templates.find(t => t.id == templateId || t.id === parseInt(templateId));
+                    selectedTemplate = templates.find(t => t.template_id == templateId || t.template_id === parseInt(templateId));
 
                     if (selectedTemplate) {
                         console.log('Enabling button for template:', selectedTemplate.name); // Debug log
