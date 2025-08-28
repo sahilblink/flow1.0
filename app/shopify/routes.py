@@ -117,6 +117,8 @@ def api_setup_integration():
         data = request.get_json()
         store_name = data.get('store_name', '').strip()
         access_token = data.get('access_token', '').strip()
+        api_key = data.get('api_key', '').strip()
+        secret_key = data.get('secret_key', '').strip()
         webhook_secret = data.get('webhook_secret', '').strip()
 
         if not store_name or not access_token:
@@ -130,6 +132,8 @@ def api_setup_integration():
             user_id=user_id,
             store_name=store_name,
             access_token=access_token,
+            api_key=api_key,
+            secret_key=secret_key,
             webhook_secret=webhook_secret
         )
 

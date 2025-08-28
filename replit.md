@@ -17,6 +17,8 @@ Preferred communication style: Simple, everyday language.
 - **🔄 Bulk Template Refresh**: `/whatsapp/api/templates/refresh-all` endpoint for syncing all templates from Meta API
 - **✅ Template Status Sync**: Real-time template status updates (PENDING → APPROVED/REJECTED) from Meta API
 - **🛡️ Production Ready**: Comprehensive error handling, retry logic, and connection management for reliable production use
+- **🛠️ Quick Launch Fix**: Fixed template selection issue by updating JavaScript to use `template_id` property from API response
+- **🛒 Shopify Integration Enhancement**: Added `api_key` and `secret_key` fields to ShopifyIntegration model with database migration
 
 ## System Architecture
 The application employs a server-side rendered architecture using Flask for the backend and Jinja2 templates with Tailwind CSS for the frontend. Data persistence is managed via PostgreSQL with SQLAlchemy ORM. The core authentication mechanism utilizes the OAuth 2.0 flow with Meta's platform, including session management. The application features a base layout template with flash message support for user feedback. Key architectural decisions include:

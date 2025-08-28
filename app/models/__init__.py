@@ -246,6 +246,8 @@ class ShopifyIntegration(db.Model):
     user_id = Column(String(36), ForeignKey('user_details.id'))
     store_name = Column(String(255))
     access_token = Column(Text)
+    api_key = Column(String(255))  # Added api_key field
+    secret_key = Column(Text)  # Added secret_key field  
     webhook_secret = Column(String(255))
     created_at = Column(DateTime, default=datetime.utcnow)
 
