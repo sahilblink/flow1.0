@@ -5,6 +5,7 @@ Business logic for Shopify integration and webhook processing
 import hmac
 import hashlib
 import json
+import base64
 from datetime import datetime
 from flask import current_app
 from app.extensions import db
@@ -18,17 +19,19 @@ def verify_shopify_webhook(request, webhook_secret):
         if not signature:
             return False
 
-        # Get the request body
+        # Get the request body (raw bytes)
         body = request.get_data()
         
-        # Calculate the expected signature
-        calculated_hmac = hmac.new(
-            webhook_secret.encode('utf-8'),
-            body,
-            hashlib.sha256
-        ).hexdigest()
+        # Calculate the expected signature using base64 encoding (not hex)
+        calculated_hmac = base64.b64encode(
+            hmac.new(
+                webhook_secret.encode('utf-8'),
+                body,
+                hashlib.sha256
+            ).digest()
+        ).decode('utf-8')
         
-        # Compare signatures
+        # Compare signatures using secure comparison
         return hmac.compare_digest(signature, calculated_hmac)
     
     except Exception as e:

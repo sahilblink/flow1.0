@@ -19,12 +19,12 @@ def webhook_checkout_update():
             current_app.logger.error("❌ SHOPIFY_WEBHOOK_SECRET not configured")
             return jsonify({'error': 'Webhook secret not configured'}), 500
 
-        # Verify webhook signature
+        # Verify webhook signature BEFORE reading JSON
         if not verify_shopify_webhook(request, webhook_secret):
             current_app.logger.warning("⚠️ Invalid webhook signature")
             return jsonify({'error': 'Invalid signature'}), 401
 
-        # Parse webhook data
+        # Parse webhook data (after signature verification)
         checkout_data = request.get_json()
         if not checkout_data:
             return jsonify({'error': 'No data received'}), 400
@@ -51,12 +51,12 @@ def webhook_orders_create():
             current_app.logger.error("❌ SHOPIFY_WEBHOOK_SECRET not configured")
             return jsonify({'error': 'Webhook secret not configured'}), 500
 
-        # Verify webhook signature
+        # Verify webhook signature BEFORE reading JSON
         if not verify_shopify_webhook(request, webhook_secret):
             current_app.logger.warning("⚠️ Invalid webhook signature")
             return jsonify({'error': 'Invalid signature'}), 401
 
-        # Parse order data
+        # Parse order data (after signature verification)
         order_data = request.get_json()
         if not order_data:
             return jsonify({'error': 'No data received'}), 400
@@ -235,39 +235,21 @@ def api_delete_integration():
 def shopify_checkout_create():
     """Handle Shopify checkouts/create webhook"""
     try:
-        import hmac
-        import hashlib
-        import base64
-        
-        # Get raw data and HMAC header
-        raw_data = request.get_data()
-        hmac_header = request.headers.get('X-Shopify-Hmac-Sha256')
+        # Get webhook secret from environment (standardized)
+        webhook_secret = os.environ.get('SHOPIFY_WEBHOOK_SECRET')
+        if not webhook_secret:
+            current_app.logger.error("❌ SHOPIFY_WEBHOOK_SECRET not configured")
+            return jsonify({'error': 'Webhook secret not configured'}), 500
+
         shop_domain = request.headers.get('X-Shopify-Shop-Domain')
-        
         current_app.logger.info(f"📦 Shopify checkout/create webhook received from {shop_domain}")
         
-        # Verify webhook authenticity if secret is configured
-        webhook_secret = current_app.config.get('SHOPIFY_WEBHOOK_SECRET')
-        if webhook_secret:
-            if not hmac_header:
-                current_app.logger.warning("❌ Missing HMAC header in Shopify webhook")
-                return jsonify({'error': 'Missing HMAC header'}), 401
-            
-            # Verify HMAC signature
-            digest = hmac.new(
-                webhook_secret.encode('utf-8'),
-                raw_data,
-                digestmod=hashlib.sha256
-            ).digest()
-            computed_hmac = base64.b64encode(digest).decode('utf-8')
-            
-            if not hmac.compare_digest(computed_hmac, hmac_header):
-                current_app.logger.warning("❌ Invalid HMAC signature in Shopify webhook")
-                return jsonify({'error': 'Invalid signature'}), 401
-        else:
-            current_app.logger.warning("⚠️ No webhook secret configured - skipping HMAC verification")
+        # Verify webhook signature using standardized function
+        if not verify_shopify_webhook(request, webhook_secret):
+            current_app.logger.warning("⚠️ Invalid webhook signature")
+            return jsonify({'error': 'Invalid signature'}), 401
         
-        # Process successful checkout
+        # Process successful checkout (after signature verification)
         checkout_data = request.get_json()
         current_app.logger.info(f"✅ Checkout processed successfully: {checkout_data.get('id') if checkout_data else 'unknown'}")
         
@@ -281,36 +263,20 @@ def shopify_checkout_create():
 def shopify_abandoned_cart():
     """Handle Shopify abandoned cart webhook"""
     try:
-        import hmac
-        import hashlib
-        import base64
-        
-        # Get raw data and HMAC header
-        raw_data = request.get_data()
-        hmac_header = request.headers.get('X-Shopify-Hmac-Sha256')
-        
+        # Get webhook secret from environment (standardized)
+        webhook_secret = os.environ.get('SHOPIFY_WEBHOOK_SECRET')
+        if not webhook_secret:
+            current_app.logger.error("❌ SHOPIFY_WEBHOOK_SECRET not configured")
+            return jsonify({'error': 'Webhook secret not configured'}), 500
+
         current_app.logger.info("🛒 Shopify abandoned cart webhook received")
         
-        # Verify webhook authenticity if secret is configured
-        webhook_secret = current_app.config.get('SHOPIFY_WEBHOOK_SECRET')
-        if webhook_secret:
-            if not hmac_header:
-                current_app.logger.warning("❌ Missing HMAC header in abandoned cart webhook")
-                return jsonify({'error': 'Missing HMAC header'}), 401
-            
-            # Verify HMAC signature
-            digest = hmac.new(
-                webhook_secret.encode('utf-8'),
-                raw_data,
-                digestmod=hashlib.sha256
-            ).digest()
-            computed_hmac = base64.b64encode(digest).decode('utf-8')
-            
-            if not hmac.compare_digest(computed_hmac, hmac_header):
-                current_app.logger.warning("❌ Invalid HMAC signature in abandoned cart webhook")
-                return jsonify({'error': 'Invalid signature'}), 401
+        # Verify webhook signature using standardized function
+        if not verify_shopify_webhook(request, webhook_secret):
+            current_app.logger.warning("⚠️ Invalid webhook signature")
+            return jsonify({'error': 'Invalid signature'}), 401
         
-        # Parse JSON data and create abandoned cart record
+        # Parse JSON data and create abandoned cart record (after signature verification)
         cart_data = request.get_json()
         cart_token = cart_data.get('token') if cart_data else 'unknown'
         
