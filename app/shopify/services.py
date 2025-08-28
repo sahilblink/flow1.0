@@ -131,10 +131,22 @@ def process_order_webhook(order_data):
             current_app.logger.info("⏭️ No customer data in order - skipping contact processing")
             return True
         
-        # Check SMS marketing consent
+        # Check SMS marketing consent (primary method)
         sms_consent = customer.get('sms_marketing_consent', {})
-        if sms_consent.get('state') != 'subscribed':
-            current_app.logger.info("⏭️ Customer not subscribed to SMS marketing - skipping contact storage")
+        has_sms_consent = sms_consent.get('state') == 'subscribed'
+        
+        # Check note_attributes for SMS opt-in (fallback method)
+        has_note_consent = False
+        note_attributes = order_data.get('note_attributes', [])
+        for attr in note_attributes:
+            if 'Subscribe' in attr.get('name', '') and attr.get('value') == 'on':
+                has_note_consent = True
+                current_app.logger.info(f"📝 Found SMS opt-in via note_attributes: {attr.get('name')}")
+                break
+        
+        # Skip if no consent found via either method
+        if not has_sms_consent and not has_note_consent:
+            current_app.logger.info("⏭️ Customer not subscribed to SMS marketing via consent or note_attributes - skipping contact storage")
             return True
         
         # Extract contact information
@@ -153,9 +165,10 @@ def process_order_webhook(order_data):
         if not name:
             name = f"Customer {customer.get('id', 'Unknown')}"
         
-        # Store contact with SMS opt-in
+        # Store contact with SMS opt-in (determine source based on consent method)
         user_id = None  # Note: Need to determine how to get user_id from Shopify webhook
-        success = store_sms_contact(name, phone, user_id, source="shopify_order")
+        source = "shopify_note_attribute" if has_note_consent else "shopify_order"
+        success = store_sms_contact(name, phone, user_id, source=source)
         
         return success
     
