@@ -63,6 +63,9 @@ def webhook_orders_create():
 
         current_app.logger.info(f"📦 New order received: {order_data.get('id')}")
         
+        # DEBUG: Log full payload to check SMS marketing consent structure
+        current_app.logger.info(f"🔍 DEBUG - Full order payload:\n{json.dumps(order_data, indent=2)}")
+        
         # Process order and extract SMS opt-in contacts
         success = process_order_webhook(order_data)
         
