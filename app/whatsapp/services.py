@@ -53,6 +53,8 @@ def process_webhook_entry(entry):
             for change in entry['changes']:
                 if change.get('field') == 'messages':
                     process_message_change(change['value'])
+                elif change.get('field') == 'message_template_status_update':
+                    process_template_status_update(change['value'])
                     
     except Exception as e:
         current_app.logger.error(f"❌ Webhook entry processing error: {str(e)}")
@@ -786,3 +788,46 @@ def calculate_dashboard_metrics():
                 'users': [0]
             }
         }
+
+def process_template_status_update(status_data):
+    """Process template status update webhook from Meta"""
+    try:
+        template_id = status_data.get('message_template_id')
+        template_name = status_data.get('message_template_name')
+        new_status = status_data.get('event')  # APPROVED, REJECTED, etc.
+        reason = status_data.get('reason', '')
+        
+        current_app.logger.info(f"📋 Template status update: {template_name} (ID: {template_id}) → {new_status}")
+        
+        if not template_id or not template_name or not new_status:
+            current_app.logger.warning("⚠️ Incomplete template status data received")
+            return
+        
+        # Find template in database by template_id (Meta's ID)
+        template = WhatsAppTemplate.query.filter_by(template_id=str(template_id)).first()
+        
+        if template:
+            old_status = template.status
+            template.status = new_status
+            template.updated_at = datetime.utcnow()
+            
+            # Retry database commit with connection handling
+            max_retries = 3
+            for retry in range(max_retries):
+                try:
+                    db.session.commit()
+                    current_app.logger.info(f"✅ Updated template {template_name}: {old_status} → {new_status}")
+                    break
+                except Exception as e:
+                    current_app.logger.warning(f"⚠️ Database update attempt {retry + 1} failed: {str(e)}")
+                    db.session.rollback()
+                    if retry < max_retries - 1:
+                        db.session.close()  # Reset connection
+                    else:
+                        current_app.logger.error(f"❌ Failed to update template status after {max_retries} attempts")
+        else:
+            current_app.logger.warning(f"⚠️ Template {template_name} (ID: {template_id}) not found in local database")
+            
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error processing template status update: {str(e)}")

@@ -18,13 +18,21 @@ class Config:
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
-    # Database connection settings
+    # Database connection settings - optimized for NeonDB
     if DATABASE_URL.startswith('sqlite'):
         SQLALCHEMY_ENGINE_OPTIONS = {}
     else:
         SQLALCHEMY_ENGINE_OPTIONS = {
-            "pool_recycle": 300,
-            "pool_pre_ping": True,
+            "pool_recycle": 300,  # Recycle connections every 5 minutes
+            "pool_pre_ping": True,  # Test connections before use
+            "pool_size": 10,  # Connection pool size
+            "max_overflow": 20,  # Additional connections beyond pool_size
+            "pool_timeout": 30,  # Timeout for getting connection from pool
+            "connect_args": {
+                "connect_timeout": 10,  # TCP connection timeout
+                "sslmode": "require",  # Force SSL for security
+                "application_name": "blink_ai_whatsapp"  # App identifier for monitoring
+            }
         }
     
     # Meta/WhatsApp API Configuration

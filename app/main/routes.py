@@ -651,25 +651,56 @@ def api_create_template():
         
         current_app.logger.info(f"✅ Template submitted to Meta successfully: ID {meta_template_id}")
         
-        # Create template in database with Meta's template ID
-        new_template = WhatsAppTemplate(
-            # Don't set id - let database auto-increment
-            template_id=meta_template_id,  # Use Meta's template ID
-            name=template_name,
-            category=category.upper(),
-            language=language,
-            status=template_status,  # Use status from Meta
-            components=json.dumps(components),
-            user_id=user_id,
-            waba_id=active_waba_id
-        )
+        # Retry database operation with fresh connection if needed
+        max_retries = 3
+        retry_count = 0
+        db_id = None
+        
+        while retry_count < max_retries:
+            try:
+                # Create template in database with Meta's template ID
+                new_template = WhatsAppTemplate(
+                    # Don't set id - let database auto-increment
+                    template_id=meta_template_id,  # Use Meta's template ID
+                    name=template_name,
+                    category=category.upper(),
+                    language=language,
+                    status=template_status,  # Use status from Meta
+                    components=json.dumps(components),
+                    user_id=user_id,
+                    waba_id=active_waba_id
+                )
 
-        db.session.add(new_template)
-        db.session.commit()
+                db.session.add(new_template)
+                db.session.commit()
 
-        # Get the auto-generated database ID
-        db_id = new_template.id
-        current_app.logger.info(f"✅ Template saved to database: DB ID {db_id}, Meta Template ID {meta_template_id}")
+                # Get the auto-generated database ID
+                db_id = new_template.id
+                current_app.logger.info(f"✅ Template saved to database: DB ID {db_id}, Meta Template ID {meta_template_id}")
+                break  # Success, exit retry loop
+                
+            except Exception as db_error:
+                retry_count += 1
+                current_app.logger.warning(f"⚠️ Database save attempt {retry_count} failed: {str(db_error)}")
+                
+                # Rollback the failed transaction
+                db.session.rollback()
+                
+                if retry_count < max_retries:
+                    # Reset database connection for retry
+                    try:
+                        db.session.close()
+                        current_app.logger.info(f"🔄 Retrying database save (attempt {retry_count + 1})")
+                    except:
+                        pass
+                else:
+                    # All retries failed - template is on Meta but not in local DB
+                    current_app.logger.error(f"❌ Failed to save template to database after {max_retries} attempts")
+                    return jsonify({
+                        'success': False,
+                        'error': f'Template created on Meta (ID: {meta_template_id}) but failed to save locally. Use "Refresh All" to sync from Meta.',
+                        'meta_template_id': meta_template_id
+                    }), 500
 
         return jsonify({
             'success': True,

@@ -102,7 +102,19 @@ def refresh_templates_from_meta(waba_id, user_id):
                     local_template.updated_at = datetime.utcnow()
                     updated_count += 1
             
-            db.session.commit()
+            # Retry commit with connection handling
+            max_retries = 3
+            for retry in range(max_retries):
+                try:
+                    db.session.commit()
+                    break
+                except Exception as e:
+                    current_app.logger.warning(f"⚠️ Database commit attempt {retry + 1} failed: {str(e)}")
+                    db.session.rollback()
+                    if retry < max_retries - 1:
+                        db.session.close()  # Reset connection
+                    else:
+                        raise
             
             return {
                 'success': True,
