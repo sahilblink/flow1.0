@@ -1,4 +1,3 @@
-
 {% extends "layout.html" %}
 
 {% block title %}Shopify - Blink.AI{% endblock %}
@@ -26,17 +25,17 @@
 
     <!-- Simple Form -->
     <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
-        <form class="space-y-4">
-            
+        <form id="shopifyForm" class="space-y-4">
+
             <!-- Host Name -->
             <div>
-                <label for="host_name" class="block text-sm font-medium text-gray-300 mb-2">
+                <label for="store_name" class="block text-sm font-medium text-gray-300 mb-2">
                     Host Name<span class="text-red-400">*</span>
                 </label>
-                <input type="text" 
-                       id="host_name" 
-                       name="host_name" 
-                       placeholder="Host Name" 
+                <input type="text"
+                       id="store_name"
+                       name="store_name"
+                       placeholder="your-store.myshopify.com"
                        required
                        class="w-full px-3 py-3 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             </div>
@@ -46,10 +45,10 @@
                 <label for="api_key" class="block text-sm font-medium text-gray-300 mb-2">
                     API key<span class="text-red-400">*</span>
                 </label>
-                <input type="text" 
-                       id="api_key" 
-                       name="api_key" 
-                       placeholder="API key" 
+                <input type="text"
+                       id="api_key"
+                       name="api_key"
+                       placeholder="Enter your API Key"
                        required
                        class="w-full px-3 py-3 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             </div>
@@ -59,36 +58,77 @@
                 <label for="secret_key" class="block text-sm font-medium text-gray-300 mb-2">
                     Secret key<span class="text-red-400">*</span>
                 </label>
-                <input type="text" 
-                       id="secret_key" 
-                       name="secret_key" 
-                       placeholder="Secret key" 
+                <input type="text"
+                       id="secret_key"
+                       name="secret_key"
+                       placeholder="Enter your Secret Key"
                        required
                        class="w-full px-3 py-3 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             </div>
 
             <!-- API Access Token -->
             <div>
-                <label for="api_access_token" class="block text-sm font-medium text-gray-300 mb-2">
+                <label for="access_token" class="block text-sm font-medium text-gray-300 mb-2">
                     API Access Token<span class="text-red-400">*</span>
                 </label>
-                <input type="text" 
-                       id="api_access_token" 
-                       name="api_access_token" 
-                       placeholder="API Access Token" 
+                <input type="text"
+                       id="access_token"
+                       name="access_token"
+                       placeholder="Enter your API Access Token"
                        required
                        class="w-full px-3 py-3 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
             </div>
 
             <!-- Connect Button -->
             <div class="pt-2">
-                <button type="submit" 
+                <button type="submit" id="connectBtn"
                         class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors">
                     Connect
                 </button>
             </div>
-            
+
         </form>
+
+        <script>
+        document.getElementById('shopifyForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = {
+                store_name: document.getElementById('store_name').value.trim(),
+                access_token: document.getElementById('access_token').value.trim(),
+                webhook_secret: '' // Optional field
+            };
+
+            const connectBtn = document.getElementById('connectBtn');
+            connectBtn.disabled = true;
+            connectBtn.textContent = 'Connecting...';
+
+            try {
+                const response = await fetch('/shopify/api/integration', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('✅ Shopify store connected successfully!');
+                    window.location.reload();
+                } else {
+                    alert('❌ Error: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Network error. Please try again.');
+            } finally {
+                connectBtn.disabled = false;
+                connectBtn.textContent = 'Connect';
+            }
+        });
+        </script>
     </div>
 </div>
 {% endblock %}

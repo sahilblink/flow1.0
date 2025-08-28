@@ -67,16 +67,32 @@ def get_shopify_integration(user_id):
 def create_shopify_integration(user_id, store_name, access_token, webhook_secret=None):
     """Create new Shopify integration"""
     try:
-        integration = ShopifyIntegration()
-        integration.user_id = user_id
-        integration.store_name = store_name
-        integration.access_token = access_token
-        integration.webhook_secret = webhook_secret
-        db.session.add(integration)
-        db.session.commit()
+        # Check if integration already exists for this user and store
+        existing = ShopifyIntegration.query.filter_by(
+            user_id=user_id, 
+            store_name=store_name
+        ).first()
         
-        current_app.logger.info(f"✅ Created Shopify integration for {store_name}")
-        return integration
+        if existing:
+            # Update existing integration
+            existing.access_token = access_token
+            existing.webhook_secret = webhook_secret
+            db.session.commit()
+            current_app.logger.info(f"✅ Updated Shopify integration for {store_name}")
+            return existing
+        else:
+            # Create new integration
+            integration = ShopifyIntegration(
+                user_id=user_id,
+                store_name=store_name,
+                access_token=access_token,
+                webhook_secret=webhook_secret
+            )
+            db.session.add(integration)
+            db.session.commit()
+            
+            current_app.logger.info(f"✅ Created new Shopify integration for {store_name}")
+            return integration
     
     except Exception as e:
         db.session.rollback()

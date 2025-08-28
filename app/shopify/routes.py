@@ -167,26 +167,25 @@ def api_get_integration():
                 'error': 'User not authenticated'
             }), 401
 
-        integration = get_shopify_integration(user_id)
+        # Get all integrations for this user
+        integrations = ShopifyIntegration.query.filter_by(user_id=user_id).all()
         
-        if integration:
-            return jsonify({
-                'success': True,
-                'integration': {
-                    'id': integration.id,
-                    'store_name': integration.store_name,
-                    'created_at': integration.created_at.isoformat(),
-                    'updated_at': integration.updated_at.isoformat()
-                }
+        integration_list = []
+        for integration in integrations:
+            integration_list.append({
+                'id': integration.id,
+                'store_name': integration.store_name,
+                'created_at': integration.created_at.isoformat() if integration.created_at else None
             })
-        else:
-            return jsonify({
-                'success': True,
-                'integration': None
-            })
+        
+        return jsonify({
+            'success': True,
+            'integrations': integration_list,
+            'count': len(integration_list)
+        })
 
     except Exception as e:
-        current_app.logger.error(f"❌ Error getting Shopify integration: {str(e)}")
+        current_app.logger.error(f"❌ Error getting Shopify integrations: {str(e)}")
         return jsonify({
             'success': False,
             'error': 'Internal server error'

@@ -1,4 +1,3 @@
-
 {% extends "layout.html" %}
 
 {% block title %}Select Integration - Blink.AI{% endblock %}
@@ -12,7 +11,7 @@
 
     <!-- Integration Cards Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        
+
         <!-- HubSpot Card - COMMENTED OUT -->
         <!--
         <div class="bg-gray-800 rounded-xl p-8 border border-gray-700 text-center">
@@ -61,7 +60,65 @@
             </button>
         </div>
         -->
-        
+
+    </div>
+
+    <div class="mt-8">
+        <div id="existing-integrations">
+            <!-- Existing integrations will be loaded here -->
+        </div>
     </div>
 </div>
-{% endblock %}
+
+    <script>
+    // Load existing integrations
+    async function loadExistingIntegrations() {
+        try {
+            const response = await fetch('/shopify/api/integration');
+            const result = await response.json();
+
+            if (result.success && result.integrations && result.integrations.length > 0) {
+                const container = document.getElementById('existing-integrations');
+                let html = '<h3 class="text-lg font-semibold text-gray-900 mb-4">Connected Stores (' + result.count + ')</h3>';
+
+                result.integrations.forEach(integration => {
+                    const createdDate = integration.created_at ? new Date(integration.created_at).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    }) : 'Unknown';
+
+                    html += `
+                        <div class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                    </svg>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm font-medium text-green-800">
+                                        Shopify Store Connected
+                                    </h3>
+                                    <div class="mt-2 text-sm text-green-700">
+                                        <p><strong>Store:</strong> ${integration.store_name}</p>
+                                        <p><strong>Connected:</strong> ${createdDate}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+            }
+        } catch (error) {
+            console.error('Error loading integrations:', error);
+        }
+    }
+
+    // Load integrations when page loads
+    document.addEventListener('DOMContentLoaded', loadExistingIntegrations);
+    </script>
+</body>
+</html>
