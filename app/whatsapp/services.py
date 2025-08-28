@@ -8,7 +8,7 @@ import requests
 from datetime import datetime
 from flask import current_app, session, jsonify
 from app.extensions import db
-from app.models import ChatLog
+from app.models import ChatLog, WhatsAppTemplate
 
 def verify_webhook(request):
     """Verify WhatsApp webhook"""

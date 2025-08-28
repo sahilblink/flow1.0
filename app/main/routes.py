@@ -433,6 +433,115 @@ def api_broadcast_create():
             'error': 'Failed to create broadcast campaign'
         }), 500
 
+@bp.route('/api/templates/refresh-all', methods=['POST'])
+def api_refresh_all_templates():
+    """Refresh all templates from Meta API"""
+    try:
+        from app.whatsapp.services import get_active_waba_id
+        from app.whatsapp.meta_api import refresh_templates_from_meta
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        # Get active WABA from session
+        active_waba_id = get_active_waba_id()
+        
+        if not active_waba_id:
+            return jsonify({
+                'success': False,
+                'error': 'No active WhatsApp Business Account found'
+            }), 400
+
+        current_app.logger.info(f"🔄 Refreshing all templates for user {user_id}, WABA {active_waba_id}")
+
+        # Refresh from Meta API
+        result = refresh_templates_from_meta(active_waba_id, user_id)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'message': f"Updated {result['updated_templates']} templates from Meta API",
+                'total_meta_templates': result['total_meta_templates'],
+                'updated_templates': result['updated_templates']
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': result['error']
+            }), 400
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error refreshing templates: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to refresh templates'
+        }), 500
+
+@bp.route('/api/templates/refresh/<int:template_id>', methods=['POST'])
+def api_refresh_single_template(template_id):
+    """Refresh single template from Meta API"""
+    try:
+        from app.models import WhatsAppTemplate
+        from app.whatsapp.services import get_active_waba_id
+        from app.whatsapp.meta_api import refresh_single_template_from_meta
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        # Get active WABA from session
+        active_waba_id = get_active_waba_id()
+        
+        if not active_waba_id:
+            return jsonify({
+                'success': False,
+                'error': 'No active WhatsApp Business Account found'
+            }), 400
+
+        # Get template from database
+        template = WhatsAppTemplate.query.filter_by(
+            id=template_id,
+            user_id=user_id,
+            waba_id=active_waba_id
+        ).first()
+        
+        if not template:
+            return jsonify({
+                'success': False,
+                'error': 'Template not found'
+            }), 404
+
+        current_app.logger.info(f"🔄 Refreshing template {template_id} from Meta API")
+
+        # Refresh from Meta API
+        result = refresh_single_template_from_meta(active_waba_id, user_id, template.name)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'message': f"Template '{template.name}' refreshed successfully",
+                'template': result['template']
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': result['error']
+            }), 404
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error refreshing template: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to refresh template'
+        }), 500
+
 @bp.route('/api/create-template', methods=['POST'])
 def api_create_template():
     """Create new WhatsApp template and save to database"""
@@ -515,18 +624,41 @@ def api_create_template():
                 "text": footer_text
             })
 
-        # Generate unique template ID for Meta (not primary key)
-        import time
-        template_id = f"temp_{template_name}_{int(time.time())}"
-
-        # Create template in database (let database auto-generate the integer ID)
+        # Step 1: Submit template to Meta API first
+        from app.whatsapp.meta_api import create_template_on_meta
+        
+        meta_template_data = {
+            'name': template_name,
+            'category': category.upper(),
+            'language': language,
+            'components': components
+        }
+        
+        # Submit to Meta API
+        meta_result = create_template_on_meta(active_waba_id, meta_template_data)
+        
+        if not meta_result['success']:
+            # If Meta API fails, don't save to database
+            current_app.logger.error(f"❌ Meta API submission failed: {meta_result.get('error')}")
+            return jsonify({
+                'success': False,
+                'error': f"Failed to submit template to Meta: {meta_result.get('error')}"
+            }), 400
+        
+        # Step 2: Save to database only if Meta API succeeded
+        meta_template_id = meta_result.get('meta_template_id')
+        template_status = meta_result.get('status', 'PENDING')
+        
+        current_app.logger.info(f"✅ Template submitted to Meta successfully: ID {meta_template_id}")
+        
+        # Create template in database with Meta's template ID
         new_template = WhatsAppTemplate(
             # Don't set id - let database auto-increment
-            template_id=template_id,  # Set template_id field for Meta reference
+            template_id=meta_template_id,  # Use Meta's template ID
             name=template_name,
             category=category.upper(),
             language=language,
-            status='PENDING',  # Meta approval pending
+            status=template_status,  # Use status from Meta
             components=json.dumps(components),
             user_id=user_id,
             waba_id=active_waba_id
@@ -537,14 +669,14 @@ def api_create_template():
 
         # Get the auto-generated database ID
         db_id = new_template.id
-        current_app.logger.info(f"✅ Template created successfully: DB ID {db_id}, Template ID {template_id}")
+        current_app.logger.info(f"✅ Template saved to database: DB ID {db_id}, Meta Template ID {meta_template_id}")
 
         return jsonify({
             'success': True,
-            'message': 'Template created successfully! It will be submitted to Meta for approval.',
-            'template_id': template_id,  # Meta template ID
+            'message': 'Template created and submitted to Meta for approval!',
+            'template_id': meta_template_id,  # Meta template ID
             'id': db_id,  # Database ID
-            'status': 'PENDING'
+            'status': template_status
         })
 
     except Exception as e:

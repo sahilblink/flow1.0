@@ -1105,58 +1105,101 @@ def api_delete_template(template_id):
 def api_refresh_all_templates():
     """Refresh all template statuses from Meta API"""
     try:
+        from app.whatsapp.meta_api import refresh_templates_from_meta
+        
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
 
-        from app.models import WhatsAppTemplate, WhatsAppBusinessAccount
-        from app.extensions import db
-        from datetime import datetime
-        import requests
-        import json
+        # Get active WABA from session
+        active_waba_id = get_active_waba_id()
         
-        waba_id = session.get('waba_id') or session.get('active_waba_id')
-        if not waba_id:
-            return jsonify({'success': False, 'error': 'No active WABA selected'}), 400
-
-        # Get WABA details to get access token
-        waba = db.session.query(WhatsAppBusinessAccount).filter(
-            WhatsAppBusinessAccount.waba_id == waba_id,
-            WhatsAppBusinessAccount.user_id == user_id
-        ).first()
-        
-        if not waba or not waba.access_token:
-            return jsonify({'success': False, 'error': 'No access token found for this WABA. Please reconnect your account.'}), 401
-
-        current_app.logger.info(f"🔄 Refreshing all templates for WABA {waba_id}")
-
-        # Call Meta Graph API to get all templates
-        api_url = f"https://graph.facebook.com/v18.0/{waba_id}/message_templates"
-        params = {
-            'access_token': waba.access_token,
-            'fields': 'name,status,language,category,components,id',
-            'limit': 100  # Get up to 100 templates
-        }
-
-        response = requests.get(api_url, params=params)
-        
-        if response.status_code != 200:
-            current_app.logger.error(f"❌ Meta API error: {response.status_code} - {response.text}")
+        if not active_waba_id:
             return jsonify({
                 'success': False,
-                'error': f'Meta API error: {response.status_code}'
-            }), 500
+                'error': 'No active WhatsApp Business Account found'
+            }), 400
 
-        api_data = response.json()
-        meta_templates = api_data.get('data', [])
+        current_app.logger.info(f"🔄 Refreshing all templates for user {user_id}, WABA {active_waba_id}")
+
+        # Refresh from Meta API
+        result = refresh_templates_from_meta(active_waba_id, user_id)
         
-        current_app.logger.info(f"📋 Found {len(meta_templates)} templates from Meta API")
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'message': f"Updated {result['updated_templates']} templates from Meta API",
+                'total_meta_templates': result['total_meta_templates'],
+                'updated_templates': result['updated_templates']
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': result['error']
+            }), 400
 
-        # Get all templates for this user and WABA from database
-        db_templates = db.session.query(WhatsAppTemplate).filter(
+    except Exception as e:
+        current_app.logger.error(f"❌ Error refreshing templates: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to refresh templates'
+        }), 500
+
+@bp.route('/api/templates/refresh/<int:template_id>', methods=['POST'])
+def api_refresh_single_template(template_id):
+    """Refresh single template status from Meta API"""
+    try:
+        from app.whatsapp.meta_api import refresh_single_template_from_meta
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Authentication required'}), 401
+
+        # Get active WABA from session
+        active_waba_id = get_active_waba_id()
+        
+        if not active_waba_id:
+            return jsonify({
+                'success': False,
+                'error': 'No active WhatsApp Business Account found'
+            }), 400
+
+        # Get template from database
+        template = db.session.query(WhatsAppTemplate).filter(
+            WhatsAppTemplate.id == template_id,
             WhatsAppTemplate.user_id == user_id,
-            WhatsAppTemplate.waba_id == waba_id
-        ).all()
+            WhatsAppTemplate.waba_id == active_waba_id
+        ).first()
+        
+        if not template:
+            return jsonify({
+                'success': False,
+                'error': 'Template not found'
+            }), 404
+
+        current_app.logger.info(f"🔄 Refreshing template {template_id} from Meta API")
+
+        # Refresh from Meta API
+        result = refresh_single_template_from_meta(active_waba_id, user_id, template.name)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'message': f"Template '{template.name}' refreshed successfully",
+                'template': result['template']
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': result['error']
+            }), 404
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error refreshing template: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to refresh template'
+        }), 500
 
         # Create a mapping of template names to database objects
         db_template_map = {template.name: template for template in db_templates}
