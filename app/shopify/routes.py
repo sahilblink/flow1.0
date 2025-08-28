@@ -6,7 +6,7 @@ import json
 import os
 from flask import request, jsonify, current_app, render_template, session, flash, redirect, url_for
 from app.shopify import bp
-from app.shopify.services import verify_shopify_webhook, process_checkout_update, get_shopify_integration, create_shopify_integration
+from app.shopify.services import verify_shopify_webhook, process_checkout_update, process_order_webhook, get_shopify_integration, create_shopify_integration
 from app.extensions import db
 
 @bp.route('/webhook/checkout/update', methods=['POST'])
@@ -63,10 +63,13 @@ def webhook_orders_create():
 
         current_app.logger.info(f"📦 New order received: {order_data.get('id')}")
         
-        # Process order (send confirmation message, etc.)
-        # In production, this would trigger WhatsApp messages
+        # Process order and extract SMS opt-in contacts
+        success = process_order_webhook(order_data)
         
-        return jsonify({'status': 'success'}), 200
+        if success:
+            return jsonify({'status': 'success'}), 200
+        else:
+            return jsonify({'status': 'success', 'warning': 'Order processed but contact storage failed'}), 200
 
     except Exception as e:
         current_app.logger.error(f"❌ Order webhook error: {str(e)}")

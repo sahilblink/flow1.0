@@ -9,7 +9,7 @@ import base64
 from datetime import datetime
 from flask import current_app
 from app.extensions import db
-from app.models import ShopifyIntegration
+from app.models import ShopifyIntegration, Contact
 
 def verify_shopify_webhook(request, webhook_secret):
     """Verify Shopify webhook signature"""
@@ -47,13 +47,28 @@ def process_checkout_update(checkout_data):
         customer = checkout_data.get('customer', {})
         billing_address = checkout_data.get('billing_address', {})
         
-        # Process SMS consent if available
-        phone = billing_address.get('phone') or customer.get('phone')
-        if phone:
-            current_app.logger.info(f"📱 Phone number found: {phone}")
-            # In production, this would add to contact list or process consent
+        # Check SMS marketing consent
+        sms_consent = customer.get('sms_marketing_consent', {})
+        if sms_consent.get('state') != 'subscribed':
+            current_app.logger.info("⏭️ Customer not subscribed to SMS marketing - skipping contact storage")
+            return True
         
-        return True
+        # Extract contact information
+        name = f"{customer.get('first_name', '')} {customer.get('last_name', '')}".strip()
+        phone = customer.get('phone') or billing_address.get('phone')
+        
+        if not phone:
+            current_app.logger.warning("⚠️ No phone number found in checkout data")
+            return True
+            
+        if not name:
+            name = f"Customer {customer.get('id', 'Unknown')}"
+        
+        # Store contact with SMS opt-in
+        user_id = None  # Note: Need to determine how to get user_id from Shopify webhook
+        success = store_sms_contact(name, phone, user_id, source="shopify_checkout")
+        
+        return success
     
     except Exception as e:
         current_app.logger.error(f"❌ Error processing checkout: {str(e)}")
@@ -88,13 +103,12 @@ def create_shopify_integration(user_id, store_name, access_token, api_key=None, 
             return existing
         else:
             # Create new integration
-            integration = ShopifyIntegration(
-                user_id=user_id,
-                store_name=store_name,
-                access_token=access_token,
-                api_key=api_key,
-                secret_key=secret_key
-            )
+            integration = ShopifyIntegration()
+            integration.user_id = user_id
+            integration.store_name = store_name
+            integration.access_token = access_token
+            integration.api_key = api_key
+            integration.secret_key = secret_key
             db.session.add(integration)
             db.session.commit()
             
@@ -105,3 +119,87 @@ def create_shopify_integration(user_id, store_name, access_token, api_key=None, 
         db.session.rollback()
         current_app.logger.error(f"❌ Error creating Shopify integration: {str(e)}")
         return None
+
+def process_order_webhook(order_data):
+    """Process Shopify order creation webhook"""
+    try:
+        current_app.logger.info(f"📦 Processing order: {order_data.get('id')}")
+        
+        # Extract customer information
+        customer = order_data.get('customer', {})
+        if not customer:
+            current_app.logger.info("⏭️ No customer data in order - skipping contact processing")
+            return True
+        
+        # Check SMS marketing consent
+        sms_consent = customer.get('sms_marketing_consent', {})
+        if sms_consent.get('state') != 'subscribed':
+            current_app.logger.info("⏭️ Customer not subscribed to SMS marketing - skipping contact storage")
+            return True
+        
+        # Extract contact information
+        name = f"{customer.get('first_name', '')} {customer.get('last_name', '')}".strip()
+        phone = customer.get('phone') or order_data.get('phone')
+        
+        if not phone:
+            # Try billing address phone as fallback
+            billing_address = order_data.get('billing_address', {})
+            phone = billing_address.get('phone')
+        
+        if not phone:
+            current_app.logger.warning("⚠️ No phone number found in order data")
+            return True
+            
+        if not name:
+            name = f"Customer {customer.get('id', 'Unknown')}"
+        
+        # Store contact with SMS opt-in
+        user_id = None  # Note: Need to determine how to get user_id from Shopify webhook
+        success = store_sms_contact(name, phone, user_id, source="shopify_order")
+        
+        return success
+    
+    except Exception as e:
+        current_app.logger.error(f"❌ Error processing order: {str(e)}")
+        return False
+
+def store_sms_contact(name, phone_number, user_id, source="unknown"):
+    """Store SMS opt-in contact in database"""
+    try:
+        # Check if contact already exists (by phone number)
+        existing_contact = Contact.query.filter_by(phone_number=phone_number).first()
+        
+        if existing_contact:
+            # Update existing contact if not already SMS opted-in
+            if not existing_contact.sms_opt_in:
+                existing_contact.sms_opt_in = True
+                existing_contact.sms_opt_in_at = datetime.utcnow()
+                existing_contact.sms_opt_in_source = source
+                # Update name if it was generic and we have a better one
+                if existing_contact.name and existing_contact.name.startswith('Customer ') and not name.startswith('Customer '):
+                    existing_contact.name = name
+                db.session.commit()
+                current_app.logger.info(f"✅ Updated existing contact: {name} ({phone_number})")
+            else:
+                current_app.logger.info(f"ℹ️ Contact already exists with SMS opt-in: {name} ({phone_number})")
+            return True
+        
+        # Create new contact with SMS opt-in
+        new_contact = Contact()
+        new_contact.name = name
+        new_contact.phone_number = phone_number
+        new_contact.user_id = user_id
+        new_contact.sms_opt_in = True
+        new_contact.sms_opt_in_at = datetime.utcnow()
+        new_contact.sms_opt_in_source = source
+        
+        db.session.add(new_contact)
+        db.session.commit()
+        
+        current_app.logger.info(f"✅ Stored contact: {name} ({phone_number})")
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error storing SMS contact: {str(e)}")
+        return False

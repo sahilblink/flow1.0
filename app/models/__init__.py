@@ -214,10 +214,13 @@ class Contact(db.Model):
     __table_args__ = {'extend_existing': True}
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    phone_number = Column(String(20), nullable=False)
+    phone_number = Column(String(30), nullable=False)  # Increased for global formats
     name = Column(String(255))
     user_id = Column(String(36), ForeignKey('user_details.id'))
     contact_list_id = Column(String(36), ForeignKey('contact_lists.id'))
+    sms_opt_in = Column(Boolean, default=False, nullable=False)
+    sms_opt_in_at = Column(DateTime, nullable=True)
+    sms_opt_in_source = Column(String(255), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("UserDetails", backref="contacts")
