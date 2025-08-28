@@ -5,6 +5,7 @@ Business logic for Shopify integration and webhook processing
 import hmac
 import hashlib
 import json
+from datetime import datetime
 from flask import current_app
 from app.extensions import db
 from app.models import ShopifyIntegration
@@ -64,7 +65,7 @@ def get_shopify_integration(user_id):
         current_app.logger.error(f"❌ Error getting Shopify integration: {str(e)}")
         return None
 
-def create_shopify_integration(user_id, store_name, access_token, api_key=None, secret_key=None, webhook_secret=None):
+def create_shopify_integration(user_id, store_name, access_token, api_key=None, secret_key=None):
     """Create new Shopify integration"""
     try:
         # Check if integration already exists for this user and store
@@ -78,7 +79,7 @@ def create_shopify_integration(user_id, store_name, access_token, api_key=None, 
             existing.access_token = access_token
             existing.api_key = api_key
             existing.secret_key = secret_key
-            existing.webhook_secret = webhook_secret
+            existing.updated_at = datetime.utcnow()
             db.session.commit()
             current_app.logger.info(f"✅ Updated Shopify integration for {store_name}")
             return existing
@@ -89,8 +90,7 @@ def create_shopify_integration(user_id, store_name, access_token, api_key=None, 
                 store_name=store_name,
                 access_token=access_token,
                 api_key=api_key,
-                secret_key=secret_key,
-                webhook_secret=webhook_secret
+                secret_key=secret_key
             )
             db.session.add(integration)
             db.session.commit()

@@ -119,7 +119,6 @@ def api_setup_integration():
         access_token = data.get('access_token', '').strip()
         api_key = data.get('api_key', '').strip()
         secret_key = data.get('secret_key', '').strip()
-        webhook_secret = data.get('webhook_secret', '').strip()
 
         if not store_name or not access_token:
             return jsonify({
@@ -133,8 +132,7 @@ def api_setup_integration():
             store_name=store_name,
             access_token=access_token,
             api_key=api_key,
-            secret_key=secret_key,
-            webhook_secret=webhook_secret
+            secret_key=secret_key
         )
 
         if integration:

@@ -96,7 +96,8 @@
             const formData = {
                 store_name: document.getElementById('store_name').value.trim(),
                 access_token: document.getElementById('access_token').value.trim(),
-                webhook_secret: '' // Optional field
+                api_key: document.getElementById('api_key').value.trim(),
+                secret_key: document.getElementById('secret_key').value.trim()
             };
 
             const connectBtn = document.getElementById('connectBtn');
@@ -126,6 +127,31 @@
             } finally {
                 connectBtn.disabled = false;
                 connectBtn.textContent = 'Connect';
+            }
+        });
+
+        // Auto-populate form fields from URL parameters
+        window.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Map URL parameters to form fields
+            const storeNameParam = urlParams.get('host_name');
+            const apiKeyParam = urlParams.get('api_key');
+            const secretKeyParam = urlParams.get('secret_key');
+            const accessTokenParam = urlParams.get('api_access_token');
+            
+            // Populate form fields if parameters exist
+            if (storeNameParam) {
+                document.getElementById('store_name').value = storeNameParam;
+            }
+            if (apiKeyParam) {
+                document.getElementById('api_key').value = apiKeyParam;
+            }
+            if (secretKeyParam) {
+                document.getElementById('secret_key').value = secretKeyParam;
+            }
+            if (accessTokenParam) {
+                document.getElementById('access_token').value = accessTokenParam;
             }
         });
         </script>
