@@ -260,10 +260,28 @@ def contact_lists():
         # Format the data for template
         contact_lists_formatted = []
         for row in contact_lists_data:
+            # Handle created_at - could be datetime object or string
+            created_at_str = 'Unknown'
+            if row.created_at:
+                if hasattr(row.created_at, 'strftime'):
+                    # It's a datetime object
+                    created_at_str = row.created_at.strftime('%Y-%m-%d %H:%M')
+                else:
+                    # It's likely a string, try to parse it first
+                    try:
+                        from datetime import datetime
+                        if isinstance(row.created_at, str):
+                            parsed_date = datetime.fromisoformat(row.created_at.replace('Z', '+00:00'))
+                            created_at_str = parsed_date.strftime('%Y-%m-%d %H:%M')
+                        else:
+                            created_at_str = str(row.created_at)
+                    except (ValueError, AttributeError):
+                        created_at_str = str(row.created_at)
+            
             contact_lists_formatted.append({
                 'id': row.id,
                 'name': row.name,
-                'created_at': row.created_at.strftime('%Y-%m-%d %H:%M') if row.created_at else 'Unknown',
+                'created_at': created_at_str,
                 'contact_count': row.contact_count
             })
 

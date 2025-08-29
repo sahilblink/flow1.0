@@ -494,7 +494,7 @@
 
         async function loadContactLists() {
             try {
-                const response = await fetch('/api/contact-lists');
+                const response = await fetch('/whatsapp/api/contact-lists');
                 const data = await response.json();
 
                 if (data.success) {
@@ -531,7 +531,7 @@
             if (!selectedContactList) return;
 
             try {
-                const response = await fetch(`/api/contact-lists/${selectedContactList}/columns`);
+                const response = await fetch(`/whatsapp/api/contact-lists/${selectedContactList}/columns`);
                 const data = await response.json();
 
                 if (data.success) {
@@ -550,7 +550,7 @@
             if (!selectedContactList) return;
 
             try {
-                const response = await fetch(`/api/contact-lists/${selectedContactList}/preview`);
+                const response = await fetch(`/whatsapp/api/contact-lists/${selectedContactList}/preview`);
                 const data = await response.json();
 
                 if (data.success) {
@@ -780,7 +780,7 @@
                     .filter(m => m.type === 'column')
                     .map(m => m.value);
 
-                const response = await fetch(`/api/contact-lists/${selectedContactList}/validate-columns`, {
+                const response = await fetch(`/whatsapp/api/contact-lists/${selectedContactList}/validate-columns`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ mapped_columns: mappedColumns })
