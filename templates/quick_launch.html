@@ -885,7 +885,7 @@
                         name: broadcastName,
                         description: broadcastDescription,
                         templates: [{
-                            templateId: selectedTemplate.id,
+                            template_id: selectedTemplate.template_id,  // Use template_id instead of templateId 
                             delay: 0,
                             variable_map: variableMapping
                         }]
@@ -904,7 +904,7 @@
                     body: JSON.stringify({
                         broadcast_id: createResult.broadcast_id,
                         contact_list_id: selectedContactList,
-                        template_id: selectedTemplate.id,
+                        template_id: selectedTemplate.template_id,  // Use template_id instead of id
                         variable_map: variableMapping
                     })
                 });

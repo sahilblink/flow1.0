@@ -716,6 +716,7 @@ def api_broadcast_launch():
 
                 # Prepare message payload
                 message_payload = {
+                    "messaging_product": "whatsapp",  # Required parameter
                     "to": phone,
                     "type": "template",
                     "template": {
