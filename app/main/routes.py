@@ -321,9 +321,9 @@ def api_template_placeholders(template_id):
 
         current_app.logger.info(f"🔍 Extracting placeholders for template {template_id}")
 
-        # Get the template from database
+        # Get the template from database using template_id (not id)
         template = WhatsAppTemplate.query.filter(
-            WhatsAppTemplate.id == template_id,
+            WhatsAppTemplate.template_id == template_id,
             WhatsAppTemplate.user_id == user_id
         ).first()
 
