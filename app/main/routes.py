@@ -232,13 +232,46 @@ def create_broadcast():
 @bp.route('/contact-lists')
 def contact_lists():
     """Contact lists page"""
-    user_id = session.get('user_id')
-    if not user_id:
-        return redirect(url_for('main.index'))
-    
-    # Provide empty contact lists data to avoid template errors
-    contact_lists_data = []
-    return render_template('contact_lists.html', contact_lists=contact_lists_data)
+    try:
+        from app.models import ContactList, Contact
+        from sqlalchemy import func
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return redirect(url_for('main.index'))
+        
+        # Query database for real contact lists with contact counts (filter by user_id)
+        contact_lists_query = db.session.query(
+            ContactList.id,
+            ContactList.name,
+            ContactList.created_at,
+            func.count(Contact.id).label('contact_count')
+        ).filter(
+            ContactList.user_id == user_id
+        ).outerjoin(
+            Contact, ContactList.id == Contact.list_id
+        ).group_by(
+            ContactList.id, ContactList.name, ContactList.created_at
+        ).order_by(ContactList.created_at.desc())
+
+        contact_lists_data = contact_lists_query.all()
+        
+        # Format the data for template
+        contact_lists_formatted = []
+        for row in contact_lists_data:
+            contact_lists_formatted.append({
+                'id': row.id,
+                'name': row.name,
+                'created_at': row.created_at.strftime('%Y-%m-%d %H:%M') if row.created_at else 'Unknown',
+                'contact_count': row.contact_count
+            })
+
+        current_app.logger.info(f"📋 Found {len(contact_lists_formatted)} contact lists for user {user_id}")
+        return render_template('contact_lists.html', contact_lists=contact_lists_formatted)
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Contact lists page error: {str(e)}")
+        return render_template('contact_lists.html', contact_lists=[], error=str(e))
 
 @bp.route('/abandoned_cart')
 def abandoned_cart():

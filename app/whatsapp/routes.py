@@ -771,12 +771,14 @@ def api_contact_lists():
 
         current_app.logger.info(f"📋 Fetching contact lists for user {user_id}")
 
-        # Query database for real contact lists with contact counts
+        # Query database for real contact lists with contact counts (filter by user_id)
         contact_lists_query = db.session.query(
             ContactList.id,
             ContactList.name,
             ContactList.created_at,
             func.count(Contact.id).label('contact_count')
+        ).filter(
+            ContactList.user_id == user_id
         ).outerjoin(
             Contact, ContactList.id == Contact.list_id
         ).group_by(

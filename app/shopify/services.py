@@ -177,11 +177,24 @@ def process_order_webhook(order_data):
         current_app.logger.error(f"❌ Error processing order: {str(e)}")
         return False
 
-def get_or_create_shopify_contact_list():
+def get_or_create_shopify_contact_list(user_id):
     """Get or create the 'Shopify Subscribed Contacts' contact list"""
     try:
-        # Check if the list already exists
-        shopify_list = ContactList.query.filter_by(name="Shopify Subscribed Contacts").first()
+        from flask import session
+        
+        # If no user_id provided, try to get from session
+        if not user_id:
+            user_id = session.get('user_id')
+        
+        if not user_id:
+            current_app.logger.error("❌ No user_id available for contact list creation")
+            return None
+        
+        # Check if the list already exists for this user
+        shopify_list = ContactList.query.filter_by(
+            name="Shopify Subscribed Contacts",
+            user_id=user_id
+        ).first()
         
         if shopify_list:
             return shopify_list
@@ -190,12 +203,12 @@ def get_or_create_shopify_contact_list():
         new_list = ContactList()
         new_list.id = str(uuid.uuid4())
         new_list.name = "Shopify Subscribed Contacts"
-        new_list.user_id = None  # This is a system-wide list
+        new_list.user_id = user_id
         
         db.session.add(new_list)
         db.session.commit()
         
-        current_app.logger.info("✅ Created 'Shopify Subscribed Contacts' contact list")
+        current_app.logger.info(f"✅ Created 'Shopify Subscribed Contacts' contact list for user {user_id}")
         return new_list
         
     except Exception as e:
@@ -206,8 +219,14 @@ def get_or_create_shopify_contact_list():
 def store_sms_contact(name, phone_number, user_id, source="unknown"):
     """Store SMS opt-in contact in database and assign to Shopify contact list"""
     try:
+        from flask import session
+        
+        # If no user_id provided, try to get from session
+        if not user_id:
+            user_id = session.get('user_id')
+        
         # Get or create the Shopify contact list
-        shopify_list = get_or_create_shopify_contact_list()
+        shopify_list = get_or_create_shopify_contact_list(user_id)
         if not shopify_list:
             current_app.logger.error("❌ Failed to get/create Shopify contact list")
             return False
@@ -225,7 +244,9 @@ def store_sms_contact(name, phone_number, user_id, source="unknown"):
                 if existing_contact.name and existing_contact.name.startswith('Customer ') and not name.startswith('Customer '):
                     existing_contact.name = name
             
-            # Assign to Shopify list if not already assigned to any list
+            # Assign user_id and list_id if not already set
+            if not existing_contact.user_id:
+                existing_contact.user_id = user_id
             if not existing_contact.list_id:
                 existing_contact.list_id = shopify_list.id
                 current_app.logger.info(f"✅ Assigned existing contact to Shopify list: {name} ({phone_number})")
