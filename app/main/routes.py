@@ -646,16 +646,19 @@ def api_broadcast_launch():
                 'error': 'No contacts found in the selected list'
             }), 400
 
-        # Get phone number details for API calls
+        # Use the specific phone number ID that has approved templates
+        phone_number_id = "676360122235714"  # +91 76784 89535 - the only number with approved templates
+        
+        current_app.logger.info(f"🔧 Using forced phone number ID: {phone_number_id} (+91 76784 89535)")
+        
+        # Verify this phone number exists in database (optional check)
         phone_number_obj = PhoneNumber.query.filter_by(
+            phone_number_id=phone_number_id,
             user_id=user_id
         ).first()
-
-        if not phone_number_obj or not phone_number_obj.phone_number_id:
-            return jsonify({
-                'success': False,
-                'error': 'No phone number configured for WhatsApp messaging'
-            }), 400
+        
+        if not phone_number_obj:
+            current_app.logger.warning(f"⚠️ Phone number {phone_number_id} not found in database, but proceeding with broadcast")
 
         # Get access token from WABA
         from app.models import WhatsAppBusinessAccount
@@ -753,8 +756,8 @@ def api_broadcast_launch():
                             "parameters": parameters
                         }]
 
-                # Send message via Meta Graph API
-                api_url = f"https://graph.facebook.com/v19.0/{phone_number_obj.phone_number_id}/messages"
+                # Send message via Meta Graph API using the forced phone number ID
+                api_url = f"https://graph.facebook.com/v19.0/{phone_number_id}/messages"
                 headers = {
                     'Authorization': f'Bearer {waba.access_token}',
                     'Content-Type': 'application/json'
