@@ -541,7 +541,7 @@ def api_broadcast_create():
         return jsonify({
             'success': True,
             'message': 'Broadcast campaign created successfully',
-            'campaign_id': campaign.id,
+            'broadcast_id': campaign.id,  # Use broadcast_id to match frontend expectation
             'redirect_url': url_for('whatsapp.broadcast')
         })
 
@@ -553,6 +553,265 @@ def api_broadcast_create():
         return jsonify({
             'success': False,
             'error': 'Failed to create broadcast campaign'
+        }), 500
+
+@bp.route('/api/broadcast/launch', methods=['POST'])
+def api_broadcast_launch():
+    """Launch WhatsApp broadcast to selected contacts"""
+    try:
+        from app.models import Broadcast, WhatsAppTemplate, ContactList, Contact, PhoneNumber
+        from app.extensions import db
+        from app.whatsapp.services import get_active_waba_id
+        import json
+        import re
+        import requests
+        from datetime import datetime
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        # Get active WABA and phone number details
+        active_waba_id = get_active_waba_id()
+        if not active_waba_id:
+            return jsonify({
+                'success': False,
+                'error': 'No active WhatsApp Business Account found'
+            }), 400
+
+        # Get request data
+        data = request.get_json()
+        if not data:
+            return jsonify({
+                'success': False,
+                'error': 'No data provided'
+            }), 400
+
+        broadcast_id = data.get('broadcast_id')
+        contact_list_id = data.get('contact_list_id')
+        template_id = data.get('template_id')
+        variable_map = data.get('variable_map', {})
+
+        current_app.logger.info(f"🚀 Launching broadcast {broadcast_id} for user {user_id}")
+
+        # Get broadcast campaign
+        broadcast = Broadcast.query.filter_by(
+            id=broadcast_id,
+            user_id=user_id
+        ).first()
+
+        if not broadcast:
+            return jsonify({
+                'success': False,
+                'error': 'Broadcast not found'
+            }), 404
+
+        # Get template
+        template = WhatsAppTemplate.query.filter_by(
+            template_id=template_id,
+            user_id=user_id,
+            waba_id=active_waba_id,
+            status='APPROVED'
+        ).first()
+
+        if not template:
+            return jsonify({
+                'success': False,
+                'error': 'Template not found or not approved'
+            }), 404
+
+        # Get contact list and contacts
+        contact_list = ContactList.query.filter_by(
+            id=contact_list_id,
+            user_id=user_id
+        ).first()
+
+        if not contact_list:
+            return jsonify({
+                'success': False,
+                'error': 'Contact list not found'
+            }), 404
+
+        contacts = Contact.query.filter_by(
+            list_id=contact_list_id,
+            user_id=user_id
+        ).all()
+
+        if not contacts:
+            return jsonify({
+                'success': False,
+                'error': 'No contacts found in the selected list'
+            }), 400
+
+        # Get phone number details for API calls
+        phone_number_obj = PhoneNumber.query.filter_by(
+            user_id=user_id
+        ).first()
+
+        if not phone_number_obj or not phone_number_obj.phone_number_id:
+            return jsonify({
+                'success': False,
+                'error': 'No phone number configured for WhatsApp messaging'
+            }), 400
+
+        # Get access token from WABA
+        from app.models import WhatsAppBusinessAccount
+        waba = WhatsAppBusinessAccount.query.filter_by(
+            waba_id=active_waba_id,
+            user_id=user_id
+        ).first()
+
+        if not waba or not waba.access_token:
+            return jsonify({
+                'success': False,
+                'error': 'No access token found for this WABA. Please reconnect your account.'
+            }), 401
+
+        current_app.logger.info(f"📱 Sending to {len(contacts)} contacts using template {template.name}")
+
+        # Parse template components to check for variables
+        template_placeholders = []
+        if template.components:
+            try:
+                components_data = json.loads(template.components) if isinstance(template.components, str) else template.components
+                
+                # Find BODY component and extract placeholders
+                for component in components_data:
+                    if component.get('type') == 'BODY':
+                        body_text = component.get('text', '')
+                        # Extract {{1}}, {{2}}, etc.
+                        numeric_placeholders = re.findall(r'\{\{(\d+)\}\}', body_text)
+                        # Extract named placeholders {{name}}, {{product}}, etc.
+                        named_placeholders = re.findall(r'\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}', body_text)
+                        template_placeholders = list(set(numeric_placeholders + named_placeholders))
+                        break
+            except Exception as e:
+                current_app.logger.warning(f"⚠️ Could not parse template components: {e}")
+
+        # Launch broadcast to contacts
+        successful_sends = 0
+        failed_sends = 0
+        error_details = []
+
+        for contact in contacts:
+            try:
+                # Normalize phone number (ensure it starts with country code)
+                phone = contact.phone_number.strip()
+                if not phone.startswith('+'):
+                    # Assume India country code if no + prefix
+                    phone = '+91' + phone.lstrip('0')
+                
+                # Remove non-numeric characters except +
+                phone = re.sub(r'[^\d+]', '', phone)
+                
+                # Validate phone number format
+                if not re.match(r'^\+\d{10,15}$', phone):
+                    current_app.logger.warning(f"⚠️ Invalid phone number format: {contact.phone_number}")
+                    failed_sends += 1
+                    error_details.append(f"Invalid phone: {contact.phone_number}")
+                    continue
+
+                # Prepare message payload
+                message_payload = {
+                    "to": phone,
+                    "type": "template",
+                    "template": {
+                        "name": template.name,
+                        "language": {"code": template.language or "en"}
+                    }
+                }
+
+                # Add template parameters if placeholders exist
+                if template_placeholders and variable_map:
+                    parameters = []
+                    for placeholder in template_placeholders:
+                        mapping = variable_map.get(placeholder, {})
+                        
+                        if mapping.get('type') == 'column':
+                            # Use contact field
+                            field_name = mapping.get('value', placeholder)
+                            field_value = getattr(contact, field_name, placeholder)
+                        elif mapping.get('type') == 'fixed':
+                            # Use fixed value
+                            field_value = mapping.get('value', placeholder)
+                        else:
+                            # Fallback to placeholder name
+                            field_value = placeholder
+                        
+                        parameters.append({
+                            "type": "text",
+                            "text": str(field_value)
+                        })
+                    
+                    if parameters:
+                        message_payload["template"]["components"] = [{
+                            "type": "body",
+                            "parameters": parameters
+                        }]
+
+                # Send message via Meta Graph API
+                api_url = f"https://graph.facebook.com/v19.0/{phone_number_obj.phone_number_id}/messages"
+                headers = {
+                    'Authorization': f'Bearer {waba.access_token}',
+                    'Content-Type': 'application/json'
+                }
+
+                current_app.logger.info(f"📤 Sending to {phone}: {template.name}")
+                
+                response = requests.post(
+                    api_url,
+                    headers=headers,
+                    json=message_payload,
+                    timeout=30
+                )
+
+                if response.status_code == 200:
+                    successful_sends += 1
+                    current_app.logger.info(f"✅ Message sent successfully to {phone}")
+                else:
+                    failed_sends += 1
+                    error_msg = f"API error {response.status_code}: {response.text}"
+                    current_app.logger.error(f"❌ Failed to send to {phone}: {error_msg}")
+                    error_details.append(f"Failed {phone}: {error_msg[:100]}")
+
+            except Exception as e:
+                failed_sends += 1
+                error_msg = f"Error sending to {contact.phone_number}: {str(e)}"
+                current_app.logger.error(f"❌ {error_msg}")
+                error_details.append(error_msg[:100])
+
+        # Update broadcast status
+        if successful_sends > 0:
+            broadcast.status = 'LAUNCHED'
+            broadcast.completed_at = datetime.utcnow()
+            db.session.commit()
+
+        current_app.logger.info(f"🎯 Broadcast complete: {successful_sends} sent, {failed_sends} failed")
+
+        # Prepare response
+        response_data = {
+            'success': True,
+            'message': f'Broadcast launched successfully! {successful_sends} messages sent.',
+            'contacts_count': successful_sends,
+            'total_contacts': len(contacts),
+            'failed_count': failed_sends
+        }
+
+        if error_details and len(error_details) <= 5:  # Show errors if not too many
+            response_data['errors'] = error_details
+
+        return jsonify(response_data)
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error launching broadcast: {str(e)}")
+        import traceback
+        current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to launch broadcast'
         }), 500
 
 @bp.route('/api/templates/refresh-all', methods=['POST'])
