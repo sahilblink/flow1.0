@@ -303,6 +303,84 @@ def abandoned_cart():
 
 # Removed duplicate /api/contact-lists endpoint - using the one in app/whatsapp/routes.py instead
 
+@bp.route('/api/templates/<template_id>/placeholders', methods=['GET'])
+def api_template_placeholders(template_id):
+    """API endpoint to get template placeholders/variables"""
+    try:
+        from app.models import WhatsAppTemplate
+        from app.whatsapp.services import get_active_waba_id
+        import json
+        import re
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        current_app.logger.info(f"🔍 Extracting placeholders for template {template_id}")
+
+        # Get the template from database
+        template = WhatsAppTemplate.query.filter(
+            WhatsAppTemplate.id == template_id,
+            WhatsAppTemplate.user_id == user_id
+        ).first()
+
+        if not template:
+            current_app.logger.error(f"❌ Template {template_id} not found")
+            return jsonify({
+                'success': False,
+                'error': 'Template not found'
+            }), 404
+
+        placeholders = []
+        
+        if template.components:
+            try:
+                # Parse components JSON
+                components_data = json.loads(template.components) if isinstance(template.components, str) else template.components
+                
+                # Find BODY component and extract text
+                body_text = ''
+                for component in components_data:
+                    if component.get('type') == 'BODY':
+                        body_text = component.get('text', '')
+                        break
+                
+                current_app.logger.info(f"📝 Template body: {repr(body_text[:100])}...")
+                
+                if body_text:
+                    # Extract WhatsApp placeholders {{1}}, {{2}}, etc.
+                    numeric_placeholders = re.findall(r'\{\{(\d+)\}\}', body_text)
+                    
+                    # Extract named placeholders {{name}}, {{product}}, etc.
+                    named_placeholders = re.findall(r'\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}', body_text)
+                    
+                    # Combine and deduplicate placeholders
+                    placeholders = list(set(numeric_placeholders + named_placeholders))
+                    
+                    current_app.logger.info(f"🎯 Found placeholders: {placeholders}")
+                
+            except Exception as e:
+                current_app.logger.error(f"❌ Error parsing template components: {str(e)}")
+                # Continue with empty placeholders rather than failing
+
+        current_app.logger.info(f"✅ Template {template.name} has {len(placeholders)} placeholders")
+        
+        return jsonify({
+            'success': True,
+            'placeholders': placeholders
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error extracting placeholders for template {template_id}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to extract template placeholders',
+            'placeholders': []
+        }), 500
+
 @bp.route('/api/broadcast/templates', methods=['GET'])
 def api_broadcast_templates():
     """API endpoint to get WhatsApp templates for broadcast"""
