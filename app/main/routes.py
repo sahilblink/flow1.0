@@ -234,6 +234,7 @@ def contact_lists():
     """Contact lists page"""
     try:
         from app.models import ContactList, Contact
+        from app.extensions import db
         from sqlalchemy import func
         
         user_id = session.get('user_id')
@@ -282,15 +283,7 @@ def abandoned_cart():
         
     return render_template('abandoned_cart.html')
 
-@bp.route('/api/contact-lists')
-def api_contact_lists():
-    """API endpoint for contact lists"""
-    user_id = session.get('user_id')
-    if not user_id:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-        
-    # Return empty list for now - can be expanded with real data later
-    return jsonify({'success': True, 'contact_lists': []})
+# Removed duplicate /api/contact-lists endpoint - using the one in app/whatsapp/routes.py instead
 
 @bp.route('/api/broadcast/templates', methods=['GET'])
 def api_broadcast_templates():
