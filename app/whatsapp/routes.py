@@ -757,8 +757,11 @@ def api_delete_broadcast(broadcast_id):
 
 @bp.route('/api/contact-lists', methods=['GET'])
 def api_contact_lists():
-    """API endpoint to get contact lists"""
+    """API endpoint to get contact lists with real database data"""
     try:
+        from app.models import ContactList, Contact
+        from sqlalchemy import func
+        
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -768,26 +771,35 @@ def api_contact_lists():
 
         current_app.logger.info(f"📋 Fetching contact lists for user {user_id}")
 
-        # For now, return sample contact lists
-        # In production, this would query the database
-        sample_contact_lists = [
-            {
-                'id': '1',
-                'name': 'Customer List A',
-                'created_at': '2024-01-15T10:00:00Z',
-                'contact_count': 150
-            },
-            {
-                'id': '2',
-                'name': 'Newsletter Subscribers',
-                'created_at': '2024-01-10T15:30:00Z',
-                'contact_count': 250
-            }
-        ]
+        # Query database for real contact lists with contact counts
+        contact_lists_query = db.session.query(
+            ContactList.id,
+            ContactList.name,
+            ContactList.created_at,
+            func.count(Contact.id).label('contact_count')
+        ).outerjoin(
+            Contact, ContactList.id == Contact.list_id
+        ).group_by(
+            ContactList.id, ContactList.name, ContactList.created_at
+        ).order_by(ContactList.created_at.desc())
 
+        contact_lists_data = contact_lists_query.all()
+        
+        # Format the response
+        contact_lists = []
+        for row in contact_lists_data:
+            contact_lists.append({
+                'id': row.id,
+                'name': row.name,
+                'created_at': row.created_at.isoformat() if row.created_at else None,
+                'contact_count': row.contact_count
+            })
+
+        current_app.logger.info(f"📋 Found {len(contact_lists)} contact lists")
+        
         return jsonify({
             'success': True,
-            'contact_lists': sample_contact_lists
+            'contact_lists': contact_lists
         })
 
     except Exception as e:

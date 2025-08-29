@@ -9,7 +9,8 @@ import base64
 from datetime import datetime
 from flask import current_app
 from app.extensions import db
-from app.models import ShopifyIntegration, Contact
+from app.models import ShopifyIntegration, Contact, ContactList
+import uuid
 
 def verify_shopify_webhook(request, webhook_secret):
     """Verify Shopify webhook signature"""
@@ -176,9 +177,41 @@ def process_order_webhook(order_data):
         current_app.logger.error(f"❌ Error processing order: {str(e)}")
         return False
 
-def store_sms_contact(name, phone_number, user_id, source="unknown"):
-    """Store SMS opt-in contact in database"""
+def get_or_create_shopify_contact_list():
+    """Get or create the 'Shopify Subscribed Contacts' contact list"""
     try:
+        # Check if the list already exists
+        shopify_list = ContactList.query.filter_by(name="Shopify Subscribed Contacts").first()
+        
+        if shopify_list:
+            return shopify_list
+        
+        # Create the list if it doesn't exist
+        new_list = ContactList()
+        new_list.id = str(uuid.uuid4())
+        new_list.name = "Shopify Subscribed Contacts"
+        new_list.user_id = None  # This is a system-wide list
+        
+        db.session.add(new_list)
+        db.session.commit()
+        
+        current_app.logger.info("✅ Created 'Shopify Subscribed Contacts' contact list")
+        return new_list
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error creating Shopify contact list: {str(e)}")
+        return None
+
+def store_sms_contact(name, phone_number, user_id, source="unknown"):
+    """Store SMS opt-in contact in database and assign to Shopify contact list"""
+    try:
+        # Get or create the Shopify contact list
+        shopify_list = get_or_create_shopify_contact_list()
+        if not shopify_list:
+            current_app.logger.error("❌ Failed to get/create Shopify contact list")
+            return False
+        
         # Check if contact already exists (by phone number)
         existing_contact = Contact.query.filter_by(phone_number=phone_number).first()
         
@@ -191,17 +224,22 @@ def store_sms_contact(name, phone_number, user_id, source="unknown"):
                 # Update name if it was generic and we have a better one
                 if existing_contact.name and existing_contact.name.startswith('Customer ') and not name.startswith('Customer '):
                     existing_contact.name = name
-                db.session.commit()
-                current_app.logger.info(f"✅ Updated existing contact: {name} ({phone_number})")
-            else:
-                current_app.logger.info(f"ℹ️ Contact already exists with SMS opt-in: {name} ({phone_number})")
+            
+            # Assign to Shopify list if not already assigned to any list
+            if not existing_contact.list_id:
+                existing_contact.list_id = shopify_list.id
+                current_app.logger.info(f"✅ Assigned existing contact to Shopify list: {name} ({phone_number})")
+            
+            db.session.commit()
+            current_app.logger.info(f"✅ Updated existing contact: {name} ({phone_number})")
             return True
         
-        # Create new contact with SMS opt-in
+        # Create new contact with SMS opt-in and assign to Shopify list
         new_contact = Contact()
         new_contact.name = name
         new_contact.phone_number = phone_number
         new_contact.user_id = user_id
+        new_contact.list_id = shopify_list.id  # Assign to Shopify contact list
         new_contact.sms_opt_in = True
         new_contact.sms_opt_in_at = datetime.utcnow()
         new_contact.sms_opt_in_source = source
@@ -209,7 +247,7 @@ def store_sms_contact(name, phone_number, user_id, source="unknown"):
         db.session.add(new_contact)
         db.session.commit()
         
-        current_app.logger.info(f"✅ Stored contact: {name} ({phone_number})")
+        current_app.logger.info(f"✅ Stored contact and assigned to Shopify list: {name} ({phone_number})")
         return True
         
     except Exception as e:
