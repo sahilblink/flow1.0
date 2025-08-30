@@ -72,10 +72,6 @@
                 <i class="fas fa-sync-alt mr-2"></i>
                 Refresh All
             </button>
-            <button onclick="loadTemplate()" class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors duration-200">
-                <i class="fas fa-download mr-2"></i>
-                Load Template
-            </button>
             <a href="{{ url_for('whatsapp.create_template') }}" class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors duration-200">
                 <i class="fas fa-plus mr-2"></i>
                 Add New
@@ -253,10 +249,6 @@
         }
 
         // Template management functions
-        function loadTemplate() {
-            // TODO: Implement load template functionality
-            alert('Load Template functionality will be implemented');
-        }
 
 
         function editTemplate(templateId) {
