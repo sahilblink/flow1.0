@@ -32,7 +32,6 @@ function TopNavigation() {
                 <i className="fas fa-user text-sm"></i>
               </div>
               <span className="hidden md:inline">{user?.email || 'user@example.com'}</span>
-              <i className="fas fa-chevron-down text-xs"></i>
             </button>
             
             {dropdownOpen && (
