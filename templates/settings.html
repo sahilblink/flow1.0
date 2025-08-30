@@ -89,58 +89,7 @@
         </div>
     </div>
 
-    <!-- Notification Settings Section -->
-    <div class="bg-gray-800 border border-gray-700 rounded-md overflow-hidden shadow-sm">
-        <button onclick="toggleSection('notifications')" class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-750 transition-colors">
-            <div class="flex items-center space-x-3">
-                <i class="fas fa-bell text-yellow-400"></i>
-                <h2 class="text-xl font-semibold text-white">Notification Settings</h2>
-            </div>
-            <i id="notifications-icon" class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
-        </button>
-        <div id="notifications-content" class="px-6 pb-6 space-y-6">
-            <form id="notifications-form" class="space-y-4">
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between py-3">
-                        <div>
-                            <label class="text-gray-300 text-sm font-medium">Enable Email Alerts</label>
-                            <p class="text-gray-400 text-xs mt-1">Get notified about new messages and updates</p>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="email-alerts" checked class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                        </label>
-                    </div>
-                    <div class="flex items-center justify-between py-3">
-                        <div>
-                            <label class="text-gray-300 text-sm font-medium">Enable Daily Summary Report (PDF)</label>
-                            <p class="text-gray-400 text-xs mt-1">Receive daily performance reports via email</p>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="daily-report" checked class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                        </label>
-                    </div>
-                    <div class="flex items-center justify-between py-3">
-                        <div>
-                            <label class="text-gray-300 text-sm font-medium">Enable Real-Time System Status</label>
-                            <p class="text-gray-400 text-xs mt-1">Stay updated on system health and maintenance</p>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="system-status" checked class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                        </label>
-                    </div>
-                </div>
-                <div class="flex justify-end">
-                    <button type="button" onclick="saveNotificationSettings()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md transition-colors flex items-center space-x-2 shadow-sm">
-                        <i class="fas fa-save"></i>
-                        <span>Save Notifications</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+    
 
 </div>
 
@@ -284,17 +233,7 @@ async function changePassword() {
     }
 }
 
-// Notification settings functions
-function saveNotificationSettings() {
-    const emailAlerts = document.getElementById('email-alerts').checked;
-    const dailyReport = document.getElementById('daily-report').checked;
-    const systemStatus = document.getElementById('system-status').checked;
-    
-    // Simulate API call
-    setTimeout(() => {
-        showToast('✅ Notification settings saved!', 'success');
-    }, 500);
-}
+
 
 // Initialize sections (all collapsed by default except first)
 document.addEventListener('DOMContentLoaded', function() {
