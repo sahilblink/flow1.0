@@ -15,12 +15,7 @@ function TopNavigation() {
             </div>
             <span className="text-xl font-bold text-white">Blink.AI</span>
           </div>
-          <div className="hidden md:flex items-center space-x-6">
-            <a href="#" className="text-gray-300 hover:text-white transition-colors">Platform</a>
-            <a href="#" className="text-gray-300 hover:text-white transition-colors">Solutions</a>
-            <a href="#" className="text-gray-300 hover:text-white transition-colors">Pricing</a>
-            <a href="#" className="text-gray-300 hover:text-white transition-colors">Resources</a>
-          </div>
+          
         </div>
         <div className="flex items-center space-x-4">
           <div className="relative">
