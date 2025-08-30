@@ -14,12 +14,6 @@
 
         <!-- Top-Right Controls -->
         <div class="flex items-center space-x-3">
-            <!-- Auto-Refresh Toggle -->
-            <button id="autoRefreshToggle" onclick="toggleAutoRefresh()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 text-sm">
-                <i class="fas fa-pause"></i>
-                <span>Auto-Refresh On</span>
-            </button>
-
             <!-- Manual Refresh Button -->
             <button id="refreshBtn" onclick="refreshChatHistory()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
                 <i class="fas fa-sync-alt" id="refreshIcon"></i>
@@ -128,10 +122,6 @@
 </div>
 
 <script>
-// Auto-refresh functionality
-let autoRefreshInterval;
-let isAutoRefreshEnabled = true;
-
 function refreshChatHistory() {
     const refreshIcon = document.getElementById('refreshIcon');
     refreshIcon.classList.add('fa-spin');
@@ -139,32 +129,6 @@ function refreshChatHistory() {
     setTimeout(() => {
         window.location.reload();
     }, 500);
-}
-
-function toggleAutoRefresh() {
-    const toggleBtn = document.getElementById('autoRefreshToggle');
-    if (isAutoRefreshEnabled) {
-        clearInterval(autoRefreshInterval);
-        isAutoRefreshEnabled = false;
-        toggleBtn.innerHTML = '<i class="fas fa-play"></i> Start Auto-Refresh';
-        toggleBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
-        toggleBtn.classList.add('bg-gray-600', 'hover:bg-gray-700');
-    } else {
-        startAutoRefresh();
-        isAutoRefreshEnabled = true;
-        toggleBtn.innerHTML = '<i class="fas fa-pause"></i> Auto-Refresh On';
-        toggleBtn.classList.remove('bg-gray-600', 'hover:bg-gray-700');
-        toggleBtn.classList.add('bg-green-600', 'hover:bg-green-700');
-    }
-}
-
-function startAutoRefresh() {
-    // Refresh every 15 seconds
-    autoRefreshInterval = setInterval(() => {
-        if (isAutoRefreshEnabled) {
-            refreshChatHistory();
-        }
-    }, 15000);
 }
 
 function viewConversation(phoneNumber) {
@@ -194,14 +158,5 @@ function deleteConversation(phoneNumber) {
         });
     }
 }
-
-// Start auto-refresh when page loads
-document.addEventListener('DOMContentLoaded', function() {
-    startAutoRefresh();
-    
-    // Add visual indicator for auto-refresh
-    const refreshButton = document.getElementById('refreshBtn');
-    refreshButton.title = 'Auto-refreshing every 15 seconds';
-});
 </script>
 {% endblock %}
