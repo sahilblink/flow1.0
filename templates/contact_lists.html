@@ -1,4 +1,3 @@
-
 {% extends "layout.html" %}
 
 {% block title %}Contact Lists - Blink.AI{% endblock %}
@@ -12,14 +11,8 @@
             <p class="text-gray-400">Manage your broadcast recipient lists</p>
         </div>
         <div class="flex items-center space-x-3">
-            <a href="/contacts" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
-                <i class="fas fa-upload text-sm"></i>
-                <span>Upload Excel</span>
-            </a>
-            <button id="addContactListBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
-                <i class="fas fa-plus text-sm"></i>
-                <span>Manual Entry</span>
-            </button>
+            
+            
         </div>
     </div>
 
@@ -135,9 +128,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Handle form submission
     contactListForm.addEventListener('submit', function(e) {
         e.preventDefault();
-        
+
         const formData = new FormData(contactListForm);
-        
+
         fetch('/api/contact-lists/create-manual', {
             method: 'POST',
             body: formData
