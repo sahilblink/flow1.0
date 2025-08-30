@@ -36,7 +36,7 @@
                     </div>
                     <span class="text-xl font-bold text-white">Blink.AI</span>
                 </div>
-                
+
             </div>
             <div class="flex items-center space-x-4">
                 <!-- WABA Selection Dropdown -->
@@ -102,10 +102,7 @@
                         <i class="fas fa-chart-bar w-5"></i>
                         <span>Analytics</span>
                     </a>
-                    <a href="{{ url_for('whatsapp.api_check') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.api_check' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-flask w-5"></i>
-                        <span>API Testing</span>
-                    </a>
+                    
                     <a href="{{ url_for('whatsapp.chat_history') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.chat_history' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-comments w-5"></i>
                         <span>Chat History</span>
