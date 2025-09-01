@@ -1309,6 +1309,7 @@ def api_refresh_all_templates():
     """Refresh all template statuses from Meta API"""
     try:
         from app.whatsapp.meta_api import refresh_templates_from_meta
+        from app.whatsapp.services import get_active_waba_id
         
         user_id = session.get('user_id')
         if not user_id:
