@@ -269,6 +269,78 @@ def export_conversation(phone_number):
         current_app.logger.error(f"❌ Export conversation error: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
+@bp.route('/export-all-conversations')
+def export_all_conversations():
+    """Export all conversations as CSV"""
+    try:
+        import csv
+        from io import StringIO
+        from collections import defaultdict
+        from flask import make_response
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'User not authenticated'}), 401
+        
+        # Get active WABA and filter messages
+        from app.whatsapp.services import get_active_waba_id
+        active_waba_id = get_active_waba_id()
+        
+        if active_waba_id:
+            all_chats = ChatLog.query.filter(
+                (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+            ).order_by(ChatLog.timestamp.desc()).all()
+        else:
+            all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
+        
+        if not all_chats:
+            return jsonify({'error': 'No conversations found'}), 404
+        
+        # Group conversations by phone number
+        phone_conversations = defaultdict(list)
+        for chat in all_chats:
+            customer_phone = chat.from_number if chat.role == 'user' else chat.to_number
+            if len(customer_phone) <= 15:  # Skip WABA IDs
+                phone_conversations[customer_phone].append(chat)
+        
+        # Prepare CSV data
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow(['Phone Number', 'Latest Message', 'Timestamp', 'Number of Messages'])
+        
+        # Process each conversation
+        for phone_number, chats in phone_conversations.items():
+            if not chats:
+                continue
+                
+            chats_sorted = sorted(chats, key=lambda x: x.timestamp, reverse=True)
+            latest_chat = chats_sorted[0]
+            
+            writer.writerow([
+                phone_number,
+                latest_chat.message[:150],  # Truncate long messages
+                latest_chat.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
+                len(chats)
+            ])
+        
+        # Prepare response
+        csv_content = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_content)
+        response.headers['Content-Disposition'] = f'attachment; filename=chat-history-export-{datetime.now().strftime("%Y%m%d-%H%M%S")}.csv'
+        response.headers['Content-Type'] = 'text/csv'
+        
+        current_app.logger.info(f"📄 Exported {len(phone_conversations)} conversations")
+        
+        return response
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Export all conversations error: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 @bp.route('/manage-phones')
 def manage_phones():
     """Manage phone numbers"""
