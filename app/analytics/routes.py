@@ -2,9 +2,10 @@
 Analytics Routes
 Dashboard and analytics endpoints
 """
-from flask import render_template, current_app, session
+from flask import render_template, current_app, session, request, jsonify
 from app.analytics import bp
 from app.analytics.services import get_dashboard_data
+from datetime import datetime, timedelta
 
 @bp.route('/dashboard')
 def dashboard():
@@ -153,3 +154,35 @@ def analytics():
             }
         }
         return render_template('analytics.html', metrics=metrics, error=str(e))
+
+@bp.route('/data')
+def analytics_data():
+    """API endpoint for filtered analytics data"""
+    try:
+        # Get range parameter
+        range_param = request.args.get('range', 'last_30_days')
+        
+        # Generate sample data based on range
+        if range_param == 'today':
+            dates = [(datetime.now() - timedelta(hours=i)).strftime('%H:%M') for i in range(23, -1, -1)]
+            messages = [5, 3, 2, 1, 0, 0, 1, 4, 8, 12, 15, 18, 22, 28, 25, 20, 18, 16, 14, 12, 8, 6, 4, 2]
+            users = [2, 1, 1, 0, 0, 0, 1, 2, 4, 5, 7, 8, 9, 12, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+        elif range_param == 'last_7_days':
+            dates = [(datetime.now() - timedelta(days=i)).strftime('%a') for i in range(6, -1, -1)]
+            messages = [32, 45, 38, 52, 47, 65, 58]
+            users = [8, 12, 10, 15, 13, 18, 16]
+        else:  # last_30_days (default)
+            dates = [(datetime.now() - timedelta(days=i)).strftime('%b %d') for i in range(29, -1, -1)]
+            messages = [45, 67, 89, 103, 92, 78, 85, 94, 88, 76, 82, 95, 87, 91, 83, 79, 86, 92, 88, 94, 87, 81, 85, 89, 93, 87, 84, 90, 86, 82]
+            users = [12, 18, 25, 31, 28, 22, 24, 29, 26, 21, 23, 30, 27, 28, 25, 22, 24, 28, 26, 29, 27, 23, 25, 28, 30, 27, 24, 29, 26, 24]
+        
+        return jsonify({
+            'dates': dates,
+            'messages': messages,
+            'users': users,
+            'range': range_param
+        })
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Analytics data error: {str(e)}")
+        return jsonify({'error': str(e)}), 500

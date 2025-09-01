@@ -30,10 +30,10 @@
         <!-- Date Range Filter -->
         <div class="relative">
             <label class="text-gray-400 text-sm mb-1 block">Date Range</label>
-            <select class="bg-gray-700 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8 min-w-[140px]">
+            <select id="dateRangeSelect" class="bg-gray-700 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8 min-w-[140px]">
                 <option value="today">Today</option>
-                <option value="7d">Last 7 Days</option>
-                <option value="30d" selected>Last 30 Days</option>
+                <option value="last_7_days">Last 7 Days</option>
+                <option value="last_30_days" selected>Last 30 Days</option>
             </select>
             <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none mt-5">
                 <i class="fas fa-chevron-down text-gray-400 text-sm"></i>
@@ -43,7 +43,7 @@
         
         <!-- Apply Button -->
         <div class="flex items-end">
-            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 mt-5">
+            <button id="applyFiltersBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 mt-5">
                 <i class="fas fa-search"></i>
                 <span>Apply</span>
             </button>
@@ -287,111 +287,160 @@
 <!-- Chart.js for Interactive Charts -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+let chatVolumeChart; // Global chart variable
+
 document.addEventListener('DOMContentLoaded', function() {
-    // Generate last 30 days of data from chat logs
     const ctx = document.getElementById('chatVolumeChart').getContext('2d');
     
-    // Get real-time chat data (last 30 days)
+    // Get initial chart data
     const chatData = {{ metrics.chat_volume_data | tojson }};
     
-    // Create interactive Chart.js chart
-    const chatVolumeChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: chatData.dates,
-            datasets: [{
-                label: 'Chat Messages',
-                data: chatData.messages,
-                borderColor: '#3B82F6',
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                borderWidth: 3,
-                fill: true,
-                tension: 0.4
-            }, {
-                label: 'Active Users',
-                data: chatData.users,
-                borderColor: '#10B981',
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                borderWidth: 2,
-                borderDash: [5, 5],
-                fill: false,
-                tension: 0.4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: false
-                },
-                tooltip: {
-                    enabled: true,
-                    mode: 'index',
-                    intersect: false,
-                    backgroundColor: 'rgba(31, 41, 55, 0.9)',
-                    titleColor: '#F3F4F6',
-                    bodyColor: '#F3F4F6',
-                    borderColor: '#4B5563',
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                    displayColors: true,
-                    callbacks: {
-                        title: function(context) {
-                            return '📅 ' + context[0].label;
-                        },
-                        label: function(context) {
-                            if (context.datasetIndex === 0) {
-                                return '💬 Messages: ' + context.parsed.y;
-                            } else {
-                                return '👤 Active Users: ' + context.parsed.y;
+    // Create Chart.js chart
+    function createChart(data) {
+        if (chatVolumeChart) {
+            chatVolumeChart.destroy();
+        }
+        
+        chatVolumeChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.dates,
+                datasets: [{
+                    label: 'Chat Messages',
+                    data: data.messages,
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }, {
+                    label: 'Active Users',
+                    data: data.users,
+                    borderColor: '#10B981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    fill: false,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        enabled: true,
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(31, 41, 55, 0.9)',
+                        titleColor: '#F3F4F6',
+                        bodyColor: '#F3F4F6',
+                        borderColor: '#4B5563',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        displayColors: true,
+                        callbacks: {
+                            title: function(context) {
+                                return '📅 ' + context[0].label;
+                            },
+                            label: function(context) {
+                                if (context.datasetIndex === 0) {
+                                    return '💬 Messages: ' + context.parsed.y;
+                                } else {
+                                    return '👤 Active Users: ' + context.parsed.y;
+                                }
                             }
                         }
                     }
-                }
-            },
-            scales: {
-                x: {
-                    display: true,
-                    grid: {
-                        color: 'rgba(55, 65, 81, 0.3)',
-                        drawBorder: false
+                },
+                scales: {
+                    x: {
+                        display: true,
+                        grid: {
+                            color: 'rgba(55, 65, 81, 0.3)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#9CA3AF',
+                            maxTicksLimit: 7
+                        }
                     },
-                    ticks: {
-                        color: '#9CA3AF',
-                        maxTicksLimit: 7
+                    y: {
+                        display: true,
+                        grid: {
+                            color: 'rgba(55, 65, 81, 0.3)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#9CA3AF',
+                            beginAtZero: true
+                        }
                     }
                 },
-                y: {
-                    display: true,
-                    grid: {
-                        color: 'rgba(55, 65, 81, 0.3)',
-                        drawBorder: false
-                    },
-                    ticks: {
-                        color: '#9CA3AF',
-                        beginAtZero: true
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                },
+                hover: {
+                    mode: 'nearest',
+                    intersect: false
+                }
+            }
+        });
+    }
+    
+    // Initialize chart with default data
+    createChart(chatData);
+    
+    // Function to fetch and update chart data
+    function updateChartData() {
+        const selectedRange = document.getElementById('dateRangeSelect').value;
+        const applyBtn = document.getElementById('applyFiltersBtn');
+        
+        // Show loading state
+        const originalText = applyBtn.innerHTML;
+        applyBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
+        applyBtn.disabled = true;
+        
+        fetch(`/analytics/data?range=${selectedRange}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    console.error('Error fetching data:', data.error);
+                    return;
+                }
+                
+                // Update chart with new data
+                createChart(data);
+                
+                // Update the time indicator text based on range
+                const timeIndicator = document.querySelector('.text-gray-400 span');
+                if (timeIndicator) {
+                    if (selectedRange === 'today') {
+                        timeIndicator.textContent = 'Today';
+                    } else if (selectedRange === 'last_7_days') {
+                        timeIndicator.textContent = 'Last 7 days';
+                    } else {
+                        timeIndicator.textContent = 'Last 30 days';
                     }
                 }
-            },
-            interaction: {
-                mode: 'nearest',
-                axis: 'x',
-                intersect: false
-            },
-            hover: {
-                mode: 'nearest',
-                intersect: false
-            }
-        }
-    });
+            })
+            .catch(error => {
+                console.error('Error fetching analytics data:', error);
+            })
+            .finally(() => {
+                // Reset button state
+                applyBtn.innerHTML = originalText;
+                applyBtn.disabled = false;
+            });
+    }
     
-    // Auto-refresh chart every 30 seconds
-    setInterval(function() {
-        // In a real app, you'd fetch new data from an API endpoint
-        // For now, we'll just update the chart with current data
-        chatVolumeChart.update();
-    }, 30000);
+    // Add event listener for Apply button
+    document.getElementById('applyFiltersBtn').addEventListener('click', updateChartData);
 });
 </script>
 {% endblock %}
