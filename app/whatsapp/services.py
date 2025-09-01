@@ -748,7 +748,7 @@ def calculate_dashboard_metrics():
         
         # For now, return sample metrics
         # In production, this would calculate real metrics from the database
-        return {
+        metrics = {
             'total_conversations': total_conversations or 47,
             'active_flows': 3,
             'success_rate': 94.2,
@@ -767,9 +767,12 @@ def calculate_dashboard_metrics():
                 'users': [12, 15, 11, 18, 13, 8, 10]
             }
         }
+        
+        return {'metrics': metrics}
+        
     except Exception as e:
         current_app.logger.error(f"❌ Error calculating dashboard metrics: {str(e)}")
-        return {
+        metrics = {
             'total_conversations': 0,
             'active_flows': 0,
             'success_rate': 0.0,
@@ -788,6 +791,8 @@ def calculate_dashboard_metrics():
                 'users': [0]
             }
         }
+        
+        return {'metrics': metrics}
 
 def process_template_status_update(status_data):
     """Process template status update webhook from Meta"""
