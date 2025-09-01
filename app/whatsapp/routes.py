@@ -5,7 +5,10 @@ Handles webhook endpoints, messaging, and WhatsApp Business API integration
 import json
 import uuid
 import requests
-from flask import request, jsonify, current_app, render_template, session, flash, redirect, url_for
+import csv
+import io
+from datetime import datetime
+from flask import request, jsonify, current_app, render_template, session, flash, redirect, url_for, make_response
 from app.whatsapp import bp
 from app.models import ChatLog
 from app.whatsapp.services import process_webhook, send_message, verify_webhook, get_current_waba_phone_number
@@ -47,7 +50,6 @@ def chat_history():
     """Display chat history grouped by phone number conversations, filtered by selected WABA"""
     try:
         from collections import defaultdict
-        from datetime import datetime
         from app.whatsapp.services import get_waba_options_for_user, get_active_waba_id
         from app.models import PhoneNumber, WhatsAppBusinessAccount
         
@@ -55,6 +57,16 @@ def chat_history():
         if not user_id:
             flash('Please log in to view chat history', 'error')
             return redirect(url_for('auth.login'))
+        
+        # Get pagination parameters from query string
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 20, type=int)
+        
+        # Validate pagination parameters
+        if page < 1:
+            page = 1
+        if per_page not in [10, 20, 50, 100]:
+            per_page = 20
         
         # Get active WABA and its phone numbers for filtering
         active_waba_id = get_active_waba_id()
@@ -133,6 +145,19 @@ def chat_history():
         # Sort conversations by latest message time
         conversations.sort(key=lambda x: x['latest_timestamp'], reverse=True)
         
+        # Apply pagination if this is not the initial page load
+        total_conversations = len(conversations)
+        total_pages = (total_conversations + per_page - 1) // per_page if total_conversations > 0 else 1
+        
+        # For initial page load, don't paginate (show all conversations)
+        # Pagination will be handled by JavaScript for subsequent requests
+        if 'page' not in request.args:
+            paginated_conversations = conversations
+        else:
+            start_index = (page - 1) * per_page
+            end_index = start_index + per_page
+            paginated_conversations = conversations[start_index:end_index]
+        
         current_app.logger.info(f"📊 Processed {len(conversations)} conversations from {len(all_chats)} messages")
         
         # Get WABA options for dropdown and current phone number
@@ -140,11 +165,14 @@ def chat_history():
         waba_phone_number = get_current_waba_phone_number()
         
         return render_template('chat_history.html', 
-                             conversations=conversations,
+                             conversations=paginated_conversations,
                              waba_options=waba_options,
                              active_waba_id=active_waba_id,
                              total_messages=len(all_chats),
-                             total_conversations=len(conversations),
+                             total_conversations=total_conversations,
+                             current_page=page,
+                             per_page=per_page,
+                             total_pages=total_pages,
                              waba_phone_number=waba_phone_number,
                              user_email=session.get('user_email', 'Unknown'))
         
@@ -161,6 +189,167 @@ def chat_history():
                              waba_phone_number=None,
                              error=str(e), 
                              user_email=session.get('user_email', 'Unknown'))
+
+@bp.route('/export-all-conversations')
+def export_all_conversations():
+    """Export all conversations as CSV file"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'User not authenticated'}), 401
+        
+        from app.whatsapp.services import get_active_waba_id
+        active_waba_id = get_active_waba_id()
+        
+        # Get all chat messages for the active WABA
+        if active_waba_id:
+            all_chats = ChatLog.query.filter(
+                (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+            ).order_by(ChatLog.timestamp.desc()).all()
+        else:
+            all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
+        
+        if not all_chats:
+            return jsonify({'error': 'No conversations found to export'}), 404
+        
+        # Create CSV content
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow(['Timestamp', 'From Number', 'To Number', 'Role', 'Message', 'Message Type'])
+        
+        # Write data
+        for chat in all_chats:
+            writer.writerow([
+                chat.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
+                chat.from_number,
+                chat.to_number,
+                chat.role,
+                chat.message,
+                chat.message_type or 'text'
+            ])
+        
+        # Prepare response
+        csv_content = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_content)
+        response.headers['Content-Disposition'] = f'attachment; filename=whatsapp-all-conversations-{datetime.now().strftime("%Y%m%d")}.csv'
+        response.headers['Content-Type'] = 'text/csv'
+        
+        current_app.logger.info(f"📄 Exported {len(all_chats)} conversations")
+        
+        return response
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Export all conversations error: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+@bp.route('/chat-history-api')
+def chat_history_api():
+    """API endpoint for paginated chat history"""
+    try:
+        from collections import defaultdict
+        from app.whatsapp.services import get_active_waba_id
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        # Get pagination parameters
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 20, type=int)
+        
+        # Validate pagination parameters
+        if page < 1:
+            page = 1
+        if per_page not in [10, 20, 50, 100]:
+            per_page = 20
+        
+        # Get active WABA ID
+        active_waba_id = get_active_waba_id()
+        
+        # Get total count first
+        if active_waba_id:
+            total_chats = ChatLog.query.filter(
+                (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+            ).all()
+        else:
+            total_chats = ChatLog.query.all()
+        
+        if not total_chats:
+            return jsonify({
+                'success': True,
+                'conversations': [],
+                'total_conversations': 0,
+                'current_page': page,
+                'per_page': per_page,
+                'total_pages': 0
+            })
+        
+        # Group chats by phone number
+        phone_conversations = defaultdict(list)
+        
+        for chat in total_chats:
+            customer_phone = chat.from_number if chat.role == 'user' else chat.to_number
+            if len(customer_phone) > 15:
+                continue
+            phone_conversations[customer_phone].append(chat)
+        
+        # Create conversation summaries
+        all_conversations = []
+        for phone_number, chats in phone_conversations.items():
+            if not chats:
+                continue
+                
+            chats_sorted = sorted(chats, key=lambda x: x.timestamp, reverse=True)
+            latest_chat = chats_sorted[0]
+            
+            user_messages = len([c for c in chats if c.role == 'user'])
+            bot_messages = len([c for c in chats if c.role == 'bot'])
+            total_messages = user_messages + bot_messages
+            
+            conversation_summary = {
+                'phone_number': phone_number,
+                'latest_message': latest_chat.message[:150],
+                'latest_timestamp': latest_chat.timestamp.isoformat(),
+                'formatted_time': latest_chat.timestamp.strftime('%b %d, %Y at %I:%M %p'),
+                'message_count': total_messages,
+                'last_role': latest_chat.role,
+                'user_message_count': user_messages,
+                'bot_message_count': bot_messages
+            }
+            all_conversations.append(conversation_summary)
+        
+        # Sort by latest message time
+        all_conversations.sort(key=lambda x: x['latest_timestamp'], reverse=True)
+        
+        # Apply pagination
+        total_conversations = len(all_conversations)
+        total_pages = (total_conversations + per_page - 1) // per_page
+        
+        start_index = (page - 1) * per_page
+        end_index = start_index + per_page
+        paginated_conversations = all_conversations[start_index:end_index]
+        
+        current_app.logger.info(f"📊 API: Page {page}/{total_pages}, showing {len(paginated_conversations)} of {total_conversations} conversations")
+        
+        return jsonify({
+            'success': True,
+            'conversations': paginated_conversations,
+            'total_conversations': total_conversations,
+            'current_page': page,
+            'per_page': per_page,
+            'total_pages': total_pages
+        })
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Chat history API error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
 @bp.route('/chat-conversation/<phone_number>')
 def chat_conversation(phone_number):

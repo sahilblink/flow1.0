@@ -1,3 +1,4 @@
+
 {% extends "layout.html" %}
 
 {% block title %}Chat History - Blink.AI{% endblock %}
@@ -21,14 +22,14 @@
             </button>
 
             <!-- Export Button -->
-            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
-                <i class="fas fa-download"></i>
+            <button id="exportBtn" onclick="exportAllConversations()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                <i class="fas fa-download" id="exportIcon"></i>
                 <span>Export</span>
             </button>
 
             <!-- Results Per Page Dropdown -->
             <div class="relative">
-                <select class="bg-gray-700 border border-gray-600 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8">
+                <select id="paginationSelect" onchange="handlePaginationChange()" class="bg-gray-700 border border-gray-600 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8">
                     <option value="10">10 per page</option>
                     <option value="20" selected>20 per page</option>
                     <option value="50">50 per page</option>
@@ -44,74 +45,76 @@
 
 <!-- Main Content -->
 <div class="bg-gray-800 rounded-xl border border-gray-700 min-h-96">
-    {% if conversations and conversations|length > 0 %}
-        <!-- Conversations List -->
-        <div class="p-6">
-            <div class="space-y-4">
-                {% for conversation in conversations %}
-                    <div class="bg-gray-700 rounded-lg p-4 border border-gray-600 hover:bg-gray-650 transition-colors">
-                        <div class="flex items-start justify-between">
-                            <div class="flex-1">
-                                <div class="flex items-center space-x-3 mb-2">
-                                    <div class="flex items-center space-x-2">
-                                        <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                                            <i class="fas fa-user text-white text-sm"></i>
-                                        </div>
-                                        <div>
-                                            <span class="text-white font-medium">{{ conversation.phone_number }}</span>
-                                            <div class="text-gray-400 text-sm">{{ conversation.message_count }} messages</div>
+    <div id="conversationsContainer">
+        {% if conversations and conversations|length > 0 %}
+            <!-- Conversations List -->
+            <div class="p-6">
+                <div class="space-y-4" id="conversationsList">
+                    {% for conversation in conversations %}
+                        <div class="bg-gray-700 rounded-lg p-4 border border-gray-600 hover:bg-gray-650 transition-colors">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <div class="flex items-center space-x-2">
+                                            <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                                                <i class="fas fa-user text-white text-sm"></i>
+                                            </div>
+                                            <div>
+                                                <span class="text-white font-medium">{{ conversation.phone_number }}</span>
+                                                <div class="text-gray-400 text-sm">{{ conversation.message_count }} messages</div>
+                                            </div>
                                         </div>
                                     </div>
+                                    <div class="text-gray-300 text-sm mb-1">Latest message:</div>
+                                    <div class="text-white">{{ conversation.latest_message[:100] }}{% if conversation.latest_message|length > 100 %}...{% endif %}</div>
                                 </div>
-                                <div class="text-gray-300 text-sm mb-1">Latest message:</div>
-                                <div class="text-white">{{ conversation.latest_message[:100] }}{% if conversation.latest_message|length > 100 %}...{% endif %}</div>
-                            </div>
-                            <div class="text-right flex flex-col items-end space-y-2">
-                                <div class="text-gray-400 text-sm">{{ conversation.formatted_time }}</div>
-                                {% if conversation.last_role == 'user' %}
-                                    <div class="mt-1 px-2 py-1 bg-blue-600 text-white text-xs rounded">User message</div>
-                                {% else %}
-                                    <div class="mt-1 px-2 py-1 bg-green-600 text-white text-xs rounded">Bot reply</div>
-                                {% endif %}
-                                
-                                <!-- Action buttons -->
-                                <div class="flex items-center space-x-2">
-                                    <button onclick="viewConversation('{{ conversation.phone_number }}')" 
-                                            class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs transition-colors">
-                                        <i class="fas fa-eye"></i> View
-                                    </button>
-                                    <button onclick="deleteConversation('{{ conversation.phone_number }}')" 
-                                            class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs transition-colors">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
+                                <div class="text-right flex flex-col items-end space-y-2">
+                                    <div class="text-gray-400 text-sm">{{ conversation.formatted_time }}</div>
+                                    {% if conversation.last_role == 'user' %}
+                                        <div class="mt-1 px-2 py-1 bg-blue-600 text-white text-xs rounded">User message</div>
+                                    {% else %}
+                                        <div class="mt-1 px-2 py-1 bg-green-600 text-white text-xs rounded">Bot reply</div>
+                                    {% endif %}
+                                    
+                                    <!-- Action buttons -->
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="viewConversation('{{ conversation.phone_number }}')" 
+                                                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs transition-colors">
+                                            <i class="fas fa-eye"></i> View
+                                        </button>
+                                        <button onclick="deleteConversation('{{ conversation.phone_number }}')" 
+                                                class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs transition-colors">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                {% endfor %}
-            </div>
+                    {% endfor %}
+                </div>
 
-            <div class="mt-6 flex justify-between items-center">
-                <p class="text-gray-400 text-sm">
-                    Showing {{ conversations|length }} conversations
-                </p>
-                <p class="text-gray-400 text-sm">
-                    Click on any conversation to view full chat history
+                <div class="mt-6 flex justify-between items-center">
+                    <p class="text-gray-400 text-sm" id="conversationCount">
+                        Showing {{ conversations|length }} conversations
+                    </p>
+                    <p class="text-gray-400 text-sm">
+                        Click on any conversation to view full chat history
+                    </p>
+                </div>
+            </div>
+        {% else %}
+            <!-- Empty State -->
+            <div class="flex flex-col items-center justify-center py-16">
+                <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-comments text-gray-400 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-white mb-2">No conversations found</h3>
+                <p class="text-gray-400 text-center max-w-md">
+                    No conversations have been started yet. Messages will appear here when users start chatting.
                 </p>
             </div>
-        </div>
-    {% else %}
-        <!-- Empty State -->
-        <div class="flex flex-col items-center justify-center py-16">
-            <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
-                <i class="fas fa-comments text-gray-400 text-2xl"></i>
-            </div>
-            <h3 class="text-xl font-semibold text-white mb-2">No conversations found</h3>
-            <p class="text-gray-400 text-center max-w-md">
-                No conversations have been started yet. Messages will appear here when users start chatting.
-            </p>
-        </div>
-    {% endif %}
+        {% endif %}
+    </div>
 </div>
 
 <!-- Bottom-Right Footer -->
@@ -122,6 +125,10 @@
 </div>
 
 <script>
+// Current pagination state
+let currentPage = 1;
+let currentPerPage = 20;
+
 function refreshChatHistory() {
     const refreshIcon = document.getElementById('refreshIcon');
     refreshIcon.classList.add('fa-spin');
@@ -129,6 +136,161 @@ function refreshChatHistory() {
     setTimeout(() => {
         window.location.reload();
     }, 500);
+}
+
+function exportAllConversations() {
+    const exportBtn = document.getElementById('exportBtn');
+    const exportIcon = document.getElementById('exportIcon');
+    
+    // Show loading state
+    exportBtn.disabled = true;
+    exportIcon.classList.remove('fa-download');
+    exportIcon.classList.add('fa-spinner', 'fa-spin');
+    
+    // Trigger download
+    window.location.href = '/whatsapp/export-all-conversations';
+    
+    // Reset button state after a delay
+    setTimeout(() => {
+        exportBtn.disabled = false;
+        exportIcon.classList.remove('fa-spinner', 'fa-spin');
+        exportIcon.classList.add('fa-download');
+    }, 2000);
+}
+
+function handlePaginationChange() {
+    const select = document.getElementById('paginationSelect');
+    const perPage = parseInt(select.value);
+    
+    if (perPage !== currentPerPage) {
+        currentPerPage = perPage;
+        currentPage = 1; // Reset to first page
+        loadPaginatedConversations();
+    }
+}
+
+function loadPaginatedConversations() {
+    // Show loading state
+    const container = document.getElementById('conversationsContainer');
+    container.innerHTML = `
+        <div class="flex items-center justify-center py-16">
+            <div class="text-center">
+                <i class="fas fa-spinner fa-spin text-blue-400 text-3xl mb-4"></i>
+                <p class="text-gray-400">Loading conversations...</p>
+            </div>
+        </div>
+    `;
+    
+    // Make AJAX request for paginated data
+    fetch(`/whatsapp/chat-history-api?page=${currentPage}&per_page=${currentPerPage}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateConversationsDisplay(data.conversations, data.total_conversations);
+            } else {
+                showErrorState(data.error || 'Failed to load conversations');
+            }
+        })
+        .catch(error => {
+            console.error('Error loading conversations:', error);
+            showErrorState('Network error occurred');
+        });
+}
+
+function updateConversationsDisplay(conversations, totalCount) {
+    const container = document.getElementById('conversationsContainer');
+    
+    if (conversations.length === 0) {
+        container.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-16">
+                <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-comments text-gray-400 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-white mb-2">No conversations found</h3>
+                <p class="text-gray-400 text-center max-w-md">
+                    No conversations have been started yet. Messages will appear here when users start chatting.
+                </p>
+            </div>
+        `;
+        return;
+    }
+    
+    let conversationsHtml = `
+        <div class="p-6">
+            <div class="space-y-4" id="conversationsList">
+    `;
+    
+    conversations.forEach(conversation => {
+        const badgeClass = conversation.last_role === 'user' ? 'bg-blue-600' : 'bg-green-600';
+        const badgeText = conversation.last_role === 'user' ? 'User message' : 'Bot reply';
+        
+        conversationsHtml += `
+            <div class="bg-gray-700 rounded-lg p-4 border border-gray-600 hover:bg-gray-650 transition-colors">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-3 mb-2">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-white text-sm"></i>
+                                </div>
+                                <div>
+                                    <span class="text-white font-medium">${conversation.phone_number}</span>
+                                    <div class="text-gray-400 text-sm">${conversation.message_count} messages</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-gray-300 text-sm mb-1">Latest message:</div>
+                        <div class="text-white">${conversation.latest_message.substring(0, 100)}${conversation.latest_message.length > 100 ? '...' : ''}</div>
+                    </div>
+                    <div class="text-right flex flex-col items-end space-y-2">
+                        <div class="text-gray-400 text-sm">${conversation.formatted_time}</div>
+                        <div class="mt-1 px-2 py-1 ${badgeClass} text-white text-xs rounded">${badgeText}</div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="viewConversation('${conversation.phone_number}')" 
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs transition-colors">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                            <button onclick="deleteConversation('${conversation.phone_number}')" 
+                                    class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs transition-colors">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    conversationsHtml += `
+            </div>
+            <div class="mt-6 flex justify-between items-center">
+                <p class="text-gray-400 text-sm" id="conversationCount">
+                    Showing ${conversations.length} of ${totalCount} conversations
+                </p>
+                <p class="text-gray-400 text-sm">
+                    Click on any conversation to view full chat history
+                </p>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = conversationsHtml;
+}
+
+function showErrorState(errorMessage) {
+    const container = document.getElementById('conversationsContainer');
+    container.innerHTML = `
+        <div class="flex flex-col items-center justify-center py-16">
+            <div class="w-16 h-16 bg-red-700 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-exclamation-triangle text-red-400 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-white mb-2">Error Loading Conversations</h3>
+            <p class="text-gray-400 text-center max-w-md">${errorMessage}</p>
+            <button onclick="window.location.reload()" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+                Try Again
+            </button>
+        </div>
+    `;
 }
 
 function viewConversation(phoneNumber) {
@@ -147,7 +309,7 @@ function deleteConversation(phoneNumber) {
         .then(data => {
             if (data.success) {
                 alert('Conversation deleted successfully');
-                window.location.reload();
+                loadPaginatedConversations(); // Reload current page instead of full refresh
             } else {
                 alert('Error deleting conversation: ' + (data.error || 'Unknown error'));
             }
