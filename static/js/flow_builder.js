@@ -3775,6 +3775,115 @@ class FlowchartBuilder {
         drawer.classList.add('translate-x-full');
         drawer.classList.remove('translate-x-0');
     }
+
+    hideAllActionButtons() {
+        console.log('Hiding all action buttons...');
+        // Hide any floating action buttons or toolbars that might conflict
+        const actionButtons = document.querySelectorAll('.floating-action-buttons, .node-toolbar');
+        actionButtons.forEach(btn => {
+            if (btn.style) {
+                btn.style.display = 'none';
+            }
+        });
+    }
+
+    switchEdgeEditorTab(tabName) {
+        console.log('Switching to edge editor tab:', tabName);
+        
+        // Handle tab switching
+        const pathwayTab = document.getElementById('pathwayLabelTab');
+        const advancedTab = document.getElementById('advancedSettingsTab');
+        const pathwayContent = document.getElementById('pathwayLabelContent');
+        const advancedContent = document.getElementById('advancedSettingsContent');
+
+        if (tabName === 'pathway') {
+            if (pathwayTab) {
+                pathwayTab.classList.add('text-white', 'border-purple-600');
+                pathwayTab.classList.remove('text-gray-400');
+            }
+            if (advancedTab) {
+                advancedTab.classList.add('text-gray-400');
+                advancedTab.classList.remove('text-white', 'border-purple-600');
+            }
+            if (pathwayContent) pathwayContent.classList.remove('hidden');
+            if (advancedContent) advancedContent.classList.add('hidden');
+        } else if (tabName === 'advanced') {
+            if (advancedTab) {
+                advancedTab.classList.add('text-white', 'border-purple-600');
+                advancedTab.classList.remove('text-gray-400');
+            }
+            if (pathwayTab) {
+                pathwayTab.classList.add('text-gray-400');
+                pathwayTab.classList.remove('text-white', 'border-purple-600');
+            }
+            if (advancedContent) advancedContent.classList.remove('hidden');
+            if (pathwayContent) pathwayContent.classList.add('hidden');
+        }
+    }
+
+    renderConditions(conditions = []) {
+        console.log('Rendering conditions:', conditions);
+        const conditionsContainer = document.getElementById('conditionsContainer');
+        if (!conditionsContainer) {
+            console.warn('Conditions container not found');
+            return;
+        }
+
+        // Clear existing conditions
+        conditionsContainer.innerHTML = '';
+
+        // Render each condition
+        conditions.forEach((condition, index) => {
+            this.addConditionToUI(condition, index);
+        });
+
+        // If no conditions exist, show empty state
+        if (conditions.length === 0) {
+            const emptyState = document.createElement('div');
+            emptyState.className = 'text-center text-gray-400 text-sm py-4';
+            emptyState.textContent = 'No conditions added yet. Click "Add Condition" to get started.';
+            conditionsContainer.appendChild(emptyState);
+        }
+    }
+
+    addConditionToUI(condition = {}, index = 0) {
+        const conditionsContainer = document.getElementById('conditionsContainer');
+        const template = document.getElementById('conditionTemplate');
+        
+        if (!conditionsContainer || !template) {
+            console.warn('Conditions container or template not found');
+            return;
+        }
+
+        // Clone the template
+        const conditionElement = template.firstElementChild.cloneNode(true);
+        
+        // Set up the condition data
+        const operatorSelect = conditionElement.querySelector('.condition-operator-select');
+        const variableSelect = conditionElement.querySelector('.condition-variable-select');
+        const valueInput = conditionElement.querySelector('.condition-value-input');
+        const logicSelect = conditionElement.querySelector('.condition-logic-select');
+
+        if (operatorSelect) operatorSelect.value = condition.operator || 'equals';
+        if (variableSelect) variableSelect.value = condition.variable || '';
+        if (valueInput) valueInput.value = condition.value || '';
+        if (logicSelect) logicSelect.value = condition.logic || 'AND';
+
+        // Add delete handler
+        const deleteBtn = conditionElement.querySelector('.delete-condition-btn');
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', () => {
+                conditionElement.remove();
+                // Re-render to update empty state if needed
+                const remaining = conditionsContainer.querySelectorAll('.condition-item');
+                if (remaining.length === 0) {
+                    this.renderConditions([]);
+                }
+            });
+        }
+
+        conditionsContainer.appendChild(conditionElement);
+    }
 }
 
 // Initialize flowchart builder when DOM is loaded
