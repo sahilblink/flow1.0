@@ -2532,30 +2532,58 @@ class FlowchartBuilder {
             const labelX = (sourceX + targetX) / 2;
             const labelY = (sourceY + targetY) / 2;
 
-            // Create background rectangle for label
+            // Create background rectangle for label (wider to accommodate pencil icon)
             const labelBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-            labelBg.setAttribute('x', labelX - 40);
+            labelBg.setAttribute('x', labelX - 50);
             labelBg.setAttribute('y', labelY - 10);
-            labelBg.setAttribute('width', 80);
+            labelBg.setAttribute('width', 100);
             labelBg.setAttribute('height', 20);
             labelBg.setAttribute('fill', '#374151');
             labelBg.setAttribute('rx', 4);
             labelBg.setAttribute('stroke', '#6b7280');
             labelBg.setAttribute('stroke-width', '1');
 
-            // Create label text
+            // Create label text (positioned slightly to the left to make room for icon)
             const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            labelText.setAttribute('x', labelX);
+            labelText.setAttribute('x', labelX - 8);
             labelText.setAttribute('y', labelY + 4);
             labelText.setAttribute('text-anchor', 'middle');
             labelText.setAttribute('fill', '#f9fafb');
             labelText.setAttribute('font-size', '12');
             labelText.textContent = edge.data.label;
 
+            // Create pencil icon
+            const pencilIcon = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            pencilIcon.setAttribute('x', labelX + 25);
+            pencilIcon.setAttribute('y', labelY + 4);
+            pencilIcon.setAttribute('text-anchor', 'middle');
+            pencilIcon.setAttribute('fill', '#9ca3af');
+            pencilIcon.setAttribute('font-size', '10');
+            pencilIcon.setAttribute('font-family', 'FontAwesome');
+            pencilIcon.textContent = '✏️';
+            pencilIcon.style.cursor = 'pointer';
+            pencilIcon.classList.add('edge-pencil-icon');
+
+            // Add hover effect to pencil icon
+            pencilIcon.addEventListener('mouseenter', () => {
+                pencilIcon.setAttribute('fill', '#ffffff');
+            });
+            pencilIcon.addEventListener('mouseleave', () => {
+                pencilIcon.setAttribute('fill', '#9ca3af');
+            });
+
             labelGroup.appendChild(labelBg);
             labelGroup.appendChild(labelText);
+            labelGroup.appendChild(pencilIcon);
 
-            // Add click handler for label
+            // Add click handler specifically to the pencil icon
+            pencilIcon.addEventListener('click', (e) => {
+                e.stopPropagation();
+                console.log('🖊️ Pencil icon clicked for edge:', edge.id);
+                this.editEdge(edge.id);
+            });
+
+            // Also add click handler to the entire label for backward compatibility
             labelGroup.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.editEdge(edge.id);
@@ -3549,14 +3577,16 @@ class FlowchartBuilder {
     }
 
     editEdge(edgeId) {
+        console.log('🎯 editEdge called with ID:', edgeId);
         const edge = this.edges.find(e => e.id === edgeId);
         if (!edge) {
             console.error('Edge not found:', edgeId);
+            this.showNotification('❌ Edge not found', 'error');
             return;
         }
 
-        console.log('Editing edge:', edge);
-        console.log('Edge conditions:', edge.data.condition);
+        console.log('✅ Found edge:', edge);
+        console.log('Edge data:', edge.data);
 
         // Close any open edit modal
         const existingModal = document.getElementById('editNodeModal');
@@ -3568,28 +3598,49 @@ class FlowchartBuilder {
         // Hide all action buttons to prevent conflicts
         this.hideAllActionButtons();
 
+        // Set current edge being edited
         this.currentEdgeEditing = edgeId;
 
-        // Load basic edge data
+        // Get the drawer element
+        const drawer = document.getElementById('edgeEditorDrawer');
+        if (!drawer) {
+            console.error('❌ Edge editor drawer not found!');
+            this.showNotification('❌ Edge editor not available', 'error');
+            return;
+        }
+
+        // Load basic edge data into form inputs
         const edgeLabelInput = document.getElementById('edgeLabelInput');
         const edgeDescriptionInput = document.getElementById('edgeDescriptionInput');
         const alwaysPickToggle = document.getElementById('alwaysPickToggle');
 
-        if (edgeLabelInput) edgeLabelInput.value = edge.data.label || '';
-        if (edgeDescriptionInput) edgeDescriptionInput.value = edge.data.description || '';
-        if (alwaysPickToggle) alwaysPickToggle.checked = edge.data.alwaysPick || false;
+        console.log('📝 Populating form inputs...');
+        if (edgeLabelInput) {
+            edgeLabelInput.value = edge.data.label || 'Default Pathway';
+            console.log('Set label input:', edgeLabelInput.value);
+        }
+        if (edgeDescriptionInput) {
+            edgeDescriptionInput.value = edge.data.description || '';
+            console.log('Set description input:', edgeDescriptionInput.value);
+        }
+        if (alwaysPickToggle) {
+            alwaysPickToggle.checked = edge.data.alwaysPick || false;
+            console.log('Set always pick toggle:', alwaysPickToggle.checked);
+        }
 
-        // Show drawer with slide-in animation first
-        const drawer = document.getElementById('edgeEditorDrawer');
+        // Show drawer with slide-in animation
+        console.log('🎬 Opening drawer...');
         drawer.classList.remove('translate-x-full');
         drawer.classList.add('translate-x-0');
 
-        // Switch to pathway tab first, then render conditions
+        // Switch to pathway tab first
         this.switchEdgeEditorTab('pathway');
 
         // Wait for drawer to be visible, then render conditions
         setTimeout(() => {
             this.renderConditions(edge.data.condition || []);
+            console.log('✅ Edge editor drawer opened successfully!');
+            this.showNotification(`🎯 Editing pathway: ${edge.data.label || 'Untitled'}`, 'info');
         }, 100);
     }
 
