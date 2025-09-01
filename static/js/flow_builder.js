@@ -2750,6 +2750,10 @@ class FlowchartBuilder {
         });
     }
 
+    editNode(nodeId) {
+        this.showEditNodeModal(nodeId);
+    }
+
     showEditNodeModal(nodeId) {
         console.log('🎯 Showing Edit Node modal for node:', nodeId);
 
