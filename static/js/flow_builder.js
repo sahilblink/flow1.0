@@ -1014,23 +1014,6 @@ class FlowchartBuilder {
         }
     }
 
-    editEdge(edgeId) {
-        console.log('Editing edge:', edgeId);
-        const edge = this.edges.find(e => e.id === edgeId);
-        if (!edge) {
-            console.error('Edge not found:', edgeId);
-            return;
-        }
-
-        // Simple prompt for now - can be enhanced with a proper modal later
-        const newLabel = prompt('Enter edge label:', edge.data.label || 'Default Pathway');
-        if (newLabel !== null) {
-            edge.data.label = newLabel;
-            this.renderAllEdges();
-            this.markAsUnsaved();
-            this.showNotification('Edge updated successfully!', 'success');
-        }
-    }
 
     async createInitialNodes() {
         console.log('createInitialNodes triggered - using EXACT Standard JSON structure');
