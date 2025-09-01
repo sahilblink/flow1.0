@@ -3614,7 +3614,7 @@ class FlowchartBuilder {
         // Show drawer with slide-in animation
         console.log('🎬 Opening drawer...');
         drawer.classList.remove('translate-x-full');
-        drawer.classList.add('translate-x-0');
+        drawer.classList.add('show-drawer');
 
         // Switch to pathway tab first
         this.switchEdgeEditorTab('pathway');
@@ -3806,8 +3806,8 @@ class FlowchartBuilder {
         console.log('Canceling edge editor...');
         this.currentEdgeEditing = null;
         const drawer = document.getElementById('edgeEditorDrawer');
+        drawer.classList.remove('show-drawer');
         drawer.classList.add('translate-x-full');
-        drawer.classList.remove('translate-x-0');
     }
 
     hideAllActionButtons() {
