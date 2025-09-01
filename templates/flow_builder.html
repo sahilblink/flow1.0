@@ -229,7 +229,8 @@ endblock %} {% block content %}
 <!-- Edge Editor Drawer -->
 <div
     id="edgeEditorDrawer"
-    class="fixed inset-y-0 right-0 w-96 bg-white shadow-xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col"
+    class="fixed inset-y-0 right-0 w-96 bg-white shadow-xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex-col"
+    style="display: none;"
 >
     <!-- Header -->
     <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
@@ -469,23 +470,38 @@ endblock %} {% block content %}
     /* Drawer Animation Helper Classes */
     .drawer-open {
         transform: translateX(0) !important;
+        display: flex !important;
     }
     
     .show-drawer {
         transform: translateX(0) !important;
+        display: flex !important;
     }
 
     .drawer-closed {
         transform: translateX(100%) !important;
     }
 
-    /* Ensure proper z-index layering for drawer */
+    /* Ensure proper z-index layering for all drawers */
+    #edgeEditorDrawer {
+        z-index: 10000 !important;
+    }
+    
     #nodeEditorDrawer {
         z-index: 10000 !important;
     }
 
     #nodeEditorDrawerContent {
         z-index: 10001 !important;
+    }
+
+    /* Ensure edge editor drawer visibility */
+    #edgeEditorDrawer.translate-x-0 {
+        display: flex !important;
+    }
+    
+    #edgeEditorDrawer.show-drawer {
+        display: flex !important;
     }
 </style>
 

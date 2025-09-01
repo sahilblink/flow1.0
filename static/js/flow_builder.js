@@ -2545,6 +2545,7 @@ class FlowchartBuilder {
             pencilIcon.setAttribute('font-family', 'FontAwesome');
             pencilIcon.textContent = '✏️';
             pencilIcon.style.cursor = 'pointer';
+            pencilIcon.style.pointerEvents = 'all'; // Ensure it receives clicks
             pencilIcon.classList.add('edge-pencil-icon');
 
             // Add hover effect to pencil icon
@@ -2555,20 +2556,22 @@ class FlowchartBuilder {
                 pencilIcon.setAttribute('fill', '#9ca3af');
             });
 
-            labelGroup.appendChild(labelBg);
-            labelGroup.appendChild(labelText);
-            labelGroup.appendChild(pencilIcon);
-
             // Add click handler specifically to the pencil icon
             pencilIcon.addEventListener('click', (e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 console.log('🖊️ Pencil icon clicked for edge:', edge.id);
                 this.editEdge(edge.id);
             });
 
+            labelGroup.appendChild(labelBg);
+            labelGroup.appendChild(labelText);
+            labelGroup.appendChild(pencilIcon);
+
             // Also add click handler to the entire label for backward compatibility
             labelGroup.addEventListener('click', (e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 this.editEdge(edge.id);
             });
 
@@ -3592,6 +3595,9 @@ class FlowchartBuilder {
             return;
         }
 
+        console.log('📊 Drawer element found:', drawer);
+        console.log('Drawer classes before opening:', drawer.className);
+
         // Load basic edge data into form inputs
         const edgeLabelInput = document.getElementById('edgeLabelInput');
         const edgeDescriptionInput = document.getElementById('edgeDescriptionInput');
@@ -3611,10 +3617,14 @@ class FlowchartBuilder {
             console.log('Set always pick toggle:', alwaysPickToggle.checked);
         }
 
-        // Show drawer with slide-in animation
+        // Show drawer with proper CSS classes
         console.log('🎬 Opening drawer...');
+        drawer.style.display = 'flex'; // Ensure it's displayed
         drawer.classList.remove('translate-x-full');
+        drawer.classList.add('translate-x-0');
         drawer.classList.add('show-drawer');
+        
+        console.log('Drawer classes after opening:', drawer.className);
 
         // Switch to pathway tab first
         this.switchEdgeEditorTab('pathway');
@@ -3806,8 +3816,15 @@ class FlowchartBuilder {
         console.log('Canceling edge editor...');
         this.currentEdgeEditing = null;
         const drawer = document.getElementById('edgeEditorDrawer');
-        drawer.classList.remove('show-drawer');
-        drawer.classList.add('translate-x-full');
+        if (drawer) {
+            drawer.classList.remove('show-drawer', 'translate-x-0');
+            drawer.classList.add('translate-x-full');
+            
+            // Hide the drawer completely after animation
+            setTimeout(() => {
+                drawer.style.display = 'none';
+            }, 300);
+        }
     }
 
     hideAllActionButtons() {
