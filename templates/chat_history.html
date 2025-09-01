@@ -21,14 +21,14 @@
             </button>
 
             <!-- Export Button -->
-            <button id="exportBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
-                <i class="fas fa-download" id="exportIcon"></i>
+            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                <i class="fas fa-download"></i>
                 <span>Export</span>
             </button>
 
             <!-- Results Per Page Dropdown -->
             <div class="relative">
-                <select id="paginationSelect" class="bg-gray-700 border border-gray-600 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8">
+                <select class="bg-gray-700 border border-gray-600 text-white px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8">
                     <option value="10">10 per page</option>
                     <option value="20" selected>20 per page</option>
                     <option value="50">50 per page</option>
@@ -47,9 +47,9 @@
     {% if conversations and conversations|length > 0 %}
         <!-- Conversations List -->
         <div class="p-6">
-            <div id="conversationsList" class="space-y-4">
+            <div class="space-y-4">
                 {% for conversation in conversations %}
-                    <div class="conversation-item bg-gray-700 rounded-lg p-4 border border-gray-600 hover:bg-gray-650 transition-colors">
+                    <div class="bg-gray-700 rounded-lg p-4 border border-gray-600 hover:bg-gray-650 transition-colors">
                         <div class="flex items-start justify-between">
                             <div class="flex-1">
                                 <div class="flex items-center space-x-3 mb-2">
@@ -122,23 +122,6 @@
 </div>
 
 <script>
-// Global variable for all conversation items
-let allConversations = [];
-let currentPage = 1;
-let itemsPerPage = 20;
-
-document.addEventListener('DOMContentLoaded', function() {
-    // Store all conversation items for pagination
-    allConversations = Array.from(document.querySelectorAll('.conversation-item'));
-    
-    // Add event listeners
-    document.getElementById('exportBtn').addEventListener('click', exportAllConversations);
-    document.getElementById('paginationSelect').addEventListener('change', handlePaginationChange);
-    
-    // Initialize pagination
-    handlePaginationChange();
-});
-
 function refreshChatHistory() {
     const refreshIcon = document.getElementById('refreshIcon');
     refreshIcon.classList.add('fa-spin');
@@ -146,126 +129,6 @@ function refreshChatHistory() {
     setTimeout(() => {
         window.location.reload();
     }, 500);
-}
-
-function exportAllConversations() {
-    const exportBtn = document.getElementById('exportBtn');
-    const exportIcon = document.getElementById('exportIcon');
-    
-    // Show loading state
-    const originalText = exportBtn.innerHTML;
-    exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
-    exportBtn.disabled = true;
-    
-    // Trigger download
-    window.location.href = '/whatsapp/export-all-conversations';
-    
-    // Reset button state after a delay
-    setTimeout(() => {
-        exportBtn.innerHTML = originalText;
-        exportBtn.disabled = false;
-    }, 2000);
-}
-
-function handlePaginationChange() {
-    const paginationSelect = document.getElementById('paginationSelect');
-    itemsPerPage = parseInt(paginationSelect.value);
-    currentPage = 1; // Reset to first page
-    
-    // Show/hide conversations based on pagination
-    showPage(currentPage);
-    updatePaginationInfo();
-}
-
-function showPage(page) {
-    const startIndex = (page - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    
-    allConversations.forEach((item, index) => {
-        if (index >= startIndex && index < endIndex) {
-            item.style.display = 'block';
-        } else {
-            item.style.display = 'none';
-        }
-    });
-    
-    currentPage = page;
-}
-
-function updatePaginationInfo() {
-    const totalItems = allConversations.length;
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
-    const startItem = (currentPage - 1) * itemsPerPage + 1;
-    const endItem = Math.min(currentPage * itemsPerPage, totalItems);
-    
-    // Update the info text
-    const infoElement = document.querySelector('.text-gray-400.text-sm');
-    if (infoElement && totalItems > 0) {
-        infoElement.textContent = `Showing ${startItem}-${endItem} of ${totalItems} conversations`;
-    }
-    
-    // Add pagination controls if needed (more than one page)
-    if (totalPages > 1) {
-        addPaginationControls(totalPages);
-    }
-}
-
-function addPaginationControls(totalPages) {
-    // Remove existing pagination if any
-    const existingPagination = document.getElementById('paginationControls');
-    if (existingPagination) {
-        existingPagination.remove();
-    }
-    
-    // Create pagination controls
-    const paginationContainer = document.createElement('div');
-    paginationContainer.id = 'paginationControls';
-    paginationContainer.className = 'flex justify-center mt-6 space-x-2';
-    
-    // Previous button
-    const prevBtn = document.createElement('button');
-    prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
-    prevBtn.className = `px-3 py-2 rounded-lg transition-colors ${currentPage === 1 ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-gray-700 hover:bg-gray-600 text-white'}`;
-    prevBtn.disabled = currentPage === 1;
-    prevBtn.onclick = () => {
-        if (currentPage > 1) {
-            showPage(currentPage - 1);
-            updatePaginationInfo();
-        }
-    };
-    paginationContainer.appendChild(prevBtn);
-    
-    // Page numbers (show current and adjacent pages)
-    const startPage = Math.max(1, currentPage - 2);
-    const endPage = Math.min(totalPages, currentPage + 2);
-    
-    for (let i = startPage; i <= endPage; i++) {
-        const pageBtn = document.createElement('button');
-        pageBtn.textContent = i;
-        pageBtn.className = `px-3 py-2 rounded-lg transition-colors ${i === currentPage ? 'bg-blue-600 text-white' : 'bg-gray-700 hover:bg-gray-600 text-white'}`;
-        pageBtn.onclick = () => {
-            showPage(i);
-            updatePaginationInfo();
-        };
-        paginationContainer.appendChild(pageBtn);
-    }
-    
-    // Next button
-    const nextBtn = document.createElement('button');
-    nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
-    nextBtn.className = `px-3 py-2 rounded-lg transition-colors ${currentPage === totalPages ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-gray-700 hover:bg-gray-600 text-white'}`;
-    nextBtn.disabled = currentPage === totalPages;
-    nextBtn.onclick = () => {
-        if (currentPage < totalPages) {
-            showPage(currentPage + 1);
-            updatePaginationInfo();
-        }
-    };
-    paginationContainer.appendChild(nextBtn);
-    
-    // Insert pagination controls after the conversations list
-    const conversationsList = document.getElementById('conversationsList');
-    conversationsList.parentNode.appendChild(paginationContainer);
 }
 
 function viewConversation(phoneNumber) {
