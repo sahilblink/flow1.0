@@ -1353,6 +1353,8 @@ def api_refresh_single_template(template_id):
     """Refresh single template status from Meta API"""
     try:
         from app.whatsapp.meta_api import refresh_single_template_from_meta
+        from app.whatsapp.services import get_active_waba_id
+        from app.models import WhatsAppTemplate
         
         user_id = session.get('user_id')
         if not user_id:

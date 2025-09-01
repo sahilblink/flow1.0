@@ -250,7 +250,7 @@
 
 
         function editTemplate(templateId) {
-            fetch(`/api/templates/edit/${templateId}`, {
+            fetch(`/whatsapp/api/templates/edit/${templateId}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -348,7 +348,7 @@
 
         function deleteTemplate(templateId, templateName) {
             if (confirm(`Are you sure you want to delete template "${templateName}"?\n\nThis action cannot be undone.`)) {
-                fetch(`/api/templates/delete/${templateId}`, {
+                fetch(`/whatsapp/api/templates/delete/${templateId}`, {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json',
@@ -357,16 +357,16 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        alert(data.message);
+                        showToast(data.message, 'success');
                         // Reload the page to show updated list
-                        window.location.reload();
+                        setTimeout(() => window.location.reload(), 1000);
                     } else {
-                        alert(`Error: ${data.error}`);
+                        showToast(`Error: ${data.error}`, 'error');
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert('Failed to delete template');
+                    showToast('Failed to delete template', 'error');
                 });
             }
         }
