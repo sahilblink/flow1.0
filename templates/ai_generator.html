@@ -124,7 +124,7 @@ function generateFlowchart(event) {
         return false;
     }
 
-    fetch('/generate-ai-flowchart', {
+    fetch('/flowcharts/generate-ai-flowchart', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
