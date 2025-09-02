@@ -76,49 +76,108 @@
 
     <div class="flex h-screen">
         <!-- Left Sidebar -->
-        <aside class="w-64 bg-gray-800 border-r border-gray-700 flex flex-col">
+        <aside id="sidebar" class="w-16 hover:w-64 bg-gray-800 border-r border-gray-700 flex flex-col transition-all duration-300 ease-in-out group overflow-hidden">
             <div class="flex-1 px-4 py-6">
                 <nav class="space-y-2">
-                    <a href="{{ url_for('main.home') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'main.home' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-home w-5"></i>
-                        <span>Home</span>
+                    <a href="{{ url_for('main.home') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'main.home' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Home">
+                        <i class="fas fa-home w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Home</span>
+                        <!-- Tooltip for collapsed state -->
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Home
+                        </div>
                     </a>
-                    <a href="{{ url_for('analytics.dashboard') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'analytics.dashboard' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-tachometer-alt w-5"></i>
-                        <span>Dashboard</span>
+                    
+                    <a href="{{ url_for('analytics.dashboard') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'analytics.dashboard' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Dashboard">
+                        <i class="fas fa-tachometer-alt w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Dashboard</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Dashboard
+                        </div>
                     </a>
-                    <a href="{{ url_for('flowcharts.flow_builder') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'flowcharts.flow_builder' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-project-diagram w-5"></i>
-                        <span>FlowchartBuilder</span>
+                    
+                    <a href="{{ url_for('flowcharts.flow_builder') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'flowcharts.flow_builder' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="FlowchartBuilder">
+                        <i class="fas fa-project-diagram w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">FlowchartBuilder</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            FlowchartBuilder
+                        </div>
                     </a>
-                    <a href="{{ url_for('analytics.analytics') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'analytics.analytics' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-chart-line w-5"></i>
-                        <span>Analytics</span>
+                    
+                    <a href="{{ url_for('analytics.analytics') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'analytics.analytics' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Analytics">
+                        <i class="fas fa-chart-line w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Analytics</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Analytics
+                        </div>
                     </a>
 
-                    <a href="{{ url_for('whatsapp.chat_history') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.chat_history' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-comments w-5"></i>
-                        <span>Chat History</span>
+                    <a href="{{ url_for('whatsapp.chat_history') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'whatsapp.chat_history' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Chat History">
+                        <i class="fas fa-comments w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Chat History</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Chat History
+                        </div>
                     </a>
-                    <a href="{{ url_for('auth.bm_accounts') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'auth.bm_accounts' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-building w-5"></i>
-                        <span>BM Accounts</span>
+                    
+                    <a href="{{ url_for('auth.bm_accounts') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'auth.bm_accounts' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="BM Accounts">
+                        <i class="fas fa-building w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">BM Accounts</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            BM Accounts
+                        </div>
                     </a>
-                    <a href="{{ url_for('whatsapp.manage_phones') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.manage_phones' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-phone-alt w-5"></i>
-                        <span>Manage Phone Numbers</span>
+                    
+                    <a href="{{ url_for('whatsapp.manage_phones') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'whatsapp.manage_phones' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Manage Phone Numbers">
+                        <i class="fas fa-phone-alt w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Manage Phone Numbers</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Manage Phone Numbers
+                        </div>
                     </a>
-                    <a href="{{ url_for('shopify.integration') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'shopify.integration' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-plug w-5"></i>
-                        <span>Select Integration</span>
+                    
+                    <a href="{{ url_for('shopify.integration') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'shopify.integration' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Select Integration">
+                        <i class="fas fa-plug w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Select Integration</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Select Integration
+                        </div>
                     </a>
-                    <a href="{{ url_for('whatsapp.campaigns') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.campaigns' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-bullhorn w-5"></i>
-                        <span>Campaigns</span>
+                    
+                    <a href="{{ url_for('whatsapp.campaigns') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'whatsapp.campaigns' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Campaigns">
+                        <i class="fas fa-bullhorn w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Campaigns</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Campaigns
+                        </div>
                     </a>
-                    <a href="{{ url_for('main.settings') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'main.settings' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
-                        <i class="fas fa-cog w-5"></i>
-                        <span>Settings</span>
+                    
+                    <a href="{{ url_for('main.settings') }}" 
+                       class="flex items-center px-3 py-2 {% if request.endpoint == 'main.settings' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
+                       title="Settings">
+                        <i class="fas fa-cog w-5 min-w-[20px]"></i>
+                        <span class="ml-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Settings</span>
+                        <div class="absolute left-full ml-2 px-2 py-1 bg-gray-700 text-white text-sm rounded opacity-0 group-hover/item:opacity-0 group-hover:group-hover/item:opacity-0 pointer-events-none transition-opacity duration-200 z-50 hidden group-[:not(:hover)]:group-hover/item:block">
+                            Settings
+                        </div>
                     </a>
                 </nav>
             </div>
