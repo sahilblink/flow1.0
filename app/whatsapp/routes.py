@@ -1091,6 +1091,7 @@ def api_contact_list_columns(contact_list_id):
     """API endpoint to get columns for a specific contact list"""
     try:
         from app.models import Contact
+        from sqlalchemy import inspect
         
         user_id = session.get('user_id')
         if not user_id:
@@ -1101,7 +1102,13 @@ def api_contact_list_columns(contact_list_id):
 
         current_app.logger.info(f"📋 Fetching columns for contact list {contact_list_id}")
 
-        # Get a sample contact to determine available columns
+        # Get actual table columns using SQLAlchemy inspector
+        inspector = inspect(db.engine)
+        table_columns = [col['name'] for col in inspector.get_columns('contacts')]
+        
+        current_app.logger.info(f"📋 Database columns for contacts table: {table_columns}")
+
+        # Get a sample contact to determine available attributes
         sample_contact = Contact.query.filter_by(
             list_id=contact_list_id,
             user_id=user_id
@@ -1113,24 +1120,23 @@ def api_contact_list_columns(contact_list_id):
                 'error': 'No contacts found in this list'
             }), 404
 
-        # Get available columns from the contact attributes
-        columns = []
+        # Start with actual database columns (excluding system columns)
+        excluded_columns = ['id', 'list_id', 'user_id', 'created_at', 'sms_opt_in', 'sms_opt_in_at', 'sms_opt_in_source']
+        columns = [col for col in table_columns if col not in excluded_columns]
+
+        # Add attributes from the contact if available
         if hasattr(sample_contact, 'attributes') and sample_contact.attributes:
             try:
                 import json
                 attributes = json.loads(sample_contact.attributes) if isinstance(sample_contact.attributes, str) else sample_contact.attributes
                 if isinstance(attributes, dict):
-                    columns = list(attributes.keys())
-            except:
-                pass
+                    for attr_name in attributes.keys():
+                        if attr_name not in columns:
+                            columns.append(attr_name)
+            except Exception as attr_error:
+                current_app.logger.warning(f"⚠️ Could not parse contact attributes: {str(attr_error)}")
 
-        # Add default columns
-        default_columns = ['name', 'phone_number', 'email']
-        for col in default_columns:
-            if col not in columns:
-                columns.insert(0, col)
-
-        current_app.logger.info(f"📋 Found {len(columns)} columns for contact list {contact_list_id}")
+        current_app.logger.info(f"📋 Found {len(columns)} columns for contact list {contact_list_id}: {columns}")
 
         return jsonify({
             'success': True,
@@ -1171,12 +1177,16 @@ def api_contact_list_preview(contact_list_id):
                 'error': 'No contacts found in this list'
             }), 404
 
-        # Build preview data
-        preview_data = {
-            'name': preview_contact.name,
-            'phone_number': preview_contact.phone_number,
-            'email': preview_contact.email
-        }
+        # Build preview data with only existing columns
+        preview_data = {}
+        
+        # Add basic fields if they exist
+        if hasattr(preview_contact, 'name') and preview_contact.name:
+            preview_data['name'] = preview_contact.name
+        if hasattr(preview_contact, 'phone_number') and preview_contact.phone_number:
+            preview_data['phone_number'] = preview_contact.phone_number
+        if hasattr(preview_contact, 'email') and preview_contact.email:
+            preview_data['email'] = preview_contact.email
 
         # Add attributes if available
         if hasattr(preview_contact, 'attributes') and preview_contact.attributes:
@@ -1185,8 +1195,10 @@ def api_contact_list_preview(contact_list_id):
                 attributes = json.loads(preview_contact.attributes) if isinstance(preview_contact.attributes, str) else preview_contact.attributes
                 if isinstance(attributes, dict):
                     preview_data.update(attributes)
-            except:
-                pass
+            except Exception as attr_error:
+                current_app.logger.warning(f"⚠️ Could not parse contact attributes: {str(attr_error)}")
+
+        current_app.logger.info(f"📋 Preview contact data: {list(preview_data.keys())}")
 
         return jsonify({
             'success': True,

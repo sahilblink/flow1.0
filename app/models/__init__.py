@@ -209,20 +209,6 @@ class ContactList(db.Model):
     user = relationship("UserDetails", backref="contact_lists")
 
 class Contact(db.Model):
-    """Individual contacts within contact lists"""
-    __tablename__ = 'contacts'
-    __table_args__ = {'extend_existing': True}
-
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    list_id = Column(String(36), ForeignKey('contact_lists.id'))
-    name = Column(String(255), nullable=False)
-    phone_number = Column(String(20), nullable=False)
-    email = Column(String(255))
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    contact_list = relationship("ContactList", backref="contacts")
-
-class Contact(db.Model):
     """Individual contacts"""
     __tablename__ = 'contacts'
     __table_args__ = {'extend_existing': True}
@@ -236,6 +222,7 @@ class Contact(db.Model):
     sms_opt_in = Column(Boolean, default=False, nullable=False)
     sms_opt_in_at = Column(DateTime, nullable=True)
     sms_opt_in_source = Column(String(255), nullable=True)
+    attributes = Column(Text, nullable=True)  # JSON field for additional contact data
 
     user = relationship("UserDetails", backref="contacts")
     contact_list = relationship("ContactList", backref="contacts", foreign_keys=[list_id])
