@@ -962,6 +962,71 @@ def api_create_broadcast():
             'error': 'Failed to create broadcast'
         }), 500
 
+@bp.route('/api/broadcasts/<broadcast_id>', methods=['PUT'])
+def api_update_broadcast(broadcast_id):
+    """API endpoint to update a broadcast"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        data = request.get_json()
+        if not data:
+            return jsonify({
+                'success': False,
+                'error': 'No data provided'
+            }), 400
+
+        name = data.get('name', '').strip()
+        description = data.get('description', '').strip()
+
+        if not name:
+            return jsonify({
+                'success': False,
+                'error': 'Broadcast name is required'
+            }), 400
+
+        current_app.logger.info(f"✏️ Updating broadcast {broadcast_id}: {name}")
+
+        # Update broadcast in database
+        from app.models import Broadcast
+        from app.extensions import db
+        from datetime import datetime
+        
+        broadcast = db.session.query(Broadcast).filter(
+            Broadcast.id == broadcast_id,
+            Broadcast.user_id == user_id
+        ).first()
+
+        if not broadcast:
+            return jsonify({
+                'success': False,
+                'error': 'Broadcast not found'
+            }), 404
+
+        # Update broadcast fields
+        broadcast.name = name
+        broadcast.description = description
+        broadcast.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Broadcast updated successfully'
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error updating broadcast {broadcast_id}: {str(e)}")
+        db.session.rollback()
+        return jsonify({
+            'success': False,
+            'error': 'Failed to update broadcast'
+        }), 500
+
 @bp.route('/api/broadcasts/<broadcast_id>', methods=['DELETE'])
 def api_delete_broadcast(broadcast_id):
     """API endpoint to delete a broadcast"""
@@ -975,8 +1040,24 @@ def api_delete_broadcast(broadcast_id):
 
         current_app.logger.info(f"🗑️ Deleting broadcast: {broadcast_id}")
 
-        # For now, return success
-        # In production, this would delete from database
+        # Delete broadcast from database
+        from app.models import Broadcast
+        from app.extensions import db
+        
+        broadcast = db.session.query(Broadcast).filter(
+            Broadcast.id == broadcast_id,
+            Broadcast.user_id == user_id
+        ).first()
+
+        if not broadcast:
+            return jsonify({
+                'success': False,
+                'error': 'Broadcast not found'
+            }), 404
+
+        db.session.delete(broadcast)
+        db.session.commit()
+
         return jsonify({
             'success': True,
             'message': 'Broadcast deleted successfully'
@@ -984,6 +1065,7 @@ def api_delete_broadcast(broadcast_id):
 
     except Exception as e:
         current_app.logger.error(f"❌ Error deleting broadcast {broadcast_id}: {str(e)}")
+        db.session.rollback()
         return jsonify({
             'success': False,
             'error': 'Failed to delete broadcast'
