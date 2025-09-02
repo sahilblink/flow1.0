@@ -664,6 +664,53 @@ def create_template():
         current_app.logger.error(f"❌ Create template page error: {str(e)}")
         return render_template('create_template.html', error=str(e))
 
+@bp.route('/templates/edit/<int:template_id>')
+def edit_template_page(template_id):
+    """Edit template page"""
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            flash('Please log in to edit templates', 'error')
+            return redirect(url_for('auth.login'))
+
+        from app.models import WhatsAppTemplate
+        
+        # Get template from database
+        template = db.session.query(WhatsAppTemplate).filter(
+            WhatsAppTemplate.id == template_id,
+            WhatsAppTemplate.user_id == user_id
+        ).first()
+
+        if not template:
+            flash('Template not found or access denied', 'error')
+            return redirect(url_for('whatsapp.templates'))
+
+        # Check if template can be edited
+        if template.status not in ['REJECTED', 'DRAFT']:
+            flash(f'Cannot edit {template.status} templates. Only REJECTED or DRAFT templates can be edited.', 'error')
+            return redirect(url_for('whatsapp.templates'))
+
+        # Parse components if they exist
+        import json
+        components = []
+        if template.components:
+            try:
+                if isinstance(template.components, str):
+                    components = json.loads(template.components)
+                else:
+                    components = template.components
+            except json.JSONDecodeError:
+                components = []
+
+        return render_template('edit_template.html', 
+                             template=template,
+                             components=components)
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Edit template page error: {str(e)}")
+        flash('Error loading template for editing', 'error')
+        return redirect(url_for('whatsapp.templates'))
+
 # API Endpoints
 
 @bp.route('/api/templates', methods=['GET'])
@@ -1226,9 +1273,9 @@ def api_create_template():
         current_app.logger.error(f"❌ Error creating template: {str(e)}")
         return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
-@bp.route('/api/templates/edit/<template_id>', methods=['POST'])
+@bp.route('/api/templates/edit/<template_id>', methods=['POST', 'PUT'])
 def api_edit_template(template_id):
-    """Get template data for editing"""
+    """Get template data for editing or update template"""
     try:
         user_id = session.get('user_id')
         if not user_id:
@@ -1237,6 +1284,7 @@ def api_edit_template(template_id):
         from app.models import WhatsAppTemplate
         from app.extensions import db
         from datetime import datetime
+        import json
         
         template = db.session.query(WhatsAppTemplate).filter(
             WhatsAppTemplate.id == template_id,
@@ -1246,27 +1294,70 @@ def api_edit_template(template_id):
         if not template:
             return jsonify({'success': False, 'error': 'Template not found'}), 404
 
-        data = request.get_json()
-        if data:
+        # Check if template can be edited
+        if template.status not in ['REJECTED', 'DRAFT']:
+            return jsonify({
+                'success': False, 
+                'error': f'Cannot edit {template.status} templates. Only REJECTED or DRAFT templates can be edited.'
+            }), 400
+
+        if request.method == 'PUT':
+            # Update template
+            data = request.get_json()
+            if not data:
+                return jsonify({'success': False, 'error': 'No data provided'}), 400
+
+            # Validate required fields
+            if not data.get('name'):
+                return jsonify({'success': False, 'error': 'Template name is required'}), 400
+
+            # Update template fields
             template.name = data.get('name', template.name)
             template.category = data.get('category', template.category)
             template.language = data.get('language', template.language)
-            template.components = data.get('components', template.components)
+            template.status = data.get('status', 'PENDING')
             template.updated_at = datetime.utcnow()
+            
+            # Update components
+            if 'components' in data:
+                template.components = json.dumps(data['components'])
             
             db.session.commit()
 
-        return jsonify({
-            'success': True,
-            'template': {
-                'id': template.id,
-                'name': template.name,
-                'category': template.category,
-                'language': template.language,
-                'status': template.status,
-                'components': template.components
-            }
-        })
+            return jsonify({
+                'success': True,
+                'message': 'Template updated successfully',
+                'template': {
+                    'id': template.id,
+                    'name': template.name,
+                    'category': template.category,
+                    'language': template.language,
+                    'status': template.status
+                }
+            })
+        else:
+            # GET template data for editing
+            components = []
+            if template.components:
+                try:
+                    if isinstance(template.components, str):
+                        components = json.loads(template.components)
+                    else:
+                        components = template.components
+                except json.JSONDecodeError:
+                    components = []
+
+            return jsonify({
+                'success': True,
+                'template': {
+                    'id': template.id,
+                    'name': template.name,
+                    'category': template.category,
+                    'language': template.language,
+                    'status': template.status,
+                    'components': components
+                }
+            })
 
     except Exception as e:
         current_app.logger.error(f"❌ Error editing template: {str(e)}")

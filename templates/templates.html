@@ -164,11 +164,19 @@
                                                 title="Refresh status from Meta">
                                             <i class="fas fa-sync-alt"></i>
                                         </button>
+                                        {% if template.status == 'REJECTED' or template.status == 'DRAFT' %}
                                         <button onclick="editTemplate('{{ template.id }}')" 
                                                 class="text-indigo-400 hover:text-indigo-300 transition-colors"
                                                 title="Edit template">
                                             <i class="fas fa-edit"></i>
                                         </button>
+                                        {% else %}
+                                        <button class="text-gray-500 cursor-not-allowed" 
+                                                title="Cannot edit {{ template.status }} templates"
+                                                disabled>
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        {% endif %}
                                         <button onclick="deleteTemplate('{{ template.id }}', '{{ template.name }}')" 
                                                 class="text-red-400 hover:text-red-300 transition-colors"
                                                 title="Delete Template">
@@ -250,25 +258,8 @@
 
 
         function editTemplate(templateId) {
-            fetch(`/whatsapp/api/templates/edit/${templateId}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // For now, just show template data - implement edit modal later
-                    alert(`Edit template: ${data.template.name}\nStatus: ${data.template.status}`);
-                } else {
-                    alert(`Error: ${data.error}`);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Failed to load template for editing');
-            });
+            // Redirect to the edit template page
+            window.location.href = `/whatsapp/templates/edit/${templateId}`;
         }
 
         // Refresh individual template status

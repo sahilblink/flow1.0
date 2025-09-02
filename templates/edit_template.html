@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Template - Blink.AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <!-- Top Navigation -->
+    <nav class="bg-gray-800 border-b border-gray-700 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-8">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bolt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-white">Blink.AI</span>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="{{ url_for('analytics.dashboard') }}" class="text-gray-300 hover:text-white transition-colors">Dashboard</a>
+                    <a href="{{ url_for('whatsapp.templates') }}" class="text-white font-medium">Templates</a>
+                    <a href="{{ url_for('whatsapp.campaigns') }}" class="text-gray-300 hover:text-white transition-colors">Campaigns</a>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="relative">
+                    <button class="flex items-center space-x-2 text-gray-300 hover:text-white">
+                        <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-sm"></i>
+                        </div>
+                        <span class="hidden md:inline">{{ session.get('user_email', 'No user logged in') }}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-4xl mx-auto px-6 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <div class="flex items-center space-x-4 mb-4">
+                <a href="{{ url_for('whatsapp.templates') }}" 
+                   class="text-blue-400 hover:text-blue-300 transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Templates
+                </a>
+            </div>
+            <h1 class="text-3xl font-bold text-white mb-2">Edit Template</h1>
+            <p class="text-gray-400 text-lg">
+                Modify your WhatsApp template details. Changes will require re-approval from WhatsApp.
+            </p>
+        </div>
+
+        <!-- Template Status Alert -->
+        <div class="mb-6 p-4 rounded-lg border {{ 'bg-red-900/20 border-red-700' if template.status == 'REJECTED' else 'bg-yellow-900/20 border-yellow-700' }}">
+            <div class="flex items-center">
+                <i class="fas {{ 'fa-times-circle text-red-400' if template.status == 'REJECTED' else 'fa-edit text-yellow-400' }} mr-3"></i>
+                <div>
+                    <h3 class="font-medium {{ 'text-red-300' if template.status == 'REJECTED' else 'text-yellow-300' }}">
+                        Template Status: {{ template.status }}
+                    </h3>
+                    <p class="text-sm {{ 'text-red-400' if template.status == 'REJECTED' else 'text-yellow-400' }} mt-1">
+                        {% if template.status == 'REJECTED' %}
+                        This template was rejected by WhatsApp. You can edit and resubmit it.
+                        {% else %}
+                        This is a draft template. You can edit it before submitting for approval.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Form -->
+        <form id="editTemplateForm" class="space-y-6">
+            <div class="bg-gray-800 rounded-xl border border-gray-700 p-6">
+                <h2 class="text-xl font-semibold text-white mb-6">Template Details</h2>
+                
+                <!-- Template Name -->
+                <div class="mb-6">
+                    <label for="templateName" class="block text-sm font-medium text-gray-300 mb-2">
+                        Template Name <span class="text-red-400">*</span>
+                    </label>
+                    <input type="text" 
+                           id="templateName" 
+                           name="name"
+                           value="{{ template.name }}"
+                           class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="Enter template name"
+                           required>
+                    <p class="text-sm text-gray-400 mt-2">Template name must be lowercase, use underscores instead of spaces</p>
+                </div>
+
+                <!-- Category -->
+                <div class="mb-6">
+                    <label for="category" class="block text-sm font-medium text-gray-300 mb-2">
+                        Category <span class="text-red-400">*</span>
+                    </label>
+                    <select id="category" 
+                            name="category"
+                            class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required>
+                        <option value="MARKETING" {{ 'selected' if template.category == 'MARKETING' else '' }}>Marketing</option>
+                        <option value="UTILITY" {{ 'selected' if template.category == 'UTILITY' else '' }}>Utility</option>
+                        <option value="AUTHENTICATION" {{ 'selected' if template.category == 'AUTHENTICATION' else '' }}>Authentication</option>
+                    </select>
+                </div>
+
+                <!-- Language -->
+                <div class="mb-6">
+                    <label for="language" class="block text-sm font-medium text-gray-300 mb-2">
+                        Language <span class="text-red-400">*</span>
+                    </label>
+                    <select id="language" 
+                            name="language"
+                            class="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required>
+                        <option value="en" {{ 'selected' if template.language == 'en' else '' }}>English</option>
+                        <option value="es" {{ 'selected' if template.language == 'es' else '' }}>Spanish</option>
+                        <option value="fr" {{ 'selected' if template.language == 'fr' else '' }}>French</option>
+                        <option value="de" {{ 'selected' if template.language == 'de' else '' }}>German</option>
+                        <option value="hi" {{ 'selected' if template.language == 'hi' else '' }}>Hindi</option>
+                    </select>
+                </div>
+
+                <!-- Template Components -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Template Components
+                    </label>
+                    <div id="componentsContainer" class="space-y-4">
+                        <!-- Components will be dynamically added here -->
+                    </div>
+                    <button type="button" 
+                            onclick="addComponent()"
+                            class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Add Component
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center justify-between pt-6">
+                <a href="{{ url_for('whatsapp.templates') }}" 
+                   class="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors">
+                    Cancel
+                </a>
+                <div class="space-x-4">
+                    <button type="button" 
+                            onclick="saveAsDraft()"
+                            class="px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition-colors">
+                        Save as Draft
+                    </button>
+                    <button type="submit" 
+                            class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors">
+                        Save & Submit for Approval
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        let componentCount = 0;
+        const template = {{ template|tojson }};
+        const components = {{ components|tojson }};
+
+        // Initialize components on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if (components && components.length > 0) {
+                components.forEach(component => {
+                    addComponent(component);
+                });
+            } else {
+                // Add a default header component
+                addComponent({type: 'HEADER', format: 'TEXT', text: ''});
+            }
+        });
+
+        function addComponent(componentData = null) {
+            componentCount++;
+            const container = document.getElementById('componentsContainer');
+            
+            const componentDiv = document.createElement('div');
+            componentDiv.className = 'p-4 bg-gray-700 rounded-lg border border-gray-600';
+            componentDiv.id = `component-${componentCount}`;
+            
+            const type = componentData?.type || 'BODY';
+            const format = componentData?.format || 'TEXT';
+            const text = componentData?.text || '';
+            
+            componentDiv.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-medium text-white">Component ${componentCount}</h4>
+                    <button type="button" onclick="removeComponent('${componentDiv.id}')" 
+                            class="text-red-400 hover:text-red-300">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Type</label>
+                        <select name="component_type_${componentCount}" 
+                                class="w-full px-3 py-2 bg-gray-600 border border-gray-500 rounded text-white">
+                            <option value="HEADER" ${type === 'HEADER' ? 'selected' : ''}>Header</option>
+                            <option value="BODY" ${type === 'BODY' ? 'selected' : ''}>Body</option>
+                            <option value="FOOTER" ${type === 'FOOTER' ? 'selected' : ''}>Footer</option>
+                            <option value="BUTTONS" ${type === 'BUTTONS' ? 'selected' : ''}>Buttons</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Format</label>
+                        <select name="component_format_${componentCount}" 
+                                class="w-full px-3 py-2 bg-gray-600 border border-gray-500 rounded text-white">
+                            <option value="TEXT" ${format === 'TEXT' ? 'selected' : ''}>Text</option>
+                            <option value="IMAGE" ${format === 'IMAGE' ? 'selected' : ''}>Image</option>
+                            <option value="VIDEO" ${format === 'VIDEO' ? 'selected' : ''}>Video</option>
+                            <option value="DOCUMENT" ${format === 'DOCUMENT' ? 'selected' : ''}>Document</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Content</label>
+                    <textarea name="component_text_${componentCount}" 
+                              rows="3"
+                              class="w-full px-3 py-2 bg-gray-600 border border-gray-500 rounded text-white placeholder-gray-400"
+                              placeholder="Enter component content...">${text}</textarea>
+                </div>
+            `;
+            
+            container.appendChild(componentDiv);
+        }
+
+        function removeComponent(componentId) {
+            const component = document.getElementById(componentId);
+            if (component) {
+                component.remove();
+            }
+        }
+
+        function collectFormData() {
+            const formData = {
+                name: document.getElementById('templateName').value,
+                category: document.getElementById('category').value,
+                language: document.getElementById('language').value,
+                components: []
+            };
+
+            // Collect components
+            const container = document.getElementById('componentsContainer');
+            const componentDivs = container.querySelectorAll('[id^="component-"]');
+            
+            componentDivs.forEach(div => {
+                const id = div.id.split('-')[1];
+                const type = div.querySelector(`select[name="component_type_${id}"]`).value;
+                const format = div.querySelector(`select[name="component_format_${id}"]`).value;
+                const text = div.querySelector(`textarea[name="component_text_${id}"]`).value;
+                
+                if (text.trim()) {
+                    formData.components.push({
+                        type: type,
+                        format: format,
+                        text: text.trim()
+                    });
+                }
+            });
+
+            return formData;
+        }
+
+        function saveAsDraft() {
+            const formData = collectFormData();
+            saveTemplate(formData, 'DRAFT');
+        }
+
+        function saveTemplate(formData, status = 'PENDING') {
+            formData.status = status;
+            
+            fetch(`/whatsapp/api/templates/edit/{{ template.id }}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`Template ${status === 'DRAFT' ? 'saved as draft' : 'updated and submitted for approval'} successfully!`);
+                    window.location.href = '/whatsapp/templates';
+                } else {
+                    alert(`Error: ${data.error}`);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to save template');
+            });
+        }
+
+        // Form submission
+        document.getElementById('editTemplateForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = collectFormData();
+            saveTemplate(formData, 'PENDING');
+        });
+    </script>
+</body>
+</html>
