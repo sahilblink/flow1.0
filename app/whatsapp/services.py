@@ -77,7 +77,7 @@ def process_message_change(message_data):
         current_app.logger.error(f"❌ Message change processing error: {str(e)}")
 
 def get_active_waba_id():
-    """Get active WABA ID from session - matches pattern used in other routes"""
+    """Get active WABA ID from session - standardized to only use session['waba_id']"""
     try:
         from app.models import WhatsAppBusinessAccount, BusinessManagerAccount
         
@@ -85,16 +85,8 @@ def get_active_waba_id():
         if not user_id:
             return None
             
-        # Use the same session key that works everywhere else in the app
-        # Based on the logs, other routes use "Using session WABA: xxxx"
-        # This suggests the session key is working correctly elsewhere
-        
-        # Check session for the WABA (try multiple possible keys)
-        session_waba_id = None
-        for key in ['waba_id', 'active_waba_id', 'waba_internal_id']:
-            if key in session and session[key]:
-                session_waba_id = session[key]
-                break
+        # Only check session['waba_id'] - standardized approach
+        session_waba_id = session.get('waba_id')
                 
         if session_waba_id:
             # Verify it exists for this user using the same query pattern as other routes
@@ -108,8 +100,12 @@ def get_active_waba_id():
             if waba:
                 current_app.logger.info(f"Using session WABA: {session_waba_id}")
                 return session_waba_id
+            else:
+                # Clean up invalid WABA from session
+                current_app.logger.warning(f"⚠️ Invalid WABA {session_waba_id} in session, cleaning up")
+                session.pop('waba_id', None)
         
-        # Fallback to first available WABA for user
+        # Fallback: get first available WABA for user and set it in session
         waba = WhatsAppBusinessAccount.query.join(
             BusinessManagerAccount
         ).filter(
@@ -117,7 +113,9 @@ def get_active_waba_id():
         ).first()
         
         if waba:
-            current_app.logger.info(f"Using default WABA: {waba.waba_id}")
+            # Set default WABA in session for persistence
+            session['waba_id'] = waba.waba_id
+            current_app.logger.info(f"Set default WABA in session: {waba.waba_id}")
             return waba.waba_id
             
         return None

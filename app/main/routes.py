@@ -112,11 +112,13 @@ def dashboard():
                         selected_waba = waba
                         break
             
-            # If no active WABA set, use the first available
+            # If no active WABA set, use the first available and store in session
             if not selected_waba and waba_options:
                 selected_waba = waba_options[0]
                 active_waba_id = selected_waba['waba_id']
-                current_app.logger.info(f"Using default WABA: {active_waba_id}")
+                # Store in session for persistence across navigation
+                session['waba_id'] = active_waba_id
+                current_app.logger.info(f"Set default WABA in session: {active_waba_id}")
             
             # Get phone numbers for the selected WABA
             if selected_waba:
