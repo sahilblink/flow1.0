@@ -4,6 +4,7 @@ Handles home page, dashboard, and general navigation
 """
 from flask import render_template, session, redirect, url_for, current_app, request, flash, jsonify
 from app.main import bp
+from app.extensions import db
 
 @bp.route('/')
 def index():
