@@ -14,7 +14,7 @@ from app.models import ChatLog
 from app.whatsapp.services import process_webhook, send_message, verify_webhook, get_current_waba_phone_number
 from app.extensions import db
 
-@bp.route('/api-check', methods=['GET', 'POST']) 
+@bp.route('/api-check', methods=['GET', 'POST'])
 def api_check():
     """API Testing page - renamed from webhook for frontend compatibility"""
     return render_template('api_check.html')
@@ -34,13 +34,13 @@ def send_whatsapp_message():
         data = request.get_json()
         phone_number = data.get('phone_number')
         message = data.get('message')
-        
+
         if not phone_number or not message:
             return jsonify({'error': 'Phone number and message are required'}), 400
-        
+
         result = send_message(phone_number, message)
         return jsonify(result)
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Send message error: {str(e)}")
         return jsonify({'error': str(e)}), 500
@@ -52,26 +52,26 @@ def chat_history():
         from collections import defaultdict
         from app.whatsapp.services import get_waba_options_for_user, get_active_waba_id
         from app.models import PhoneNumber, WhatsAppBusinessAccount
-        
+
         user_id = session.get('user_id')
         if not user_id:
             flash('Please log in to view chat history', 'error')
             return redirect(url_for('auth.login'))
-        
+
         # Get pagination parameters from query string
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
-        
+
         # Validate pagination parameters
         if page < 1:
             page = 1
         if per_page not in [10, 20, 50, 100]:
             per_page = 20
-        
+
         # Get active WABA and its phone numbers for filtering
         active_waba_id = get_active_waba_id()
         current_app.logger.info(f"Using session WABA: {active_waba_id}")
-        
+
         # Filter chat messages by selected WABA ID - only show conversations for that specific WABA
         if active_waba_id:
             try:
@@ -91,45 +91,45 @@ def chat_history():
             except Exception as e:
                 current_app.logger.error(f"❌ Error loading chat messages: {str(e)}")
                 all_chats = []
-        
+
         if not all_chats:
             waba_options = get_waba_options_for_user(user_id)
-            return render_template('chat_history.html', 
-                                 conversations=[], 
+            return render_template('chat_history.html',
+                                 conversations=[],
                                  waba_options=waba_options,
                                  active_waba_id=active_waba_id,
                                  total_messages=0,
                                  total_conversations=0,
                                  user_email=session.get('user_email', 'Unknown'))
-        
+
         # Group chats by phone number (exclude WABA numbers, focus on customer numbers)
         phone_conversations = defaultdict(list)
-        
+
         for chat in all_chats:
             # Determine customer phone number (should be the non-WABA number)
             customer_phone = chat.from_number if chat.role == 'user' else chat.to_number
-            
+
             # Skip if this looks like a WABA ID (very long number)
             if len(customer_phone) > 15:
                 continue
-                
+
             phone_conversations[customer_phone].append(chat)
-        
+
         # Create conversation summaries
         conversations = []
         for phone_number, chats in phone_conversations.items():
             if not chats:
                 continue
-                
+
             # Sort chats by timestamp (newest first for latest message)
             chats_sorted = sorted(chats, key=lambda x: x.timestamp, reverse=True)
             latest_chat = chats_sorted[0]
-            
+
             # Count messages
             user_messages = len([c for c in chats if c.role == 'user'])
             bot_messages = len([c for c in chats if c.role == 'bot'])
             total_messages = user_messages + bot_messages
-            
+
             conversation_summary = {
                 'phone_number': phone_number,
                 'latest_message': latest_chat.message[:150],
@@ -141,14 +141,14 @@ def chat_history():
                 'bot_message_count': bot_messages
             }
             conversations.append(conversation_summary)
-        
+
         # Sort conversations by latest message time
         conversations.sort(key=lambda x: x['latest_timestamp'], reverse=True)
-        
+
         # Apply pagination if this is not the initial page load
         total_conversations = len(conversations)
         total_pages = (total_conversations + per_page - 1) // per_page if total_conversations > 0 else 1
-        
+
         # For initial page load, don't paginate (show all conversations)
         # Pagination will be handled by JavaScript for subsequent requests
         if 'page' not in request.args:
@@ -157,14 +157,14 @@ def chat_history():
             start_index = (page - 1) * per_page
             end_index = start_index + per_page
             paginated_conversations = conversations[start_index:end_index]
-        
+
         current_app.logger.info(f"📊 Processed {len(conversations)} conversations from {len(all_chats)} messages")
-        
+
         # Get WABA options for dropdown and current phone number
         waba_options = get_waba_options_for_user(user_id)
         waba_phone_number = get_current_waba_phone_number()
-        
-        return render_template('chat_history.html', 
+
+        return render_template('chat_history.html',
                              conversations=paginated_conversations,
                              waba_options=waba_options,
                              active_waba_id=active_waba_id,
@@ -175,19 +175,19 @@ def chat_history():
                              total_pages=total_pages,
                              waba_phone_number=waba_phone_number,
                              user_email=session.get('user_email', 'Unknown'))
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Chat history error: {str(e)}")
         import traceback
         current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
-        return render_template('chat_history.html', 
-                             conversations=[], 
+        return render_template('chat_history.html',
+                             conversations=[],
                              waba_options=[],
                              active_waba_id=None,
                              total_messages=0,
                              total_conversations=0,
                              waba_phone_number=None,
-                             error=str(e), 
+                             error=str(e),
                              user_email=session.get('user_email', 'Unknown'))
 
 @bp.route('/export-all-conversations')
@@ -197,10 +197,10 @@ def export_all_conversations():
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({'error': 'User not authenticated'}), 401
-        
+
         from app.whatsapp.services import get_active_waba_id
         active_waba_id = get_active_waba_id()
-        
+
         # Get all chat messages for the active WABA
         if active_waba_id:
             all_chats = ChatLog.query.filter(
@@ -208,17 +208,17 @@ def export_all_conversations():
             ).order_by(ChatLog.timestamp.desc()).all()
         else:
             all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
-        
+
         if not all_chats:
             return jsonify({'error': 'No conversations found to export'}), 404
-        
+
         # Create CSV content
         output = io.StringIO()
         writer = csv.writer(output)
-        
+
         # Write header
         writer.writerow(['Timestamp', 'From Number', 'To Number', 'Role', 'Message', 'Message Type'])
-        
+
         # Write data
         for chat in all_chats:
             writer.writerow([
@@ -229,19 +229,19 @@ def export_all_conversations():
                 chat.message,
                 chat.message_type or 'text'
             ])
-        
+
         # Prepare response
         csv_content = output.getvalue()
         output.close()
-        
+
         response = make_response(csv_content)
         response.headers['Content-Disposition'] = f'attachment; filename=whatsapp-all-conversations-{datetime.now().strftime("%Y%m%d")}.csv'
         response.headers['Content-Type'] = 'text/csv'
-        
+
         current_app.logger.info(f"📄 Exported {len(all_chats)} conversations")
-        
+
         return response
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Export all conversations error: {str(e)}")
         return jsonify({'error': str(e)}), 500
@@ -252,24 +252,24 @@ def chat_history_api():
     try:
         from collections import defaultdict
         from app.whatsapp.services import get_active_waba_id
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-        
+
         # Get pagination parameters
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
-        
+
         # Validate pagination parameters
         if page < 1:
             page = 1
         if per_page not in [10, 20, 50, 100]:
             per_page = 20
-        
+
         # Get active WABA ID
         active_waba_id = get_active_waba_id()
-        
+
         # Get total count first
         if active_waba_id:
             total_chats = ChatLog.query.filter(
@@ -277,7 +277,7 @@ def chat_history_api():
             ).all()
         else:
             total_chats = ChatLog.query.all()
-        
+
         if not total_chats:
             return jsonify({
                 'success': True,
@@ -287,29 +287,29 @@ def chat_history_api():
                 'per_page': per_page,
                 'total_pages': 0
             })
-        
+
         # Group chats by phone number
         phone_conversations = defaultdict(list)
-        
+
         for chat in total_chats:
             customer_phone = chat.from_number if chat.role == 'user' else chat.to_number
             if len(customer_phone) > 15:
                 continue
             phone_conversations[customer_phone].append(chat)
-        
+
         # Create conversation summaries
         all_conversations = []
         for phone_number, chats in phone_conversations.items():
             if not chats:
                 continue
-                
+
             chats_sorted = sorted(chats, key=lambda x: x.timestamp, reverse=True)
             latest_chat = chats_sorted[0]
-            
+
             user_messages = len([c for c in chats if c.role == 'user'])
             bot_messages = len([c for c in chats if c.role == 'bot'])
             total_messages = user_messages + bot_messages
-            
+
             conversation_summary = {
                 'phone_number': phone_number,
                 'latest_message': latest_chat.message[:150],
@@ -321,20 +321,20 @@ def chat_history_api():
                 'bot_message_count': bot_messages
             }
             all_conversations.append(conversation_summary)
-        
+
         # Sort by latest message time
         all_conversations.sort(key=lambda x: x['latest_timestamp'], reverse=True)
-        
+
         # Apply pagination
         total_conversations = len(all_conversations)
         total_pages = (total_conversations + per_page - 1) // per_page
-        
+
         start_index = (page - 1) * per_page
         end_index = start_index + per_page
         paginated_conversations = all_conversations[start_index:end_index]
-        
+
         current_app.logger.info(f"📊 API: Page {page}/{total_pages}, showing {len(paginated_conversations)} of {total_conversations} conversations")
-        
+
         return jsonify({
             'success': True,
             'conversations': paginated_conversations,
@@ -343,7 +343,7 @@ def chat_history_api():
             'per_page': per_page,
             'total_pages': total_pages
         })
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Chat history API error: {str(e)}")
         return jsonify({
@@ -359,9 +359,9 @@ def chat_conversation(phone_number):
         messages = ChatLog.query.filter(
             (ChatLog.from_number == phone_number) | (ChatLog.to_number == phone_number)
         ).order_by(ChatLog.timestamp.asc()).all()
-        
+
         current_app.logger.info(f"📱 Found {len(messages)} messages for phone {phone_number}")
-        
+
         # Format messages for display
         formatted_messages = []
         for msg in messages:
@@ -374,19 +374,19 @@ def chat_conversation(phone_number):
                 'is_bot': msg.role == 'bot'
             }
             formatted_messages.append(formatted_msg)
-        
-        return render_template('chat_conversation.html', 
-                             phone_number=phone_number, 
+
+        return render_template('chat_conversation.html',
+                             phone_number=phone_number,
                              messages=formatted_messages,
                              message_count=len(formatted_messages))
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Chat conversation error: {str(e)}")
         import traceback
         current_app.logger.error(f"❌ Traceback: {traceback.format_exc()}")
-        return render_template('chat_conversation.html', 
-                             phone_number=phone_number, 
-                             messages=[], 
+        return render_template('chat_conversation.html',
+                             phone_number=phone_number,
+                             messages=[],
                              message_count=0,
                              error=str(e))
 
@@ -398,12 +398,12 @@ def delete_conversation(phone_number):
         deleted_count = ChatLog.query.filter(
             (ChatLog.from_number == phone_number) | (ChatLog.to_number == phone_number)
         ).delete()
-        
+
         db.session.commit()
         current_app.logger.info(f"🗑️ Deleted {deleted_count} messages for phone {phone_number}")
-        
+
         return jsonify({'success': True, 'deleted_count': deleted_count})
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Delete conversation error: {str(e)}")
         db.session.rollback()
@@ -416,22 +416,22 @@ def export_conversation(phone_number):
         import csv
         import io
         from flask import make_response
-        
+
         # Get conversation messages
         messages = ChatLog.query.filter(
             (ChatLog.from_number == phone_number) | (ChatLog.to_number == phone_number)
         ).order_by(ChatLog.timestamp.asc()).all()
-        
+
         if not messages:
             return jsonify({'error': 'No conversation found'}), 404
-        
+
         # Create CSV content
         output = io.StringIO()
         writer = csv.writer(output)
-        
+
         # Write header
         writer.writerow(['Timestamp', 'Phone Number', 'Role', 'Message', 'Message Type'])
-        
+
         # Write data
         for msg in messages:
             writer.writerow([
@@ -441,19 +441,19 @@ def export_conversation(phone_number):
                 msg.message,
                 msg.message_type or 'text'
             ])
-        
+
         # Prepare response
         csv_content = output.getvalue()
         output.close()
-        
+
         response = make_response(csv_content)
         response.headers['Content-Disposition'] = f'attachment; filename=whatsapp-conversation-{phone_number}-{datetime.now().strftime("%Y%m%d")}.csv'
         response.headers['Content-Type'] = 'text/csv'
-        
+
         current_app.logger.info(f"📄 Exported {len(messages)} messages for phone {phone_number}")
-        
+
         return response
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Export conversation error: {str(e)}")
         return jsonify({'error': str(e)}), 500
@@ -466,28 +466,28 @@ def manage_phones():
         if not user_id:
             flash('Please log in to manage phone numbers', 'error')
             return redirect(url_for('auth.login'))
-        
+
         current_app.logger.info(f"📞 Managing ALL phones for user {user_id}")
-        
+
         phone_numbers = []
         error_message = None
-        
+
         try:
             # Import models
             from app.models import WhatsAppBusinessAccount, PhoneNumber
-            
+
             # Get ALL WABAs for the user
             waba_records = WhatsAppBusinessAccount.query.filter_by(user_id=user_id).all()
-            
+
             if waba_records:
                 current_app.logger.info(f"📞 Found {len(waba_records)} WABA records for user")
-                
+
                 # Query phone numbers for ALL WABAs
                 for waba_record in waba_records:
                     phone_records = PhoneNumber.query.filter_by(
                         waba_internal_id=waba_record.waba_internal_id
                     ).all()
-                    
+
                     # Format phone data for template
                     for phone in phone_records:
                         phone_numbers.append({
@@ -500,23 +500,23 @@ def manage_phones():
                             'waba_id': waba_record.waba_id,
                             'business_id': waba_record.waba_internal_id  # For template display
                         })
-                
+
                 current_app.logger.info(f"📞 Found {len(phone_numbers)} total phone numbers across all WABAs")
             else:
                 current_app.logger.warning(f"📞 No WABA records found for user {user_id}")
                 error_message = "No WhatsApp Business Accounts found for your user account"
-                
+
         except Exception as e:
             current_app.logger.error(f"❌ Error fetching phone numbers: {str(e)}")
             error_message = f"Error loading phone numbers: {str(e)}"
-        
+
         return render_template('manage_phones.html',
                              phone_data=phone_numbers,
                              error_message=error_message)
-                             
+
     except Exception as e:
         current_app.logger.error(f"❌ Error in manage_phones route: {str(e)}")
-        return render_template('manage_phones.html', 
+        return render_template('manage_phones.html',
                              phone_data=[],
                              error_message=f"Error loading page: {str(e)}")
 
@@ -528,15 +528,15 @@ def templates():
         if not user_id:
             flash('Please log in to view templates', 'error')
             return redirect(url_for('auth.login'))
-            
+
         # Get selected WABA from session
         selected_waba_id = session.get('waba_id')
-        
+
         current_app.logger.info(f"📋 Loading templates for user {user_id} with WABA {selected_waba_id}")
-        
+
         # Query templates from database
         from app.models import WhatsAppTemplate
-        
+
         if selected_waba_id:
             templates_query = WhatsAppTemplate.query.filter_by(
                 user_id=user_id,
@@ -546,7 +546,7 @@ def templates():
             templates_query = WhatsAppTemplate.query.filter_by(
                 user_id=user_id
             ).all()
-        
+
         # Format templates for template
         templates_list = []
         for template in templates_query:
@@ -561,9 +561,9 @@ def templates():
                 'created_at': template.created_at,
                 'updated_at': template.updated_at
             })
-        
+
         current_app.logger.info(f"📋 Found {len(templates_list)} templates for user")
-        
+
         template_data = {
             'current_page': 1,
             'per_page': 10,
@@ -572,7 +572,7 @@ def templates():
             'total_pages': 1
         }
         return render_template('templates.html', **template_data)
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Templates page error: {str(e)}")
         template_data = {
@@ -591,29 +591,29 @@ def broadcast():
     try:
         from app.models import Broadcast
         from app.whatsapp.services import get_active_waba_id
-        
+
         user_id = session.get('user_id')
         if not user_id:
             flash('Please log in to view broadcasts', 'error')
             return redirect(url_for('auth.login'))
-        
+
         # Get active WABA
         active_waba_id = get_active_waba_id()
-        
+
         # Load broadcasts from database
         if active_waba_id:
             broadcasts = Broadcast.query.filter_by(
                 user_id=user_id,
                 waba_id=active_waba_id
             ).order_by(Broadcast.created_at.desc()).all()
-            
+
             current_app.logger.info(f"📋 Found {len(broadcasts)} broadcasts for user {user_id}, WABA {active_waba_id}")
         else:
             broadcasts = []
             current_app.logger.warning(f"❌ No active WABA found for user {user_id}")
-        
+
         return render_template('broadcast.html', broadcasts=broadcasts)
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Broadcast page error: {str(e)}")
         import traceback
@@ -674,7 +674,7 @@ def edit_template_page(template_id):
             return redirect(url_for('auth.login'))
 
         from app.models import WhatsAppTemplate
-        
+
         # Get template from database
         template = db.session.query(WhatsAppTemplate).filter(
             WhatsAppTemplate.id == template_id,
@@ -702,7 +702,7 @@ def edit_template_page(template_id):
             except json.JSONDecodeError:
                 components = []
 
-        return render_template('edit_template.html', 
+        return render_template('edit_template.html',
                              template=template,
                              components=components)
 
@@ -718,7 +718,7 @@ def api_get_templates():
     """API endpoint to get WhatsApp message templates"""
     try:
         from app.auth.services import get_current_user
-        
+
         # Get current user
         user_id = session.get('user_id')
         if not user_id:
@@ -791,7 +791,7 @@ def api_refresh_template(template_id):
             WhatsAppTemplate.id == template_id,
             WhatsAppTemplate.user_id == user_id
         ).first()
-        
+
         if not template:
             return jsonify({'error': 'Template not found'}), 404
 
@@ -800,7 +800,7 @@ def api_refresh_template(template_id):
             WhatsAppBusinessAccount.waba_id == template.waba_id,
             WhatsAppBusinessAccount.user_id == user_id
         ).first()
-        
+
         if not waba or not waba.access_token:
             return jsonify({'error': 'No access token found for this WABA. Please reconnect your account.'}), 401
 
@@ -815,7 +815,7 @@ def api_refresh_template(template_id):
         }
 
         response = requests.get(api_url, params=params)
-        
+
         if response.status_code != 200:
             current_app.logger.error(f"❌ Meta API error: {response.status_code} - {response.text}")
             return jsonify({
@@ -824,7 +824,7 @@ def api_refresh_template(template_id):
             }), 500
 
         api_data = response.json()
-        
+
         if not api_data.get('data'):
             return jsonify({
                 'success': False,
@@ -834,12 +834,12 @@ def api_refresh_template(template_id):
         # Update template status from Meta API response
         meta_template = api_data['data'][0]  # First matching template
         previous_status = template.status
-        
+
         template.status = meta_template.get('status', 'PENDING')
         template.category = meta_template.get('category', template.category)
         template.language = meta_template.get('language', template.language)
         template.updated_at = datetime.utcnow()
-        
+
         # Update components if available
         if meta_template.get('components'):
             import json
@@ -931,7 +931,7 @@ def api_create_broadcast():
         data = request.get_json()
         name = data.get('name', '')
         description = data.get('description', '')
-        
+
         if not name:
             return jsonify({
                 'success': False,
@@ -943,7 +943,7 @@ def api_create_broadcast():
         # For now, return success
         # In production, this would create in database
         broadcast_id = str(uuid.uuid4())
-        
+
         return jsonify({
             'success': True,
             'message': 'Broadcast created successfully',
@@ -994,14 +994,23 @@ def api_update_broadcast(broadcast_id):
         # Update broadcast in database using correct SQLAlchemy syntax
         from app.models import Broadcast
         from datetime import datetime
-        
+
+        # Debug log the query
+        current_app.logger.info(f"🔍 Looking for broadcast ID {broadcast_id} for user {user_id}")
+
         broadcast = Broadcast.query.filter_by(
             id=broadcast_id,
             user_id=user_id
         ).first()
 
         if not broadcast:
-            current_app.logger.warning(f"❌ Broadcast {broadcast_id} not found for user {user_id}")
+            # Additional debug: check if broadcast exists for any user
+            any_broadcast = Broadcast.query.filter_by(id=broadcast_id).first()
+            if any_broadcast:
+                current_app.logger.warning(f"❌ Broadcast {broadcast_id} exists but belongs to user {any_broadcast.user_id}, not {user_id}")
+            else:
+                current_app.logger.warning(f"❌ Broadcast {broadcast_id} does not exist in database")
+
             return jsonify({
                 'success': False,
                 'error': 'Broadcast not found or access denied'
@@ -1011,7 +1020,7 @@ def api_update_broadcast(broadcast_id):
         broadcast.name = name
         broadcast.description = description
         broadcast.updated_at = datetime.utcnow()
-        
+
         db.session.commit()
 
         current_app.logger.info(f"✅ Successfully updated broadcast {broadcast_id}")
@@ -1044,7 +1053,7 @@ def api_delete_broadcast(broadcast_id):
 
         # Delete broadcast from database using correct SQLAlchemy syntax
         from app.models import Broadcast
-        
+
         broadcast = Broadcast.query.filter_by(
             id=broadcast_id,
             user_id=user_id
@@ -1083,7 +1092,7 @@ def api_contact_lists():
     try:
         from app.models import ContactList, Contact
         from sqlalchemy import func
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -1108,7 +1117,7 @@ def api_contact_lists():
         ).order_by(ContactList.created_at.desc())
 
         contact_lists_data = contact_lists_query.all()
-        
+
         # Format the response
         contact_lists = []
         for row in contact_lists_data:
@@ -1120,7 +1129,7 @@ def api_contact_lists():
             })
 
         current_app.logger.info(f"📋 Found {len(contact_lists)} contact lists")
-        
+
         return jsonify({
             'success': True,
             'contact_lists': contact_lists
@@ -1293,7 +1302,7 @@ def manage_phones_waba(waba_id):
 def verify_phone(waba_id, phone_id):
     """Verify a phone number with OTP"""
     verification_code = request.form.get('verification_code')
-    
+
     # Verification logic would go here
     flash('Phone verification successful!', 'success')
     return redirect(url_for('whatsapp.manage_phones_waba', waba_id=waba_id))
@@ -1307,7 +1316,7 @@ def delete_phone(waba_id, phone_id):
     except Exception as e:
         current_app.logger.error(f"Error deleting phone {phone_id}: {str(e)}")
         flash(f'Error deleting phone number: {str(e)}', 'error')
-    
+
     return redirect(url_for('whatsapp.manage_phones_waba', waba_id=waba_id))
 
 # Template Management APIs
@@ -1330,7 +1339,7 @@ def api_create_template():
         from app.models import WhatsAppTemplate
         from app.extensions import db
         from datetime import datetime
-        
+
         waba_id = session.get('waba_id') or session.get('active_waba_id')
         if not waba_id:
             return jsonify({'success': False, 'error': 'No active WABA selected'}), 400
@@ -1345,7 +1354,7 @@ def api_create_template():
             user_id=user_id,
             waba_id=waba_id
         )
-        
+
         db.session.add(new_template)
         db.session.commit()
 
@@ -1371,7 +1380,7 @@ def api_edit_template(template_id):
         from app.extensions import db
         from datetime import datetime
         import json
-        
+
         template = db.session.query(WhatsAppTemplate).filter(
             WhatsAppTemplate.id == template_id,
             WhatsAppTemplate.user_id == user_id
@@ -1383,7 +1392,7 @@ def api_edit_template(template_id):
         # Check if template can be edited
         if template.status not in ['REJECTED', 'DRAFT']:
             return jsonify({
-                'success': False, 
+                'success': False,
                 'error': f'Cannot edit {template.status} templates. Only REJECTED or DRAFT templates can be edited.'
             }), 400
 
@@ -1403,11 +1412,11 @@ def api_edit_template(template_id):
             template.language = data.get('language', template.language)
             template.status = data.get('status', 'PENDING')
             template.updated_at = datetime.utcnow()
-            
+
             # Update components
             if 'components' in data:
                 template.components = json.dumps(data['components'])
-            
+
             db.session.commit()
 
             return jsonify({
@@ -1459,7 +1468,7 @@ def api_delete_template(template_id):
 
         from app.models import WhatsAppTemplate
         from app.extensions import db
-        
+
         template = db.session.query(WhatsAppTemplate).filter(
             WhatsAppTemplate.id == template_id,
             WhatsAppTemplate.user_id == user_id
@@ -1487,14 +1496,14 @@ def api_refresh_all_templates():
     try:
         from app.whatsapp.meta_api import refresh_templates_from_meta
         from app.whatsapp.services import get_active_waba_id
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
 
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        
+
         if not active_waba_id:
             return jsonify({
                 'success': False,
@@ -1505,7 +1514,7 @@ def api_refresh_all_templates():
 
         # Refresh from Meta API
         result = refresh_templates_from_meta(active_waba_id, user_id)
-        
+
         if result['success']:
             return jsonify({
                 'success': True,
@@ -1533,14 +1542,14 @@ def api_refresh_single_template(template_id):
         from app.whatsapp.meta_api import refresh_single_template_from_meta
         from app.whatsapp.services import get_active_waba_id
         from app.models import WhatsAppTemplate
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({'success': False, 'error': 'Authentication required'}), 401
 
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        
+
         if not active_waba_id:
             return jsonify({
                 'success': False,
@@ -1553,7 +1562,7 @@ def api_refresh_single_template(template_id):
             WhatsAppTemplate.user_id == user_id,
             WhatsAppTemplate.waba_id == active_waba_id
         ).first()
-        
+
         if not template:
             return jsonify({
                 'success': False,
@@ -1564,7 +1573,7 @@ def api_refresh_single_template(template_id):
 
         # Refresh from Meta API
         result = refresh_single_template_from_meta(active_waba_id, user_id, template.name)
-        
+
         if result['success']:
             return jsonify({
                 'success': True,
@@ -1577,16 +1586,9 @@ def api_refresh_single_template(template_id):
                 'error': result['error']
             }), 404
 
-    except Exception as e:
-        current_app.logger.error(f"❌ Error refreshing template: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': 'Failed to refresh template'
-        }), 500
-
         # Create a mapping of template names to database objects
         db_template_map = {template.name: template for template in db_templates}
-        
+
         refreshed_count = 0
         updated_count = 0
         created_count = 0
@@ -1596,26 +1598,26 @@ def api_refresh_single_template(template_id):
             template_name = meta_template.get('name')
             if not template_name:
                 continue
-                
+
             if template_name in db_template_map:
                 # Update existing template
                 db_template = db_template_map[template_name]
                 old_status = db_template.status
-                
+
                 db_template.status = meta_template.get('status', 'PENDING')
                 db_template.category = meta_template.get('category', db_template.category)
                 db_template.language = meta_template.get('language', db_template.language)
                 db_template.updated_at = datetime.utcnow()
-                
+
                 if meta_template.get('components'):
                     db_template.components = json.dumps(meta_template['components'])
-                
+
                 if old_status != db_template.status:
                     updated_count += 1
                     current_app.logger.info(f"✅ Updated template {template_name}: {old_status} → {db_template.status}")
-                
+
                 refreshed_count += 1
-                
+
             else:
                 # Create new template that exists in Meta but not in DB
                 new_template = WhatsAppTemplate(
@@ -1631,7 +1633,7 @@ def api_refresh_single_template(template_id):
                     created_at=datetime.utcnow(),
                     updated_at=datetime.utcnow()
                 )
-                
+
                 db.session.add(new_template)
                 created_count += 1
                 refreshed_count += 1
@@ -1753,7 +1755,7 @@ def cart_reminders():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('cart_reminders.html')
 
 # Additional missing routes for frontend navigation
@@ -1764,7 +1766,7 @@ def my_pathway():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('whatsapp/my_pathway.html')
 
 @bp.route('/whatsapp-details')
@@ -1773,5 +1775,5 @@ def whatsapp_details():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('whatsapp/whatsapp_details.html')
