@@ -92,10 +92,15 @@ def generate_flowchart():
     """Generate flowchart using AI"""
     try:
         data = request.get_json()
-        prompt = data.get('prompt', '')
+        goal = data.get('goal', '')
+        use_case = data.get('use_case', '')
+        model = data.get('model', 'openai/gpt-4o-mini')
+        
+        # Use use_case as the main prompt since it contains the full prompt
+        prompt = use_case or goal
         
         if not prompt:
-            return jsonify({'error': 'Prompt is required'}), 400
+            return jsonify({'error': 'Goal or use case is required'}), 400
         
         # Generate flowchart using AI
         result = generate_ai_flowchart(prompt)
