@@ -102,7 +102,7 @@
                         <i class="fas fa-chart-bar w-5"></i>
                         <span>Analytics</span>
                     </a>
-                    
+
                     <a href="{{ url_for('whatsapp.chat_history') }}" class="flex items-center space-x-3 px-3 py-2 {% if request.endpoint == 'whatsapp.chat_history' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-colors">
                         <i class="fas fa-comments w-5"></i>
                         <span>Chat History</span>
@@ -134,11 +134,11 @@
         <!-- Main Content -->
         <main class="flex-1 overflow-auto">
             <div class="p-6">
-                {% with messages = get_flashed_messages() %}
+                {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
-                        {% for message in messages %}
-                            <div class="bg-red-800 border border-red-600 text-red-100 px-4 py-3 rounded mb-4" role="alert">
-                                <span class="block sm:inline">{{ message }}</span>
+                        {% for category, message in messages %}
+                            <div class="mb-4 p-4 rounded-lg bg-green-400 text-white font-medium">
+                                {{ message }}
                             </div>
                         {% endfor %}
                     {% endif %}
