@@ -1060,7 +1060,7 @@
                     const modal = document.getElementById('launchBroadcastModal');
                     modal.classList.add('hidden');
                     modal.classList.remove('flex');
-                    setTimeout(() => location.reload(), 2000); // Reload after a short delay
+                    setTimeout(() => window.location.href = '/whatsapp/broadcast', 2000); // Redirect to correct URL
                 } else {
                     showInlineError(result.error || 'Failed to launch broadcast.');
                 }

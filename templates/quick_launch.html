@@ -915,7 +915,7 @@
                     hideLoadingModal();
                     showAlert('success', `Broadcast launched successfully! ${launchResult.contacts_count} contacts will receive the message.`);
                     setTimeout(() => {
-                        window.location.href = '/broadcast';
+                        window.location.href = '/whatsapp/broadcast';
                     }, 2000);
                 } else {
                     throw new Error(launchResult.error);

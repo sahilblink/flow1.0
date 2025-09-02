@@ -115,7 +115,7 @@
                 <div class="flex items-center justify-between pt-6 border-t border-gray-700">
                     <button 
                         type="button" 
-                        onclick="window.location.href='{{ url_for('whatsapp.broadcast') }}''"
+                        onclick="window.location.href='{{ url_for('whatsapp.broadcast') }}'"
                         class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg transition-colors"
                     >
                         Cancel
@@ -264,9 +264,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 credentials: 'include'  // ✅ This is required to send session data
             });
             const data = await response.json();
-            
+
             console.log("Fetched templates:", data.templates); // Debug logging
-            
+
             if (data.success && data.templates && data.templates.length > 0) {
                 availableTemplates = data.templates;
                 templateSelect.innerHTML = '<option value="">Choose a template...</option>' +
@@ -274,7 +274,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         const displayName = template.display_name || template.name || 'Unnamed Template';
                         const templateName = template.name || 'Unnamed Template';
                         const templateCategory = template.category || 'MARKETING';
-                        
+
                         return `<option value="${template.template_id}" data-name="${templateName}" data-category="${templateCategory}">
                             ${displayName}
                          </option>`;
@@ -413,7 +413,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (result.success) {
                 alert('Broadcast created successfully!');
-                window.location.href = result.redirect_url || '/broadcast';
+                window.location.href = result.redirect_url || '/whatsapp/broadcast';
             } else {
                 alert('Error creating broadcast: ' + result.error);
                 launchBroadcastBtn.disabled = false;
