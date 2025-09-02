@@ -47,10 +47,10 @@
                             <td class="py-4 px-6 text-gray-300">{{ list.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                             <td class="py-4 px-6">
                                 <div class="flex items-center space-x-2">
-                                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm transition-colors">
+                                    <button onclick="editContactList('{{ list.id }}', '{{ list.name }}')" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm transition-colors">
                                         <i class="fas fa-edit"></i> Edit
                                     </button>
-                                    <button class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition-colors">
+                                    <button onclick="deleteContactList('{{ list.id }}', '{{ list.name }}')" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition-colors">
                                         <i class="fas fa-trash"></i> Delete
                                     </button>
                                 </div>
@@ -100,6 +100,36 @@
                     </button>
                     <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors">
                         Create List
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Contact List Modal -->
+    <div id="editContactListModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 w-full max-w-md mx-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-white">Edit Contact List</h3>
+                <button id="closeEditModal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <form id="editContactListForm">
+                <input type="hidden" id="editListId" name="list_id">
+                <div class="mb-4">
+                    <label for="editListName" class="block text-gray-300 text-sm font-medium mb-2">List Name</label>
+                    <input type="text" id="editListName" name="list_name" placeholder="Enter list name" 
+                           class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+
+                <div class="flex items-center justify-end space-x-3">
+                    <button type="button" id="cancelEdit" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors">
+                        Update List
                     </button>
                 </div>
             </form>
@@ -156,6 +186,84 @@ document.addEventListener('DOMContentLoaded', function() {
             alert('An error occurred while creating the contact list');
         });
     });
+
+    // Edit Contact List Modal handlers
+    const editContactListModal = document.getElementById('editContactListModal');
+    const editContactListForm = document.getElementById('editContactListForm');
+    const closeEditModal = document.getElementById('closeEditModal');
+    const cancelEdit = document.getElementById('cancelEdit');
+
+    function hideEditModal() {
+        editContactListModal.classList.add('hidden');
+        editContactListModal.classList.remove('flex');
+        editContactListForm.reset();
+    }
+
+    closeEditModal.addEventListener('click', hideEditModal);
+    cancelEdit.addEventListener('click', hideEditModal);
+
+    // Handle edit form submission
+    editContactListForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const listId = document.getElementById('editListId').value;
+        const listName = document.getElementById('editListName').value;
+
+        fetch(`/api/contact-lists/${listId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                name: listName
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Contact list updated successfully!');
+                hideEditModal();
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while updating the contact list');
+        });
+    });
 });
+
+// Global functions for Edit and Delete buttons
+function editContactList(listId, listName) {
+    document.getElementById('editListId').value = listId;
+    document.getElementById('editListName').value = listName;
+    
+    const editModal = document.getElementById('editContactListModal');
+    editModal.classList.remove('hidden');
+    editModal.classList.add('flex');
+}
+
+function deleteContactList(listId, listName) {
+    if (confirm(`Are you sure you want to delete the contact list "${listName}"? This action cannot be undone.`)) {
+        fetch(`/api/contact-lists/${listId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Contact list deleted successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while deleting the contact list');
+        });
+    }
+}
 </script>
 {% endblock %}

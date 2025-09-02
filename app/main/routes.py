@@ -1260,6 +1260,112 @@ def ai_generator():
 
     return render_template('ai_generator.html')
 
+@bp.route('/api/contact-lists/<contact_list_id>', methods=['PUT'])
+def api_update_contact_list(contact_list_id):
+    """Update contact list name"""
+    try:
+        from app.models import ContactList
+        from datetime import datetime
+
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        data = request.get_json()
+        if not data:
+            return jsonify({
+                'success': False,
+                'error': 'No data provided'
+            }), 400
+
+        new_name = data.get('name', '').strip()
+        if not new_name:
+            return jsonify({
+                'success': False,
+                'error': 'List name is required'
+            }), 400
+
+        # Find the contact list
+        contact_list = ContactList.query.filter_by(
+            id=contact_list_id,
+            user_id=user_id
+        ).first()
+
+        if not contact_list:
+            return jsonify({
+                'success': False,
+                'error': 'Contact list not found'
+            }), 404
+
+        # Update the name
+        contact_list.name = new_name
+        db.session.commit()
+
+        current_app.logger.info(f"✅ Updated contact list {contact_list_id}: {new_name}")
+
+        return jsonify({
+            'success': True,
+            'message': 'Contact list updated successfully'
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error updating contact list {contact_list_id}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to update contact list'
+        }), 500
+
+@bp.route('/api/contact-lists/<contact_list_id>', methods=['DELETE'])
+def api_delete_contact_list(contact_list_id):
+    """Delete contact list and all associated contacts"""
+    try:
+        from app.models import ContactList, Contact
+
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        # Find the contact list
+        contact_list = ContactList.query.filter_by(
+            id=contact_list_id,
+            user_id=user_id
+        ).first()
+
+        if not contact_list:
+            return jsonify({
+                'success': False,
+                'error': 'Contact list not found'
+            }), 404
+
+        # Delete all contacts in this list first
+        Contact.query.filter_by(list_id=contact_list_id).delete()
+        
+        # Delete the contact list
+        db.session.delete(contact_list)
+        db.session.commit()
+
+        current_app.logger.info(f"✅ Deleted contact list {contact_list_id}: {contact_list.name}")
+
+        return jsonify({
+            'success': True,
+            'message': 'Contact list deleted successfully'
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"❌ Error deleting contact list {contact_list_id}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to delete contact list'
+        }), 500
+
 @bp.route('/contacts')
 def contacts():
     """Contacts upload page"""
