@@ -86,25 +86,25 @@ def dashboard():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-    
+
     try:
         from app.whatsapp.services import get_waba_options_for_user, get_active_waba_id
         from app.models import WhatsAppBusinessAccount, PhoneNumber
         from app.auth.services import get_current_user
-        
+
         # Get current user data
         current_user = get_current_user()
         user_email = current_user['email'] if current_user else session.get('user_email', 'Unknown')
-        
+
         # Get user's WABA options
         waba_options = get_waba_options_for_user(user_id)
         current_app.logger.info(f"✅ Found {len(waba_options)} WABA options for user {user_id}")
-        
+
         # Get active/selected WABA
         active_waba_id = get_active_waba_id()
         selected_waba = None
         phone_number = None
-        
+
         if waba_options:
             # Find the selected WABA details
             if active_waba_id:
@@ -112,7 +112,7 @@ def dashboard():
                     if str(waba['waba_id']) == str(active_waba_id):
                         selected_waba = waba
                         break
-            
+
             # If no active WABA set, use the first available and store in session
             if not selected_waba and waba_options:
                 selected_waba = waba_options[0]
@@ -120,7 +120,7 @@ def dashboard():
                 # Store in session for persistence across navigation
                 session['waba_id'] = active_waba_id
                 current_app.logger.info(f"Set default WABA in session: {active_waba_id}")
-            
+
             # Get phone numbers for the selected WABA
             if selected_waba:
                 # Find the WABA record to get internal_id
@@ -128,31 +128,31 @@ def dashboard():
                     waba_id=str(selected_waba['waba_id']),
                     user_id=user_id
                 ).first()
-                
+
                 if waba_record:
                     # Get phone numbers linked to this WABA
                     phone_records = PhoneNumber.query.filter_by(
                         waba_internal_id=waba_record.waba_internal_id,
                         user_id=user_id
                     ).all()
-                    
+
                     if phone_records:
                         # Use the first active phone number
                         for phone_record in phone_records:
                             if phone_record.status == 'CONNECTED':
                                 phone_number = phone_record.display_phone_number
                                 break
-                        
+
                         # If no connected phone, use the first available
                         if not phone_number and phone_records:
                             phone_number = phone_records[0].display_phone_number
-                        
+
                         current_app.logger.info(f"📱 Found phone number: {phone_number} for WABA {active_waba_id}")
                     else:
                         current_app.logger.warning(f"No phone numbers found for WABA internal_id {waba_record.waba_internal_id}")
                 else:
                     current_app.logger.warning(f"WABA record not found for waba_id {selected_waba['waba_id']}")
-        
+
         # Prepare template data
         template_data = {
             'user_email': user_email,
@@ -162,9 +162,9 @@ def dashboard():
             'phone_number': phone_number,
             'last_updated': 'Just now'
         }
-        
+
         return render_template('dashboard.html', **template_data)
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Dashboard error: {str(e)}")
         flash(f"Error loading dashboard: {str(e)}", 'error')
@@ -176,7 +176,7 @@ def analytics():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('analytics.html')
 
 @bp.route('/campaigns')
@@ -185,7 +185,7 @@ def campaigns():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('campaigns.html')
 
 @bp.route('/templates')
@@ -194,7 +194,7 @@ def templates():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     # Provide default template data to avoid undefined variable errors
     template_data = {
         'current_page': 1,
@@ -211,7 +211,7 @@ def create_template():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('create_template.html')
 
 @bp.route('/create-carousel-template')
@@ -220,7 +220,7 @@ def create_carousel_template():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('create_carousel_template.html')
 
 @bp.route('/create-broadcast')
@@ -229,7 +229,7 @@ def create_broadcast():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('create_broadcast.html')
 
 @bp.route('/contact-lists')
@@ -239,11 +239,12 @@ def contact_lists():
         from app.models import ContactList, Contact
         from app.extensions import db
         from sqlalchemy import func
-        
+        from datetime import datetime
+
         user_id = session.get('user_id')
         if not user_id:
             return redirect(url_for('main.index'))
-        
+
         # Query database for real contact lists with contact counts (filter by user_id)
         contact_lists_query = db.session.query(
             ContactList.id,
@@ -256,41 +257,31 @@ def contact_lists():
             Contact, ContactList.id == Contact.list_id
         ).group_by(
             ContactList.id, ContactList.name, ContactList.created_at
-        ).order_by(ContactList.created_at.desc())
+        ).order_by(ContactList.created_at.desc()).all()
 
-        contact_lists_data = contact_lists_query.all()
-        
-        # Format the data for template
+        # Format the contact lists for template
         contact_lists_formatted = []
-        for row in contact_lists_data:
-            # Handle created_at - could be datetime object or string
-            created_at_str = 'Unknown'
-            if row.created_at:
-                if hasattr(row.created_at, 'strftime'):
-                    # It's a datetime object
-                    created_at_str = row.created_at.strftime('%Y-%m-%d %H:%M')
-                else:
-                    # It's likely a string, try to parse it first
-                    try:
-                        from datetime import datetime
-                        if isinstance(row.created_at, str):
-                            parsed_date = datetime.fromisoformat(row.created_at.replace('Z', '+00:00'))
-                            created_at_str = parsed_date.strftime('%Y-%m-%d %H:%M')
-                        else:
-                            created_at_str = str(row.created_at)
-                    except (ValueError, AttributeError):
-                        created_at_str = str(row.created_at)
-            
+        for row in contact_lists_query:
+            # Handle created_at formatting properly
+            created_at_formatted = row.created_at
+            if isinstance(row.created_at, str):
+                try:
+                    created_at_formatted = datetime.fromisoformat(row.created_at.replace('Z', '+00:00'))
+                except:
+                    created_at_formatted = datetime.utcnow()
+            elif row.created_at is None:
+                created_at_formatted = datetime.utcnow()
+
             contact_lists_formatted.append({
                 'id': row.id,
                 'name': row.name,
-                'created_at': created_at_str,
+                'created_at': created_at_formatted,
                 'contact_count': row.contact_count
             })
 
         current_app.logger.info(f"📋 Found {len(contact_lists_formatted)} contact lists for user {user_id}")
         return render_template('contact_lists.html', contact_lists=contact_lists_formatted)
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Contact lists page error: {str(e)}")
         return render_template('contact_lists.html', contact_lists=[], error=str(e))
@@ -301,7 +292,7 @@ def abandoned_cart():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('abandoned_cart.html')
 
 # Removed duplicate /api/contact-lists endpoint - using the one in app/whatsapp/routes.py instead
@@ -314,7 +305,7 @@ def api_template_placeholders(template_id):
         from app.whatsapp.services import get_active_waba_id
         import json
         import re
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -338,39 +329,39 @@ def api_template_placeholders(template_id):
             }), 404
 
         placeholders = []
-        
+
         if template.components:
             try:
                 # Parse components JSON
                 components_data = json.loads(template.components) if isinstance(template.components, str) else template.components
-                
+
                 # Find BODY component and extract text
                 body_text = ''
                 for component in components_data:
                     if component.get('type') == 'BODY':
                         body_text = component.get('text', '')
                         break
-                
+
                 current_app.logger.info(f"📝 Template body: {repr(body_text[:100])}...")
-                
+
                 if body_text:
                     # Extract WhatsApp placeholders {{1}}, {{2}}, etc.
                     numeric_placeholders = re.findall(r'\{\{(\d+)\}\}', body_text)
-                    
+
                     # Extract named placeholders {{name}}, {{product}}, etc.
                     named_placeholders = re.findall(r'\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}', body_text)
-                    
+
                     # Combine and deduplicate placeholders
                     placeholders = list(set(numeric_placeholders + named_placeholders))
-                    
+
                     current_app.logger.info(f"🎯 Found placeholders: {placeholders}")
-                
+
             except Exception as e:
                 current_app.logger.error(f"❌ Error parsing template components: {str(e)}")
                 # Continue with empty placeholders rather than failing
 
         current_app.logger.info(f"✅ Template {template.name} has {len(placeholders)} placeholders")
-        
+
         return jsonify({
             'success': True,
             'placeholders': placeholders
@@ -390,7 +381,7 @@ def api_broadcast_templates():
     try:
         from app.models import WhatsAppTemplate
         from app.whatsapp.services import get_active_waba_id
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -400,7 +391,7 @@ def api_broadcast_templates():
 
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        
+
         if not active_waba_id:
             current_app.logger.warning(f"❌ No active WABA found for user {user_id}")
             return jsonify({
@@ -420,7 +411,7 @@ def api_broadcast_templates():
         ).all()
 
         current_app.logger.info(f"📋 Found {len(approved_templates)} approved templates")
-        
+
         # Debug: Also check if any templates exist for this user at all
         all_user_templates = WhatsAppTemplate.query.filter_by(user_id=user_id).all()
         current_app.logger.info(f"📋 Total templates for user: {len(all_user_templates)}")
@@ -488,7 +479,7 @@ def api_update_broadcast_main(broadcast_id):
 
         from app.models import Broadcast
         from datetime import datetime
-        
+
         broadcast = Broadcast.query.filter_by(
             id=broadcast_id,
             user_id=user_id
@@ -505,7 +496,7 @@ def api_update_broadcast_main(broadcast_id):
         broadcast.name = name
         broadcast.description = description
         broadcast.updated_at = datetime.utcnow()
-        
+
         db.session.commit()
 
         current_app.logger.info(f"✅ Successfully updated broadcast {broadcast_id}")
@@ -537,7 +528,7 @@ def api_delete_broadcast_main(broadcast_id):
         current_app.logger.info(f"🗑️ Deleting broadcast: {broadcast_id}")
 
         from app.models import Broadcast
-        
+
         broadcast = Broadcast.query.filter_by(
             id=broadcast_id,
             user_id=user_id
@@ -577,7 +568,7 @@ def api_broadcast_create():
         from app.whatsapp.services import get_active_waba_id
         import json
         from datetime import datetime
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -587,7 +578,7 @@ def api_broadcast_create():
 
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        
+
         if not active_waba_id:
             return jsonify({
                 'success': False,
@@ -680,7 +671,7 @@ def api_broadcast_launch():
         import re
         import requests
         from datetime import datetime
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -762,15 +753,15 @@ def api_broadcast_launch():
 
         # Use the specific phone number ID that has approved templates
         phone_number_id = "676360122235714"  # +91 76784 89535 - the only number with approved templates
-        
+
         current_app.logger.info(f"🔧 Using forced phone number ID: {phone_number_id} (+91 76784 89535)")
-        
+
         # Verify this phone number exists in database (optional check)
         phone_number_obj = PhoneNumber.query.filter_by(
             phone_number_id=phone_number_id,
             user_id=user_id
         ).first()
-        
+
         if not phone_number_obj:
             current_app.logger.warning(f"⚠️ Phone number {phone_number_id} not found in database, but proceeding with broadcast")
 
@@ -794,7 +785,7 @@ def api_broadcast_launch():
         if template.components:
             try:
                 components_data = json.loads(template.components) if isinstance(template.components, str) else template.components
-                
+
                 # Find BODY component and extract placeholders
                 for component in components_data:
                     if component.get('type') == 'BODY':
@@ -820,10 +811,10 @@ def api_broadcast_launch():
                 if not phone.startswith('+'):
                     # Assume India country code if no + prefix
                     phone = '+91' + phone.lstrip('0')
-                
+
                 # Remove non-numeric characters except +
                 phone = re.sub(r'[^\d+]', '', phone)
-                
+
                 # Validate phone number format
                 if not re.match(r'^\+\d{10,15}$', phone):
                     current_app.logger.warning(f"⚠️ Invalid phone number format: {contact.phone_number}")
@@ -847,7 +838,7 @@ def api_broadcast_launch():
                     parameters = []
                     for placeholder in template_placeholders:
                         mapping = variable_map.get(placeholder, {})
-                        
+
                         if mapping.get('type') == 'column':
                             # Use contact field
                             field_name = mapping.get('value', placeholder)
@@ -858,12 +849,12 @@ def api_broadcast_launch():
                         else:
                             # Fallback to placeholder name
                             field_value = placeholder
-                        
+
                         parameters.append({
                             "type": "text",
                             "text": str(field_value)
                         })
-                    
+
                     if parameters:
                         message_payload["template"]["components"] = [{
                             "type": "body",
@@ -878,7 +869,7 @@ def api_broadcast_launch():
                 }
 
                 current_app.logger.info(f"📤 Sending to {phone}: {template.name}")
-                
+
                 response = requests.post(
                     api_url,
                     headers=headers,
@@ -938,7 +929,7 @@ def api_refresh_all_templates():
     try:
         from app.whatsapp.services import get_active_waba_id
         from app.whatsapp.meta_api import refresh_templates_from_meta
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -948,7 +939,7 @@ def api_refresh_all_templates():
 
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        
+
         if not active_waba_id:
             return jsonify({
                 'success': False,
@@ -959,7 +950,7 @@ def api_refresh_all_templates():
 
         # Refresh from Meta API
         result = refresh_templates_from_meta(active_waba_id, user_id)
-        
+
         if result['success']:
             return jsonify({
                 'success': True,
@@ -987,7 +978,7 @@ def api_refresh_single_template(template_id):
         from app.models import WhatsAppTemplate
         from app.whatsapp.services import get_active_waba_id
         from app.whatsapp.meta_api import refresh_single_template_from_meta
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -997,7 +988,7 @@ def api_refresh_single_template(template_id):
 
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        
+
         if not active_waba_id:
             return jsonify({
                 'success': False,
@@ -1010,7 +1001,7 @@ def api_refresh_single_template(template_id):
             user_id=user_id,
             waba_id=active_waba_id
         ).first()
-        
+
         if not template:
             return jsonify({
                 'success': False,
@@ -1021,7 +1012,7 @@ def api_refresh_single_template(template_id):
 
         # Refresh from Meta API
         result = refresh_single_template_from_meta(active_waba_id, user_id, template.name)
-        
+
         if result['success']:
             return jsonify({
                 'success': True,
@@ -1050,7 +1041,7 @@ def api_create_template():
         from app.whatsapp.services import get_active_waba_id
         from datetime import datetime
         import json
-        
+
         user_id = session.get('user_id')
         if not user_id:
             return jsonify({
@@ -1060,7 +1051,7 @@ def api_create_template():
 
         # Get active WABA from session
         active_waba_id = get_active_waba_id()
-        
+
         if not active_waba_id:
             return jsonify({
                 'success': False,
@@ -1101,7 +1092,7 @@ def api_create_template():
 
         # Build components structure
         components = []
-        
+
         # Add header component if specified
         if header_type != 'NONE' and header_text:
             components.append({
@@ -1112,7 +1103,7 @@ def api_create_template():
 
         # Add body component (required)
         components.append({
-            "type": "BODY", 
+            "type": "BODY",
             "text": body_text
         })
 
@@ -1125,17 +1116,17 @@ def api_create_template():
 
         # Step 1: Submit template to Meta API first
         from app.whatsapp.meta_api import create_template_on_meta
-        
+
         meta_template_data = {
             'name': template_name,
             'category': category.upper(),
             'language': language,
             'components': components
         }
-        
+
         # Submit to Meta API
         meta_result = create_template_on_meta(active_waba_id, meta_template_data)
-        
+
         if not meta_result['success']:
             # If Meta API fails, don't save to database
             current_app.logger.error(f"❌ Meta API submission failed: {meta_result.get('error')}")
@@ -1143,18 +1134,18 @@ def api_create_template():
                 'success': False,
                 'error': f"Failed to submit template to Meta: {meta_result.get('error')}"
             }), 400
-        
+
         # Step 2: Save to database only if Meta API succeeded
         meta_template_id = meta_result.get('meta_template_id')
         template_status = meta_result.get('status', 'PENDING')
-        
+
         current_app.logger.info(f"✅ Template submitted to Meta successfully: ID {meta_template_id}")
-        
+
         # Retry database operation with fresh connection if needed
         max_retries = 3
         retry_count = 0
         db_id = None
-        
+
         while retry_count < max_retries:
             try:
                 # Create template in database with Meta's template ID
@@ -1177,14 +1168,14 @@ def api_create_template():
                 db_id = new_template.id
                 current_app.logger.info(f"✅ Template saved to database: DB ID {db_id}, Meta Template ID {meta_template_id}")
                 break  # Success, exit retry loop
-                
+
             except Exception as db_error:
                 retry_count += 1
                 current_app.logger.warning(f"⚠️ Database save attempt {retry_count} failed: {str(db_error)}")
-                
+
                 # Rollback the failed transaction
                 db.session.rollback()
-                
+
                 if retry_count < max_retries:
                     # Reset database connection for retry
                     try:
@@ -1266,7 +1257,7 @@ def ai_generator():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('ai_generator.html')
 
 @bp.route('/contacts')
@@ -1275,7 +1266,7 @@ def contacts():
     user_id = session.get('user_id')
     if not user_id:
         return redirect(url_for('main.index'))
-        
+
     return render_template('contacts_upload.html')
 
 @bp.route('/logout')

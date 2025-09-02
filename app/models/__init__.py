@@ -209,6 +209,20 @@ class ContactList(db.Model):
     user = relationship("UserDetails", backref="contact_lists")
 
 class Contact(db.Model):
+    """Individual contacts within contact lists"""
+    __tablename__ = 'contacts'
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    list_id = Column(String(36), ForeignKey('contact_lists.id'))
+    name = Column(String(255), nullable=False)
+    phone_number = Column(String(20), nullable=False)
+    email = Column(String(255))
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    contact_list = relationship("ContactList", backref="contacts")
+
+class Contact(db.Model):
     """Individual contacts"""
     __tablename__ = 'contacts'
     __table_args__ = {'extend_existing': True}
