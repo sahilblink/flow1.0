@@ -137,7 +137,7 @@
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
                         {% for category, message in messages %}
-                            <div class="mb-4 p-4 rounded-lg bg-green-400 text-white font-medium">
+                            <div class="mb-4 p-4 rounded-lg font-medium {% if category == 'success' %}bg-primary-600 text-white{% elif category == 'error' %}bg-red-600 text-white{% elif category == 'warning' %}bg-yellow-600 text-white{% elif category == 'info' %}bg-blue-600 text-white{% else %}bg-primary-600 text-white{% endif %}">
                                 {{ message }}
                             </div>
                         {% endfor %}
