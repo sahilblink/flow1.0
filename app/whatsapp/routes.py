@@ -962,7 +962,7 @@ def api_create_broadcast():
             'error': 'Failed to create broadcast'
         }), 500
 
-@bp.route('/api/broadcasts/<broadcast_id>', methods=['PUT'])
+@bp.route('/api/broadcasts/<int:broadcast_id>', methods=['PUT'])
 def api_update_broadcast(broadcast_id):
     """API endpoint to update a broadcast"""
     try:
@@ -991,20 +991,20 @@ def api_update_broadcast(broadcast_id):
 
         current_app.logger.info(f"✏️ Updating broadcast {broadcast_id}: {name}")
 
-        # Update broadcast in database
+        # Update broadcast in database using correct SQLAlchemy syntax
         from app.models import Broadcast
-        from app.extensions import db
         from datetime import datetime
         
-        broadcast = db.session.query(Broadcast).filter(
-            Broadcast.id == broadcast_id,
-            Broadcast.user_id == user_id
+        broadcast = Broadcast.query.filter_by(
+            id=broadcast_id,
+            user_id=user_id
         ).first()
 
         if not broadcast:
+            current_app.logger.warning(f"❌ Broadcast {broadcast_id} not found for user {user_id}")
             return jsonify({
                 'success': False,
-                'error': 'Broadcast not found'
+                'error': 'Broadcast not found or access denied'
             }), 404
 
         # Update broadcast fields
@@ -1013,6 +1013,8 @@ def api_update_broadcast(broadcast_id):
         broadcast.updated_at = datetime.utcnow()
         
         db.session.commit()
+
+        current_app.logger.info(f"✅ Successfully updated broadcast {broadcast_id}")
 
         return jsonify({
             'success': True,
@@ -1027,7 +1029,7 @@ def api_update_broadcast(broadcast_id):
             'error': 'Failed to update broadcast'
         }), 500
 
-@bp.route('/api/broadcasts/<broadcast_id>', methods=['DELETE'])
+@bp.route('/api/broadcasts/<int:broadcast_id>', methods=['DELETE'])
 def api_delete_broadcast(broadcast_id):
     """API endpoint to delete a broadcast"""
     try:
@@ -1040,23 +1042,25 @@ def api_delete_broadcast(broadcast_id):
 
         current_app.logger.info(f"🗑️ Deleting broadcast: {broadcast_id}")
 
-        # Delete broadcast from database
+        # Delete broadcast from database using correct SQLAlchemy syntax
         from app.models import Broadcast
-        from app.extensions import db
         
-        broadcast = db.session.query(Broadcast).filter(
-            Broadcast.id == broadcast_id,
-            Broadcast.user_id == user_id
+        broadcast = Broadcast.query.filter_by(
+            id=broadcast_id,
+            user_id=user_id
         ).first()
 
         if not broadcast:
+            current_app.logger.warning(f"❌ Broadcast {broadcast_id} not found for user {user_id}")
             return jsonify({
                 'success': False,
-                'error': 'Broadcast not found'
+                'error': 'Broadcast not found or access denied'
             }), 404
 
         db.session.delete(broadcast)
         db.session.commit()
+
+        current_app.logger.info(f"✅ Successfully deleted broadcast {broadcast_id}")
 
         return jsonify({
             'success': True,

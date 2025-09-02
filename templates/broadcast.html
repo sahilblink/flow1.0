@@ -304,27 +304,50 @@
             }
         });
 
-        // Function to close the edit modal
-        document.getElementById('cancelEdit').addEventListener('click', () => {
-            document.getElementById('editBroadcastModal').classList.add('hidden');
-            document.getElementById('editBroadcastModal').classList.remove('flex');
-        });
+        
 
         // Function to close the edit modal via close icon
         document.getElementById('closeEditModal').addEventListener('click', () => {
-            document.getElementById('editBroadcastModal').classList.add('hidden');
-            document.getElementById('editBroadcastModal').classList.remove('flex');
+            closeEditModal();
         });
 
-        // Function to open the edit modal (assuming you have a broadcast ID and name to pass)
+        // Function to close edit modal via cancel button
+        document.getElementById('cancelEdit').addEventListener('click', () => {
+            closeEditModal();
+        });
+
+        // Function to close the edit modal
+        function closeEditModal() {
+            const modal = document.getElementById('editBroadcastModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                
+                // Reset form
+                document.getElementById('editBroadcastForm').reset();
+                
+                // Reset character counters
+                document.getElementById('editNameCounter').textContent = '0/100';
+                document.getElementById('editDescCounter').textContent = '0/500';
+                
+                // Reset save button
+                const saveButton = document.getElementById('saveEdit');
+                if (saveButton) {
+                    saveButton.disabled = false;
+                    saveButton.innerHTML = 'Save Changes';
+                }
+            }
+        }
+
+        // Function to open the edit modal
         function editBroadcast(id, name, description) {
             document.getElementById('editBroadcastId').value = id;
-            document.getElementById('editBroadcastName').value = name;
-            document.getElementById('editBroadcastDescription').value = description;
+            document.getElementById('editBroadcastName').value = name || '';
+            document.getElementById('editBroadcastDescription').value = description || '';
 
             // Update character counters
-            document.getElementById('editNameCounter').textContent = `${name.length}/100`;
-            document.getElementById('editDescCounter').textContent = `${description.length}/500`;
+            document.getElementById('editNameCounter').textContent = `${(name || '').length}/100`;
+            document.getElementById('editDescCounter').textContent = `${(description || '').length}/500`;
 
             const modal = document.getElementById('editBroadcastModal');
             modal.classList.remove('hidden');
@@ -360,16 +383,22 @@
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ name, description }),
+                    body: JSON.stringify({ 
+                        name: name, 
+                        description: description 
+                    }),
                 });
 
                 const result = await response.json();
 
-                if (result.success) {
+                if (response.ok && result.success) {
                     showAlert('Broadcast updated successfully!', 'success');
-                    document.getElementById('editBroadcastModal').classList.add('hidden');
-                    document.getElementById('editBroadcastModal').classList.remove('flex');
-                    location.reload(); // Reload to show updated data
+                    closeEditModal();
+                    
+                    // Update the row in the table instead of full reload
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1000);
                 } else {
                     showAlert(result.error || 'Failed to update broadcast', 'error');
                 }
