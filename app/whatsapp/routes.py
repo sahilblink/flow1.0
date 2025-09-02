@@ -1086,6 +1086,120 @@ def api_delete_broadcast(broadcast_id):
 
 # Contact Management APIs
 
+@bp.route('/api/contact-lists/<contact_list_id>/columns', methods=['GET'])
+def api_contact_list_columns(contact_list_id):
+    """API endpoint to get columns for a specific contact list"""
+    try:
+        from app.models import Contact
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        current_app.logger.info(f"📋 Fetching columns for contact list {contact_list_id}")
+
+        # Get a sample contact to determine available columns
+        sample_contact = Contact.query.filter_by(
+            list_id=contact_list_id,
+            user_id=user_id
+        ).first()
+
+        if not sample_contact:
+            return jsonify({
+                'success': False,
+                'error': 'No contacts found in this list'
+            }), 404
+
+        # Get available columns from the contact attributes
+        columns = []
+        if hasattr(sample_contact, 'attributes') and sample_contact.attributes:
+            try:
+                import json
+                attributes = json.loads(sample_contact.attributes) if isinstance(sample_contact.attributes, str) else sample_contact.attributes
+                if isinstance(attributes, dict):
+                    columns = list(attributes.keys())
+            except:
+                pass
+
+        # Add default columns
+        default_columns = ['name', 'phone_number', 'email']
+        for col in default_columns:
+            if col not in columns:
+                columns.insert(0, col)
+
+        current_app.logger.info(f"📋 Found {len(columns)} columns for contact list {contact_list_id}")
+
+        return jsonify({
+            'success': True,
+            'columns': columns
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error fetching contact columns: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to fetch contact columns'
+        }), 500
+
+@bp.route('/api/contact-lists/<contact_list_id>/preview', methods=['GET'])
+def api_contact_list_preview(contact_list_id):
+    """API endpoint to get preview contact for a specific contact list"""
+    try:
+        from app.models import Contact
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        current_app.logger.info(f"📋 Fetching preview contact for list {contact_list_id}")
+
+        # Get first contact as preview
+        preview_contact = Contact.query.filter_by(
+            list_id=contact_list_id,
+            user_id=user_id
+        ).first()
+
+        if not preview_contact:
+            return jsonify({
+                'success': False,
+                'error': 'No contacts found in this list'
+            }), 404
+
+        # Build preview data
+        preview_data = {
+            'name': preview_contact.name,
+            'phone_number': preview_contact.phone_number,
+            'email': preview_contact.email
+        }
+
+        # Add attributes if available
+        if hasattr(preview_contact, 'attributes') and preview_contact.attributes:
+            try:
+                import json
+                attributes = json.loads(preview_contact.attributes) if isinstance(preview_contact.attributes, str) else preview_contact.attributes
+                if isinstance(attributes, dict):
+                    preview_data.update(attributes)
+            except:
+                pass
+
+        return jsonify({
+            'success': True,
+            'preview_contact': preview_data
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error fetching preview contact: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to fetch preview contact'
+        }), 500
+
 @bp.route('/api/contact-lists', methods=['GET'])
 def api_contact_lists():
     """API endpoint to get contact lists with real database data"""
@@ -1204,6 +1318,84 @@ def api_upload_contacts():
         return jsonify({
             'success': False,
             'error': f'Error uploading contacts: {str(e)}'
+        }), 500
+
+@bp.route('/api/contact-lists/<contact_list_id>/validate-columns', methods=['POST'])
+def api_validate_contact_columns(contact_list_id):
+    """API endpoint to validate contact data for specific columns"""
+    try:
+        from app.models import Contact
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+
+        data = request.get_json()
+        mapped_columns = data.get('mapped_columns', [])
+
+        current_app.logger.info(f"📋 Validating columns {mapped_columns} for contact list {contact_list_id}")
+
+        # Get all contacts in this list
+        contacts = Contact.query.filter_by(
+            list_id=contact_list_id,
+            user_id=user_id
+        ).all()
+
+        if not contacts:
+            return jsonify({
+                'success': False,
+                'error': 'No contacts found in this list'
+            }), 404
+
+        valid_contacts = 0
+        total_contacts = len(contacts)
+        issues = []
+
+        for contact in contacts:
+            contact_valid = True
+            contact_data = {
+                'name': contact.name,
+                'phone_number': contact.phone_number,
+                'email': contact.email
+            }
+
+            # Add attributes if available
+            if hasattr(contact, 'attributes') and contact.attributes:
+                try:
+                    import json
+                    attributes = json.loads(contact.attributes) if isinstance(contact.attributes, str) else contact.attributes
+                    if isinstance(attributes, dict):
+                        contact_data.update(attributes)
+                except:
+                    pass
+
+            # Check if all mapped columns have data
+            for column in mapped_columns:
+                if column not in contact_data or not contact_data[column]:
+                    contact_valid = False
+                    break
+
+            if contact_valid:
+                valid_contacts += 1
+
+        has_issues = valid_contacts < total_contacts
+
+        return jsonify({
+            'success': True,
+            'total_contacts': total_contacts,
+            'valid_contacts': valid_contacts,
+            'hasIssues': has_issues,
+            'issues': issues
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Error validating contact columns: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to validate contact columns'
         }), 500
 
 # Route moved to main blueprint to match frontend URL expectations (/api/broadcast/templates)
