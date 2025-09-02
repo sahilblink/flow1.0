@@ -5,7 +5,7 @@ Dashboard and analytics endpoints
 from flask import render_template, current_app, session, request, jsonify, redirect, url_for, flash
 from app.analytics import bp
 from app.analytics.services import get_dashboard_data
-from app.auth.services import get_waba_options_for_user # Import necessary function
+from app.whatsapp.services import get_waba_options_for_user # Import from correct module
 from datetime import datetime, timedelta
 
 @bp.route('/dashboard')
