@@ -10,16 +10,7 @@
             <h1 class="text-2xl font-bold text-white">Contact Lists</h1>
             <p class="text-gray-400">Manage your broadcast recipient lists</p>
         </div>
-        <div class="flex items-center space-x-3">
-            <a href="/contacts" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
-                <i class="fas fa-upload text-sm"></i>
-                <span>Upload Excel</span>
-            </a>
-            <button id="addContactListBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
-                <i class="fas fa-plus text-sm"></i>
-                <span>Manual Entry</span>
-            </button>
-        </div>
+        
     </div>
 
     <!-- Contact Lists Table -->
@@ -69,42 +60,7 @@
         </div>
     </div>
 
-    <!-- Manual Entry Modal -->
-    <div id="addContactListModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-        <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 w-full max-w-2xl mx-4">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-white">Manual Contact Entry</h3>
-                <button id="closeContactListModal" class="text-gray-400 hover:text-white">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-
-            <form id="contactListForm" action="/api/contact-lists/create-manual" method="POST">
-                <div class="mb-4">
-                    <label for="listName" class="block text-gray-300 text-sm font-medium mb-2">List Name</label>
-                    <input type="text" id="listName" name="list_name" placeholder="Enter list name" 
-                           class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                </div>
-
-                <div class="mb-4">
-                    <label for="contactData" class="block text-gray-300 text-sm font-medium mb-2">Contacts (Name, Phone)</label>
-                    <textarea id="contactData" name="contact_data" rows="8" 
-                              placeholder="Enter contacts in format: Name, Phone Number&#10;John Doe, +1234567890&#10;Jane Smith, +0987654321&#10;Bob Wilson, +1122334455"
-                              class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" required></textarea>
-                    <p class="text-gray-400 text-xs mt-1">Enter one contact per line in format: Name, Phone Number</p>
-                </div>
-
-                <div class="flex items-center justify-end space-x-3">
-                    <button type="button" id="cancelContactList" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors">
-                        Cancel
-                    </button>
-                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors">
-                        Create List
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+    
 
     <!-- Edit Contact List Modal -->
     <div id="editContactListModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
@@ -139,54 +95,6 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const addContactListBtn = document.getElementById('addContactListBtn');
-    const addContactListModal = document.getElementById('addContactListModal');
-    const closeContactListModal = document.getElementById('closeContactListModal');
-    const cancelContactList = document.getElementById('cancelContactList');
-    const contactListForm = document.getElementById('contactListForm');
-
-    // Show modal
-    addContactListBtn.addEventListener('click', function() {
-        addContactListModal.classList.remove('hidden');
-        addContactListModal.classList.add('flex');
-    });
-
-    // Hide modal
-    function hideModal() {
-        addContactListModal.classList.add('hidden');
-        addContactListModal.classList.remove('flex');
-        contactListForm.reset();
-    }
-
-    closeContactListModal.addEventListener('click', hideModal);
-    cancelContactList.addEventListener('click', hideModal);
-
-    // Handle form submission
-    contactListForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        const formData = new FormData(contactListForm);
-
-        fetch('/api/contact-lists/create-manual', {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                alert('Contact list created successfully!');
-                hideModal();
-                location.reload();
-            } else {
-                alert('Error: ' + data.error);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred while creating the contact list');
-        });
-    });
-
     // Edit Contact List Modal handlers
     const editContactListModal = document.getElementById('editContactListModal');
     const editContactListForm = document.getElementById('editContactListForm');
