@@ -116,24 +116,22 @@ endblock %} {% block content %}
     <div class="flex-1 flex flex-col">
         <!-- Top Bar with All Buttons -->
         <div
-            class="bg-gray-800 border-b border-gray-700 px-4 py-3 flex items-center justify-between mt-8"
+            class="bg-gray-800 border-b border-gray-700 px-4 py-3 flex items-center gap-6 mt-8"
         >
-            <div class="flex items-center gap-6">
-                <!-- Pathway Title -->
-                <h1 class="text-lg font-bold whitespace-nowrap">
-                    {% if pathway_id %} Pathway for {{ phone_number or 'Not Found' }} {% else %} Flow Builder - {{ phone_number or 'Not Found' }} {% endif %}
-                </h1>
+            <!-- Pathway Title -->
+            <h1 class="text-lg font-bold whitespace-nowrap">
+                {% if pathway_id %} Pathway for {{ phone_number or 'Not Found' }} {% else %} Flow Builder - {{ phone_number or 'Not Found' }} {% endif %}
+            </h1>
 
-                <!-- Status Indicator -->
-                <div
-                    id="flowchartStatus"
-                    class="hidden text-sm px-2 py-1 rounded"
-                >
-                    <!-- Dynamic status will be shown here -->
-                </div>
+            <!-- Status Indicator -->
+            <div
+                id="flowchartStatus"
+                class="hidden text-sm px-2 py-1 rounded"
+            >
+                <!-- Dynamic status will be shown here -->
             </div>
 
-            <!-- Action Buttons - Positioned to the right -->
+            <!-- Action Buttons - Moved closer to title -->
             <div class="flex items-center gap-2 flex-wrap">
                 <button
                     id="saveFlowchartBtn"
