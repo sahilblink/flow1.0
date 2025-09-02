@@ -229,7 +229,7 @@ endblock %} {% block content %}
 <!-- Edge Editor Drawer -->
 <div
     id="edgeEditorDrawer"
-    class="fixed inset-y-0 right-0 w-80 bg-white shadow-xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col"
+    class="fixed inset-y-0 right-0 w-96 bg-white shadow-xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col"
     style="display: none;"
 >
     <!-- Header -->
@@ -241,64 +241,64 @@ endblock %} {% block content %}
     </div>
 
     <!-- Subtitle Section -->
-    <div class="px-6 py-4 border-b border-gray-700">
-        <h4 class="text-sm font-medium text-white mb-2">How should the agent decide?</h4>
-        <p class="text-sm text-gray-300">
-            Choose how the agent should decide which pathway to take.
-            <i class="fas fa-question-circle text-gray-400 ml-1"></i>
-        </p>
+    <div class="px-6 py-4 bg-gray-50">
+        <h4 class="text-sm font-medium text-gray-900 mb-2">How should the agent decide?</h4>
+        <div class="flex items-center">
+            <p class="text-sm text-gray-600">
+                Choose how the agent should decide which pathway to take.
+            </p>
+            <i class="fas fa-question-circle text-gray-400 ml-2"></i>
+        </div>
     </div>
 
     <!-- Tabs -->
-    <div class="flex border-b border-gray-700 bg-gray-800">
+    <div class="flex border-b border-gray-200 bg-gray-50">
         <button
             id="pathwayLabelTab"
-            class="flex-1 px-6 py-3 text-sm font-medium text-white bg-blue-600 rounded-none"
+            class="flex-1 px-6 py-3 text-sm font-medium text-white bg-blue-600 border-b-2 border-blue-600"
         >
             Pathway Label
         </button>
-        <!-- Commented out for future use
         <button
             id="advancedSettingsTab"
-            class="flex-1 px-6 py-3 text-sm font-medium text-gray-300 bg-transparent hover:bg-gray-700"
+            class="flex-1 px-6 py-3 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
         >
             Advanced Settings
         </button>
-        -->
     </div>
 
     <!-- Content -->
-    <div class="flex-1 overflow-y-auto bg-gray-800">
+    <div class="flex-1 overflow-y-auto bg-white">
         <div id="pathwayLabelContent" class="p-6 space-y-6">
             <!-- Pathway Label Section -->
             <div>
-                <label class="block text-sm font-medium text-white mb-2">
+                <label class="block text-sm font-medium text-gray-900 mb-2">
                     Pathway Label
                 </label>
-                <p class="text-sm text-gray-300 mb-3">
+                <p class="text-sm text-gray-600 mb-3">
                     Enter a label that describes when this pathway should be chosen. Keep it short and succinct e.g. user said yes
                 </p>
                 <textarea
                     id="edgeLabelInput"
                     rows="3"
-                    class="w-full px-3 py-3 bg-gray-700 border border-gray-600 rounded-lg text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    class="w-full px-3 py-3 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                     placeholder="Party size is within limit"
                 ></textarea>
-                <div class="text-xs text-gray-400 mt-1">26/100</div>
+                <div class="text-xs text-gray-500 mt-1">26/100</div>
             </div>
 
             <!-- Description Section -->
             <div>
-                <label class="block text-sm font-medium text-white mb-2">
+                <label class="block text-sm font-medium text-gray-900 mb-2">
                     Description
                 </label>
-                <p class="text-sm text-gray-300 mb-3">
+                <p class="text-sm text-gray-600 mb-3">
                     Provide more information and describe when this pathway should be chosen. This is optional but gives the agent more context about when to choose this pathway.
                 </p>
                 <textarea
                     id="edgeDescriptionInput"
                     rows="4"
-                    class="w-full px-3 py-3 bg-gray-700 border border-gray-600 rounded-lg text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    class="w-full px-3 py-3 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                     placeholder="Describe when this pathway should be chosen..."
                 ></textarea>
             </div>
@@ -306,7 +306,7 @@ endblock %} {% block content %}
             <!-- Always Pick Toggle -->
             <div class="flex items-center justify-between py-2">
                 <div class="flex items-center">
-                    <label for="alwaysPickToggle" class="text-sm font-medium text-white mr-2">
+                    <label for="alwaysPickToggle" class="text-sm font-medium text-gray-900 mr-2">
                         Always pick this pathway
                     </label>
                     <i class="fas fa-question-circle text-gray-400"></i>
@@ -317,80 +317,44 @@ endblock %} {% block content %}
                         type="checkbox"
                         class="sr-only peer"
                     />
-                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
             </div>
+        </div>
 
+        <!-- Advanced Settings Content (Hidden by default) -->
+        <div id="advancedSettingsContent" class="p-6 space-y-6 hidden">
             <!-- Value Comparison Section -->
-            <div class="border-t border-gray-600 pt-6">
+            <div class="border-t border-gray-200 pt-6">
                 <div class="flex items-center justify-between mb-4">
-                    <h4 class="text-sm font-semibold text-white">
+                    <h4 class="text-sm font-semibold text-gray-900">
                         Value Comparison
                     </h4>
                     <button
                         id="addConditionBtn"
-                        class="text-xs text-blue-400 hover:text-blue-300"
+                        class="text-xs text-blue-600 hover:text-blue-700 font-medium"
                     >
                         + Add Condition
                     </button>
                 </div>
-                <p class="text-xs text-gray-400 mb-4">
+                <p class="text-xs text-gray-600 mb-4">
                     Compare the value of existing variables. If it meets the
                     criteria (evaluates to true), the agent will proceed to this
                     pathway.
                 </p>
-
-                <!-- Commented out for future use - Advanced Settings Warning Box
-                <div class="bg-orange-100 border border-orange-300 rounded-lg p-4 mb-4">
-                    <p class="text-sm font-bold text-orange-800 mb-2">
-                        Important: This method of variable comparison is being
-                        deprecated!
-                    </p>
-                    <p class="text-sm text-orange-700 mb-3">
-                        We now recommend using <strong>Route Nodes</strong> for
-                        more powerful and flexible conditions.
-                    </p>
-
-                    <div class="mb-3">
-                        <p class="text-sm font-semibold text-orange-800 mb-2">
-                            Benefits of Route Nodes:
-                        </p>
-                        <ul class="text-sm text-orange-700 space-y-1">
-                            <li class="flex items-start">
-                                <span class="mr-2">•</span>
-                                <span>Enables global node support (unlike the
-                                    current variable comparison).</span>
-                            </li>
-                            <li class="flex items-start">
-                                <span class="mr-2">•</span>
-                                <span>Allows for fallback paths.</span>
-                            </li>
-                            <li class="flex items-start">
-                                <span class="mr-2">•</span>
-                                <span>Provides a central place to manage all
-                                    routes and conditions.</span>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-
-                <button class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded font-medium text-sm transition-colors mb-4">
-                    Convert to Route Node
-                </button>
-                End Advanced Settings Warning Box -->
 
                 <!-- Conditions Container -->
                 <div id="conditionsContainer" class="flex flex-col space-y-4 mt-4"></div>
 
                 <!-- Condition Template (Hidden) -->
                 <div id="conditionTemplate" class="hidden">
-                    <div class="condition-item bg-gray-700 rounded-lg p-3 border border-gray-600">
+                    <div class="condition-item bg-gray-50 rounded-lg p-3 border border-gray-200">
                         <div class="flex items-center justify-between mb-3">
-                            <select class="condition-logic-select bg-gray-800 border border-gray-600 text-white px-2 py-1 rounded text-xs">
+                            <select class="condition-logic-select bg-white border border-gray-300 text-gray-900 px-2 py-1 rounded text-xs">
                                 <option value="AND">AND</option>
                                 <option value="OR">OR</option>
                             </select>
-                            <button class="delete-condition-btn text-red-400 hover:text-red-300">
+                            <button class="delete-condition-btn text-red-500 hover:text-red-700">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
@@ -398,11 +362,11 @@ endblock %} {% block content %}
                         <div class="space-y-2">
                             <input
                                 type="text"
-                                class="condition-field-input w-full bg-gray-800 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                class="condition-field-input w-full bg-white border border-gray-300 text-gray-900 px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 placeholder="Variable name (e.g., budget_range)"
                             />
 
-                            <select class="condition-operator-select w-full bg-gray-800 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            <select class="condition-operator-select w-full bg-white border border-gray-300 text-gray-900 px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="equals">equals</option>
                                 <option value="not equals">not equals</option>
                                 <option value="contains">contains</option>
@@ -415,7 +379,7 @@ endblock %} {% block content %}
 
                             <input
                                 type="text"
-                                class="condition-value-input w-full bg-gray-800 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                class="condition-value-input w-full bg-white border border-gray-300 text-gray-900 px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 placeholder="Comparison value"
                             />
                         </div>
@@ -423,142 +387,13 @@ endblock %} {% block content %}
                 </div>
             </div>
         </div>
-
-        <!-- Commented out for future use
-        <div id="advancedSettingsContent" class="p-6 hidden">
-            <!-- Value Comparison Section -->
-            <div class="mb-6">
-                <div class="flex items-center justify-between mb-2">
-                    <h4 class="text-sm font-semibold text-white">
-                        Value Comparison
-                    </h4>
-                    <button
-                        id="addConditionBtn"
-                        class="text-xs text-blue-400 hover:text-blue-300"
-                    >
-                        + Add Condition
-                    </button>
-                </div>
-                <p class="text-xs text-gray-400 mb-4">
-                    Compare the value of existing variables. If it meets the
-                    criteria (evaluates to true), the agent will proceed to this
-                    pathway.
-                </p>
-
-                <!-- Orange Warning Box -->
-                <div
-                    class="bg-orange-100 border border-orange-300 rounded-lg p-4 mb-4"
-                >
-                    <p class="text-sm font-bold text-orange-800 mb-2">
-                        Important: This method of variable comparison is being
-                        deprecated!
-                    </p>
-                    <p class="text-sm text-orange-700 mb-3">
-                        We now recommend using <strong>Route Nodes</strong> for
-                        more powerful and flexible conditions.
-                    </p>
-
-                    <div class="mb-3">
-                        <p class="text-sm font-semibold text-orange-800 mb-2">
-                            Benefits of Route Nodes:
-                        </p>
-                        <ul class="text-sm text-orange-700 space-y-1">
-                            <li class="flex items-start">
-                                <span class="mr-2">•</span>
-                                <span
-                                    >Enables global node support (unlike the
-                                    current variable comparison).</span
-                                >
-                            </li>
-                            <li class="flex items-start">
-                                <span class="mr-2">•</span>
-                                <span>Allows for fallback paths.</span>
-                            </li>
-                            <li class="flex items-start">
-                                <span class="mr-2">•</span>
-                                <span
-                                    >Provides a central place to manage all
-                                    routes and conditions.</span
-                                >
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Convert to Route Node Button -->
-                <button
-                    class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded font-medium text-sm transition-colors mb-4"
-                >
-                    Convert to Route Node
-                </button>
-
-                <!-- Conditions Container -->
-                <div
-                    id="conditionsContainer"
-                    class="flex flex-col space-y-4 mt-4"
-                ></div>
-
-                <!-- Condition Template (Hidden) -->
-                <div id="conditionTemplate" class="hidden">
-                    <div
-                        class="condition-item bg-gray-700 rounded-lg p-3 border border-gray-600"
-                    >
-                        <div class="flex items-center justify-between mb-3">
-                            <select
-                                class="condition-logic-select bg-gray-800 border border-gray-600 text-white px-2 py-1 rounded text-xs"
-                            >
-                                <option value="AND">AND</option>
-                                <option value="OR">OR</option>
-                            </select>
-                            <button
-                                class="delete-condition-btn text-red-400 hover:text-red-300"
-                            >
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-
-                        <div class="space-y-2">
-                            <input
-                                type="text"
-                                class="condition-field-input w-full bg-gray-800 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                placeholder="Variable name (e.g., budget_range)"
-                            />
-
-                            <select
-                                class="condition-operator-select w-full bg-gray-800 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                            >
-                                <option value="equals">equals</option>
-                                <option value="not equals">not equals</option>
-                                <option value="contains">contains</option>
-                                <option value="does not contain">
-                                    does not contain
-                                </option>
-                                <option value="greater than">
-                                    greater than
-                                </option>
-                                <option value="less than">less than</option>
-                                <option value="is">is</option>
-                                <option value="is not">is not</option>
-                            </select>
-
-                            <input
-                                type="text"
-                                class="condition-value-input w-full bg-gray-800 border border-gray-600 text-white px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                placeholder="Comparison value"
-                            />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        -->
     </div>
 
     <!-- Footer Buttons - Fixed at bottom -->
-    <div class="flex justify-end gap-3 border-t border-gray-700 px-6 py-4 bg-gray-800 mt-auto">
+    <div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4 bg-white mt-auto">
         <button
             id="cancelEdgeEdit"
-            class="px-4 py-2 text-sm font-medium text-gray-300 bg-gray-700 border border-gray-600 rounded-lg hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors"
+            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors"
         >
             Cancel
         </button>

@@ -3849,23 +3849,23 @@ class FlowchartBuilder {
 
         if (tabName === 'pathway') {
             if (pathwayTab) {
-                pathwayTab.classList.add('text-white', 'border-purple-600');
-                pathwayTab.classList.remove('text-gray-400');
+                pathwayTab.classList.add('text-white', 'bg-blue-600', 'border-b-2', 'border-blue-600');
+                pathwayTab.classList.remove('text-gray-600', 'bg-gray-100');
             }
             if (advancedTab) {
-                advancedTab.classList.add('text-gray-400');
-                advancedTab.classList.remove('text-white', 'border-purple-600');
+                advancedTab.classList.add('text-gray-600', 'bg-gray-100');
+                advancedTab.classList.remove('text-white', 'bg-blue-600', 'border-b-2', 'border-blue-600');
             }
             if (pathwayContent) pathwayContent.classList.remove('hidden');
             if (advancedContent) advancedContent.classList.add('hidden');
         } else if (tabName === 'advanced') {
             if (advancedTab) {
-                advancedTab.classList.add('text-white', 'border-purple-600');
-                advancedTab.classList.remove('text-gray-400');
+                advancedTab.classList.add('text-white', 'bg-blue-600', 'border-b-2', 'border-blue-600');
+                advancedTab.classList.remove('text-gray-600', 'bg-gray-100');
             }
             if (pathwayTab) {
-                pathwayTab.classList.add('text-gray-400');
-                pathwayTab.classList.remove('text-white', 'border-purple-600');
+                pathwayTab.classList.add('text-gray-600', 'bg-gray-100');
+                pathwayTab.classList.remove('text-white', 'bg-blue-600', 'border-b-2', 'border-blue-600');
             }
             if (advancedContent) advancedContent.classList.remove('hidden');
             if (pathwayContent) pathwayContent.classList.add('hidden');
