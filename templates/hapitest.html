@@ -775,6 +775,34 @@ Note: Token retrieved from localStorage
                 // Show response
                 showResponse(responseData, response.ok, 'login');
 
+                // Store token in localStorage if login was successful
+                if (response.ok && responseBody && typeof responseBody === 'object') {
+                    let token = null;
+                    
+                    // Try to extract token from various possible response structures
+                    if (responseBody.response_data && responseBody.response_data.data && responseBody.response_data.data.token) {
+                        token = responseBody.response_data.data.token;
+                    } else if (responseBody.data && responseBody.data.token) {
+                        token = responseBody.data.token;
+                    } else if (responseBody.token) {
+                        token = responseBody.token;
+                    }
+                    
+                    if (token) {
+                        localStorage.setItem('user_token', token);
+                        localStorage.setItem('user_email', email);
+                        localStorage.setItem('user_authenticated', 'true');
+                        localStorage.setItem('login_timestamp', new Date().toISOString());
+                        console.log('✅ Token stored in localStorage:', token.substring(0, 20) + '...');
+                        
+                        // Update status to show token was stored
+                        const statusContainer = document.getElementById('loginResponseStatus');
+                        statusContainer.innerHTML = `<i class="fas fa-check-circle mr-1"></i>Success (${response.status}) - Token stored in localStorage`;
+                    } else {
+                        console.log('⚠️ No token found in response to store');
+                    }
+                }
+
             } catch (error) {
                 showError(`Request failed: ${error.message}`, 'login');
             }
