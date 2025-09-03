@@ -21,10 +21,10 @@ def create_dynamic_redirect_uri(request):
         url_parts = urlparse(request.url)
         base_url = f"{url_parts.scheme}://{url_parts.netloc}"
         redirect_uri = f"{base_url}/auth/callback"
-        
+
         current_app.logger.info(f"🔗 Dynamic redirect URI: {redirect_uri}")
         return redirect_uri
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Error creating redirect URI: {str(e)}")
         # Fallback to localhost for development
@@ -34,7 +34,7 @@ def handle_oauth_callback(code, request):
     """Handle OAuth callback and exchange code for token"""
     try:
         redirect_uri = create_dynamic_redirect_uri(request)
-        
+
         # Exchange code for access token
         token_url = "https://graph.facebook.com/v18.0/oauth/access_token"
         token_params = {
@@ -43,51 +43,51 @@ def handle_oauth_callback(code, request):
             'redirect_uri': redirect_uri,
             'code': code
         }
-        
+
         current_app.logger.info(f"🔄 Exchanging code for token...")
         token_response = requests.get(token_url, params=token_params)
         token_data = token_response.json()
-        
+
         if 'access_token' not in token_data:
             error_msg = token_data.get('error', {}).get('message', 'Token exchange failed')
             current_app.logger.error(f"❌ Token exchange failed: {error_msg}")
             return {'success': False, 'error': error_msg}
-        
+
         access_token = token_data['access_token']
         current_app.logger.info(f"✅ Access token received: {access_token[:20]}...")
-        
+
         # Get user info from Meta
         user_info = get_user_info(access_token)
         if not user_info.get('success'):
             return user_info
-        
+
         # Store user data - check if user is already logged in
         user_data = user_info['data']
         user = link_meta_to_existing_user(user_data, access_token)
-        
+
         # Update session with access token (keep existing user session intact)
         session['access_token'] = access_token
         session['meta_user_id'] = user_data.get('id')
-        
+
         # Sync Business Manager and WABA data using the correct user ID
         try:
             from app.whatsapp.sync_services import sync_user_business_data
             # Use the current session user_id if available, otherwise use the returned user
             sync_user_id = session.get('user_id', str(user.id))
             sync_result = sync_user_business_data(sync_user_id, access_token)
-            
+
             if sync_result['success']:
                 current_app.logger.info(f"✅ Business data synced: {sync_result['business_managers_synced']} BMs, {sync_result['wabas_synced']} WABAs, {sync_result['phone_numbers_synced']} phones")
             else:
                 current_app.logger.warning(f"⚠️ Business data sync partial failure: {sync_result.get('errors', [])}")
-                
+
         except Exception as sync_error:
             current_app.logger.error(f"❌ Business data sync error: {str(sync_error)}")
             # Don't fail authentication if sync fails - user can still use the system
-        
+
         current_app.logger.info(f"✅ User authenticated: {user.email}")
         return {'success': True, 'user': user}
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ OAuth callback error: {str(e)}")
         return {'success': False, 'error': str(e)}
@@ -98,14 +98,14 @@ def get_user_info(access_token):
         user_url = f"https://graph.facebook.com/v18.0/me?access_token={access_token}"
         user_response = requests.get(user_url)
         user_data = user_response.json()
-        
+
         if 'error' in user_data:
             error_msg = user_data['error'].get('message', 'Failed to get user info')
             current_app.logger.error(f"❌ User info error: {error_msg}")
             return {'success': False, 'error': error_msg}
-        
+
         return {'success': True, 'data': user_data}
-        
+
     except Exception as e:
         current_app.logger.error(f"❌ Get user info error: {str(e)}")
         return {'success': False, 'error': str(e)}
@@ -115,18 +115,18 @@ def link_meta_to_existing_user(user_data, access_token):
     try:
         from app.models import UserDetails, MetaOAuthLink
         from flask import session
-        
+
         meta_user_id = user_data.get('id')
         meta_email = user_data.get('email', f"user_{meta_user_id}@meta.com")
-        
+
         # Check if user is already logged in via session
         current_user_id = session.get('user_id')
         current_user_email = session.get('user_email')
-        
+
         if current_user_id and current_user_email:
             # User is already logged in - link Meta to existing user
             current_app.logger.info(f"🔗 Linking Meta account to existing user: {current_user_email}")
-            
+
             existing_user = UserDetails.query.filter_by(id=current_user_id).first()
             if existing_user:
                 # Create or update Meta OAuth link
@@ -141,19 +141,19 @@ def link_meta_to_existing_user(user_data, access_token):
                     db.session.add(oauth_link)
                 else:
                     oauth_link.last_token_refresh = datetime.utcnow()
-                
+
                 db.session.commit()
                 current_app.logger.info(f"✅ Meta account linked to existing user: {existing_user.email}")
                 return existing_user
             else:
                 current_app.logger.warning(f"⚠️ Session user {current_user_id} not found in database")
-        
+
         # No existing session - treat as new OAuth login
         current_app.logger.info(f"📝 Creating new Meta user: {meta_email}")
-        
+
         # Check if Meta user already exists
         existing_user = UserDetails.query.filter_by(email=meta_email).first()
-        
+
         if existing_user:
             current_app.logger.info(f"✅ Meta user already exists: {meta_email}")
             return existing_user
@@ -161,7 +161,7 @@ def link_meta_to_existing_user(user_data, access_token):
             # Create new Meta user
             from werkzeug.security import generate_password_hash
             import uuid
-            
+
             new_user = UserDetails()
             new_user.id = str(uuid.uuid4())
             new_user.email = meta_email  
@@ -169,7 +169,7 @@ def link_meta_to_existing_user(user_data, access_token):
             new_user.status = 'verified'
             new_user.created_at = datetime.utcnow()
             db.session.add(new_user)
-            
+
             # Create Meta OAuth link
             oauth_link = MetaOAuthLink(
                 user_id=new_user.id,
@@ -179,10 +179,10 @@ def link_meta_to_existing_user(user_data, access_token):
             )
             db.session.add(oauth_link)
             db.session.commit()
-            
+
             current_app.logger.info(f"✅ New Meta user created: {meta_email}")
             return new_user
-        
+
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"❌ Link Meta user error: {str(e)}")
@@ -304,7 +304,7 @@ def migrate_user_to_pbkdf2(user_id, new_password):
     try:
         # Generate new pbkdf2 hash (explicit method)
         new_hash = generate_password_hash(new_password, method='pbkdf2:sha256')
-        
+
         # Update in database
         if update_user_password_hash(user_id, new_hash):
             current_app.logger.info(f"✅ Successfully migrated user {user_id} from scrypt to pbkdf2")
