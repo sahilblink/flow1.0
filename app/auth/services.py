@@ -234,7 +234,33 @@ def get_user_by_email(email):
             conn.close()
         return None
 
-def create_user(email, password):
+def create_user_with_details(email, password, first_name=None, last_name=None, phone_number=None, status='unverified'):
+    """Create new user in database with full details"""
+    conn = get_db_connection()
+    if not conn:
+        return None
+
+    try:
+        user_id = str(uuid.uuid4())
+        password_hash = generate_password_hash(password, method='pbkdf2:sha256')
+
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO user_details (id, email, password_hash, first_name, last_name, phone_number, status, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            (user_id, email, password_hash, first_name, last_name, phone_number, status, datetime.utcnow()))
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return {'id': user_id, 'email': email, 'first_name': first_name, 'last_name': last_name}
+    except Exception as e:
+        current_app.logger.error(f"Error creating user with details: {str(e)}")
+        if conn:
+            conn.rollback()
+            conn.close()
+        return None
+
+def create_user(email, password, status='unverified'):
     """Create new user in database"""
     conn = get_db_connection()
     if not conn:
@@ -247,7 +273,7 @@ def create_user(email, password):
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO user_details (id, email, password_hash, status, created_at) VALUES (%s, %s, %s, %s, %s)",
-            (user_id, email, password_hash, 'verified', datetime.utcnow()))
+            (user_id, email, password_hash, status, datetime.utcnow()))
         conn.commit()
         cursor.close()
         conn.close()
@@ -314,6 +340,36 @@ def migrate_user_to_pbkdf2(user_id, new_password):
             return False
     except Exception as e:
         current_app.logger.error(f"Error migrating user {user_id}: {str(e)}")
+        return False
+
+def update_user_status(email, status):
+    """Update user status in database"""
+    conn = get_db_connection()
+    if not conn:
+        return False
+
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE user_details SET status = %s WHERE email = %s",
+            (status, email)
+        )
+        rows_affected = cursor.rowcount
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        if rows_affected > 0:
+            current_app.logger.info(f"✅ User status updated to {status} for: {email}")
+            return True
+        else:
+            current_app.logger.warning(f"⚠️ No user found to update status for: {email}")
+            return False
+    except Exception as e:
+        current_app.logger.error(f"Error updating user status: {str(e)}")
+        if conn:
+            conn.rollback()
+            conn.close()
         return False
 
 def get_current_user():

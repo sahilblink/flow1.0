@@ -118,6 +118,24 @@ def signup():
                 response_data = response.json()
                 current_app.logger.info(f"✅ Signup successful for: {email}")
                 
+                # Store user data in local database
+                try:
+                    from app.auth.services import create_user_with_details
+                    local_user = create_user_with_details(
+                        email=email, 
+                        password=password, 
+                        first_name=first_name,
+                        last_name=last_name,
+                        phone_number=phone_number,
+                        status='unverified'
+                    )
+                    if local_user:
+                        current_app.logger.info(f"✅ User stored locally: {email}")
+                    else:
+                        current_app.logger.warning(f"⚠️ Failed to store user locally: {email}")
+                except Exception as local_error:
+                    current_app.logger.error(f"❌ Local user creation error: {str(local_error)}")
+                
                 flash('Account created successfully! Please check your email for verification link.', 'success')
                 return redirect(url_for('auth.login'))
             else:
@@ -394,6 +412,18 @@ def verify_email():
         if response.status_code == 200:
             response_data = response.json()
             current_app.logger.info(f"✅ Email verification successful")
+            
+            # Update local user status to verified if we can extract email from response
+            try:
+                # Try to get email from external API response
+                user_email = response_data.get('data', {}).get('email')
+                if user_email:
+                    from app.auth.services import update_user_status
+                    update_user_status(user_email, 'verified')
+                else:
+                    current_app.logger.warning("⚠️ Could not extract email from verification response")
+            except Exception as local_error:
+                current_app.logger.error(f"❌ Local status update error: {str(local_error)}")
             
             return jsonify({
                 'success': True,
