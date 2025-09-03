@@ -168,9 +168,9 @@
                         document.querySelector('.verification-title').textContent = 'Email verification successful!';
                         document.querySelector('.verification-subtitle').textContent = 'Your account has been verified. Redirecting to login...';
                         
-                        // Redirect to login after 2 seconds
+                        // Redirect to login with verification flag after 2 seconds
                         setTimeout(function() {
-                            window.location.href = "{{ url_for('auth.login') }}";
+                            window.location.href = "{{ url_for('auth.login') }}?verified=true";
                         }, 2000);
                     } else {
                         // Verification failed

@@ -42,7 +42,18 @@ def login():
                     session['user_id'] = str(user['id'])  # Store UUID as string
                     session['user_email'] = user['email']
                     current_app.logger.info(f"✅ User logged in: {email}")
-                    flash('Successfully logged in!', 'success')
+                    
+                    # Check if this login is after email verification (check for verification parameter)
+                    if request.args.get('verified') == 'true' and user['status'] == 'unverified':
+                        # Update status to verified since user successfully logged in after verification
+                        from app.auth.services import update_user_status
+                        if update_user_status(user['email'], 'verified'):
+                            current_app.logger.info(f"✅ User status updated to verified after login: {email}")
+                            flash('Email verified and logged in successfully!', 'success')
+                        else:
+                            flash('Successfully logged in!', 'success')
+                    else:
+                        flash('Successfully logged in!', 'success')
 
                     # Redirect to home page after successful login
                     next_page = request.args.get('next')
@@ -413,15 +424,33 @@ def verify_email():
             response_data = response.json()
             current_app.logger.info(f"✅ Email verification successful")
             
-            # Update local user status to verified if we can extract email from response
+            # Update local user status to verified
             try:
-                # Try to get email from external API response
-                user_email = response_data.get('data', {}).get('email')
+                # Try multiple ways to extract email from external API response
+                user_email = None
+                
+                # Method 1: Direct from data object
+                if response_data.get('data', {}).get('email'):
+                    user_email = response_data['data']['email']
+                
+                # Method 2: From top level
+                elif response_data.get('email'):
+                    user_email = response_data['email']
+                
+                # Method 3: From user object
+                elif response_data.get('user', {}).get('email'):
+                    user_email = response_data['user']['email']
+                
                 if user_email:
                     from app.auth.services import update_user_status
-                    update_user_status(user_email, 'verified')
+                    status_updated = update_user_status(user_email.lower(), 'verified')
+                    if status_updated:
+                        current_app.logger.info(f"✅ Local user status updated to verified for: {user_email}")
+                    else:
+                        current_app.logger.warning(f"⚠️ Failed to update local status for: {user_email}")
                 else:
                     current_app.logger.warning("⚠️ Could not extract email from verification response")
+                    current_app.logger.info(f"📄 Response data structure: {response_data}")
             except Exception as local_error:
                 current_app.logger.error(f"❌ Local status update error: {str(local_error)}")
             
@@ -464,6 +493,39 @@ def verify_email():
         return jsonify({
             'success': False,
             'error': 'An error occurred. Please try again later.'
+        }), 500
+
+@bp.route('/api/auth/verify-current-user', methods=['POST'])
+def verify_current_user():
+    """API endpoint to verify the current logged-in user's email status"""
+    try:
+        user_email = session.get('user_email')
+        if not user_email:
+            return jsonify({
+                'success': False,
+                'error': 'No user logged in'
+            }), 401
+
+        from app.auth.services import update_user_status
+        status_updated = update_user_status(user_email, 'verified')
+        
+        if status_updated:
+            current_app.logger.info(f"✅ Current user status updated to verified: {user_email}")
+            return jsonify({
+                'success': True,
+                'message': 'User status updated to verified successfully!'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Failed to update user status'
+            }), 500
+
+    except Exception as e:
+        current_app.logger.error(f"❌ Verify current user error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'An error occurred while updating user status'
         }), 500
 
 @bp.route('/api/test/external-forgot-password', methods=['POST'])
