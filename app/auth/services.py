@@ -1,18 +1,18 @@
 """
 Authentication Services
-Business logic for user authentication, OAuth, and session management
+Business logic for OAuth, user management, and authentication
 """
 import os
 import uuid
-import secrets
-import hashlib
+import psycopg2
+import psycopg2.extras
 import requests
-from datetime import datetime, timedelta
-from urllib.parse import urlencode
-from flask import current_app, session, request
+from datetime import datetime
+from flask import current_app, session, flash, redirect, url_for
+from urllib.parse import urlparse
+from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db
-from app.models import UserDetails
 
 def create_dynamic_redirect_uri(request):
     """Create dynamic redirect URI for OAuth"""
