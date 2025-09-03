@@ -481,6 +481,20 @@
                             </div>
 
                             <div>
+                                <label for="changepwdToken" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Authorization Token
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="changepwdToken" 
+                                    name="token"
+                                    placeholder="Enter Bearer token"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    required
+                                >
+                            </div>
+
+                            <div>
                                 <label for="changepwdNewPassword" class="block text-sm font-medium text-gray-700 mb-1">
                                     New Password
                                 </label>
@@ -626,6 +640,10 @@
                     <h3 class="font-medium text-gray-800 mb-2">Change Password Request Format</h3>
                     <div class="bg-gray-100 p-3 rounded-lg text-sm">
                         <code>
+Headers:
+Authorization: Bearer {token}
+
+Body:
 {
   "password": "newpassword123"
 }
@@ -842,9 +860,15 @@
         async function testChangePassword(event) {
             event.preventDefault();
 
+            const token = document.getElementById('changepwdToken').value;
             const password = document.getElementById('changepwdNewPassword').value;
             const confirmPassword = document.getElementById('changepwdConfirmPassword').value;
             const method = document.getElementById('changepwdMethod').value;
+
+            if (!token) {
+                showError('Please enter Authorization Token', 'changepwd');
+                return;
+            }
 
             if (!password || !confirmPassword) {
                 showError('Please enter both password and confirm password', 'changepwd');
@@ -868,7 +892,8 @@
                     method: method,
                     headers: {
                         'Content-Type': 'application/json',
-                        'Accept': 'application/json'
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${token}`
                     },
                     body: method !== 'GET' ? JSON.stringify({ password: password }) : null
                 };
@@ -982,6 +1007,7 @@
         }
 
         function quickChangePwdTest(password, confirmPassword) {
+            document.getElementById('changepwdToken').value = 'your_bearer_token_here';
             document.getElementById('changepwdNewPassword').value = password;
             document.getElementById('changepwdConfirmPassword').value = confirmPassword;
             document.getElementById('changepwdForm').dispatchEvent(new Event('submit'));
@@ -1170,6 +1196,7 @@
                 document.getElementById('signupPassword').value = '';
                 document.getElementById('signupPhone').value = '';
             } else if (type === 'changepwd') {
+                document.getElementById('changepwdToken').value = '';
                 document.getElementById('changepwdNewPassword').value = '';
                 document.getElementById('changepwdConfirmPassword').value = '';
             } else {
