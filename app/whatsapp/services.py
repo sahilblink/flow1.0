@@ -159,10 +159,14 @@ def save_incoming_message(message, message_data):
         # Get WABA ID from metadata
         waba_id = message_data.get('metadata', {}).get('display_phone_number_id', '')
         
-        # Create chat log entry
+        # Get the actual receiving phone number (not WABA ID)
+        receiving_phone_data = detect_receiving_phone_number(message_data)
+        receiving_phone_number = receiving_phone_data[2] if receiving_phone_data else waba_id
+        
+        # Create chat log entry with proper phone numbers
         chat_log = ChatLog(
             from_number=from_number,
-            to_number=waba_id,  # Using WABA ID as to_number for now
+            to_number=receiving_phone_number,  # Actual phone number, not WABA ID
             message=message_text,
             message_type=message_type,
             role='user',
@@ -306,16 +310,21 @@ def validate_user_waba_access(waba_id):
 def save_outgoing_message(phone_number, message_text, api_result):
     """Save outgoing message to database"""
     try:
-        waba_id = current_app.config.get('WABA_ID')
+        # Get the active WABA ID for this session
+        active_waba_id = get_active_waba_id()
+        
+        # Get the phone number for this WABA (sender phone)
+        sender_phone = get_current_waba_phone_number() or active_waba_id
+        
         message_id = api_result.get('messages', [{}])[0].get('id', '')
         
         chat_log = ChatLog(
-            from_number=waba_id,
+            from_number=sender_phone,  # Use actual phone number, not WABA ID
             to_number=phone_number,
             message=message_text,
             message_type='text',
             role='bot',
-            waba_id=waba_id,
+            waba_id=active_waba_id,
             webhook_id=message_id,
             timestamp=datetime.utcnow()
         )

@@ -68,16 +68,29 @@ def chat_history():
         if per_page not in [10, 20, 50, 100]:
             per_page = 20
 
-        # Get active WABA and its phone numbers for filtering
+        # Get active WABA and validate user access
         active_waba_id = get_active_waba_id()
         current_app.logger.info(f"Using session WABA: {active_waba_id}")
+        
+        # Validate that this WABA belongs to the current user
+        if active_waba_id:
+            from app.models import WhatsAppBusinessAccount
+            waba_exists = WhatsAppBusinessAccount.query.filter_by(
+                waba_id=active_waba_id,
+                user_id=user_id
+            ).first()
+            
+            if not waba_exists:
+                current_app.logger.error(f"❌ WABA {active_waba_id} does not belong to user {user_id}")
+                flash('Invalid WhatsApp Business Account selected', 'error')
+                return redirect(url_for('whatsapp.chat_history'))
 
         # Filter chat messages by selected WABA ID - only show conversations for that specific WABA
         if active_waba_id:
             try:
-                # Filter messages where from_number or to_number matches the WABA ID
+                # Filter messages by waba_id field (correct approach)
                 all_chats = ChatLog.query.filter(
-                    (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+                    ChatLog.waba_id == active_waba_id
                 ).order_by(ChatLog.timestamp.desc()).all()
                 current_app.logger.info(f"📊 Found {len(all_chats)} messages for WABA {active_waba_id}")
             except Exception as e:
@@ -107,10 +120,13 @@ def chat_history():
 
         for chat in all_chats:
             # Determine customer phone number (should be the non-WABA number)
-            customer_phone = chat.from_number if chat.role == 'user' else chat.to_number
-
-            # Skip if this looks like a WABA ID (very long number)
-            if len(customer_phone) > 15:
+            if chat.role == 'user':
+                customer_phone = chat.from_number
+            else:
+                customer_phone = chat.to_number
+                
+            # Skip if this is actually a WABA phone number (more reliable check)
+            if customer_phone == active_waba_id or len(customer_phone) > 15:
                 continue
 
             phone_conversations[customer_phone].append(chat)
@@ -204,7 +220,7 @@ def export_all_conversations():
         # Get all chat messages for the active WABA
         if active_waba_id:
             all_chats = ChatLog.query.filter(
-                (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+                ChatLog.waba_id == active_waba_id
             ).order_by(ChatLog.timestamp.desc()).all()
         else:
             all_chats = ChatLog.query.order_by(ChatLog.timestamp.desc()).all()
@@ -273,7 +289,7 @@ def chat_history_api():
         # Get total count first
         if active_waba_id:
             total_chats = ChatLog.query.filter(
-                (ChatLog.from_number == active_waba_id) | (ChatLog.to_number == active_waba_id)
+                ChatLog.waba_id == active_waba_id
             ).all()
         else:
             total_chats = ChatLog.query.all()
