@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
@@ -127,16 +126,16 @@
         // Extract key from URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         const verificationKey = urlParams.get('key');
-        
+
         console.log('Verification key found:', verificationKey);
 
         // Handle Sign In button click
         document.addEventListener('DOMContentLoaded', function() {
             const signInBtn = document.querySelector('.btn-primary');
-            
+
             signInBtn.addEventListener('click', async function(e) {
                 e.preventDefault();
-                
+
                 if (!verificationKey) {
                     alert('No verification key found in URL');
                     return;
@@ -163,12 +162,17 @@
                     if (response.ok && data.success) {
                         // Verification successful
                         console.log('Verification successful:', data);
-                        
+
                         // Update UI to show success
                         document.querySelector('.verification-title').textContent = 'Email verification successful!';
                         document.querySelector('.verification-subtitle').textContent = 'Your account has been verified. Redirecting to login...';
-                        
-                        // Redirect to login with verification flag after 2 seconds
+
+                        // Show success message
+                        signInBtn.innerHTML = '<i class="fas fa-check me-2"></i>Verified! Redirecting...';
+                        signInBtn.disabled = true;
+                        signInBtn.style.backgroundColor = '#28a745';
+
+                        // Redirect to login after 2 seconds
                         setTimeout(function() {
                             window.location.href = "{{ url_for('auth.login') }}?verified=true";
                         }, 2000);
@@ -176,7 +180,7 @@
                         // Verification failed
                         console.error('Verification failed:', data);
                         alert('Email verification failed: ' + (data.message || 'Unknown error'));
-                        
+
                         // Reset button
                         signInBtn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
                         signInBtn.disabled = false;
@@ -184,7 +188,7 @@
                 } catch (error) {
                     console.error('Error calling verify API:', error);
                     alert('Error verifying email. Please try again.');
-                    
+
                     // Reset button
                     signInBtn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
                     signInBtn.disabled = false;

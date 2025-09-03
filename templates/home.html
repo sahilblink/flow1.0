@@ -14,6 +14,41 @@
             // Track user authentication state to prevent API calls after logout
             let userLoggedOut = false;
 
+            // Function to get authentication token from localStorage
+            function getAuthToken() {
+                return localStorage.getItem('user_token') || localStorage.getItem('authToken');
+            }
+
+            // Function to check if user is authenticated
+            function isAuthenticated() {
+                const token = getAuthToken();
+                const loginTimestamp = localStorage.getItem('login_timestamp');
+                const userAuthenticated = localStorage.getItem('user_authenticated');
+
+                console.log('Auth check:', { token, loginTimestamp, userAuthenticated });
+
+                // For session-based authentication, check if we have session data
+                // If no localStorage auth but user is on home page, they're authenticated via session
+                if (!token && !userAuthenticated) {
+                    // Set localStorage based on session authentication
+                    const currentTime = new Date().toISOString();
+                    localStorage.setItem('user_authenticated', 'true');
+                    localStorage.setItem('login_timestamp', currentTime);
+                    localStorage.setItem('user_token', 'session_token_' + Date.now()); // Temporary token for localStorage
+                    console.log('Setting localStorage from session authentication');
+                    return true;
+                }
+
+                if (!token || userAuthenticated !== 'true') {
+                    console.log('User not authenticated, clearing localStorage and skipping API calls');
+                    localStorage.clear();
+                    return false;
+                }
+
+                return true;
+            }
+
+
             // Function to store token in localStorage with retries
             async function storeTokenInLocalStorage() {
                 // Don't make API calls if user has logged out
@@ -115,6 +150,25 @@
                 localStorage.removeItem('login_timestamp');
                 console.log('🧹 All localStorage items cleared and logout flag set');
             }
+
+            // Preserve existing authentication data and ensure proper setup
+            console.log('Preserving existing authentication data...');
+
+            // Ensure user is properly authenticated in localStorage when home page loads
+            function setupAuthenticationData() {
+                const currentTime = new Date().toISOString();
+
+                // If user reached home page, they must be authenticated via session
+                if (!localStorage.getItem('user_authenticated') || localStorage.getItem('user_authenticated') !== 'true') {
+                    localStorage.setItem('user_authenticated', 'true');
+                    localStorage.setItem('login_timestamp', currentTime);
+                    localStorage.setItem('user_token', 'session_token_' + Date.now());
+                    console.log('✅ Authentication data set from session');
+                }
+            }
+
+            // Setup authentication immediately
+            setupAuthenticationData();
 
             // Store token when page loads if user is authenticated
             document.addEventListener('DOMContentLoaded', function() {

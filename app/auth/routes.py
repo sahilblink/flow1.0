@@ -39,11 +39,40 @@ def login():
                 
                 # Verify password using clean Werkzeug approach
                 if verify_password(user['password_hash'], password):
-                    # Check if email is verified before allowing login
+                    # Check if email is verified with external API if locally unverified
                     if user['status'] == 'unverified':
-                        flash('Please verify your email before logging in. Check your inbox for the verification link.', 'error')
-                        current_app.logger.warning(f"⚠️ Login blocked - unverified email: {email}")
-                        return render_template('auth/login.html')
+                        try:
+                            # Check verification status with external API
+                            import requests
+                            verify_check_url = 'https://api.hustleapp.blinkrepo.in/api/accounts/check-verification'
+                            verify_response = requests.post(
+                                verify_check_url,
+                                json={'email': email},
+                                headers={'Content-Type': 'application/json'},
+                                timeout=10
+                            )
+                            
+                            if verify_response.status_code == 200:
+                                verify_data = verify_response.json()
+                                if verify_data.get('verified') or verify_data.get('status') == 'verified':
+                                    # User is verified externally, update local status
+                                    from app.auth.services import update_user_status
+                                    if update_user_status(email, 'verified'):
+                                        current_app.logger.info(f"✅ Local status updated to verified for: {email}")
+                                    else:
+                                        current_app.logger.warning(f"⚠️ Failed to update local status for: {email}")
+                                else:
+                                    flash('Please verify your email before logging in. Check your inbox for the verification link.', 'error')
+                                    current_app.logger.warning(f"⚠️ Login blocked - email not verified externally: {email}")
+                                    return render_template('auth/login.html')
+                            else:
+                                flash('Please verify your email before logging in. Check your inbox for the verification link.', 'error')
+                                current_app.logger.warning(f"⚠️ Login blocked - could not verify status: {email}")
+                                return render_template('auth/login.html')
+                        except Exception as verify_error:
+                            current_app.logger.error(f"❌ Error checking verification status: {str(verify_error)}")
+                            flash('Please verify your email before logging in. Check your inbox for the verification link.', 'error')
+                            return render_template('auth/login.html')
                     
                     session['user_id'] = str(user['id'])  # Store UUID as string
                     session['user_email'] = user['email']
