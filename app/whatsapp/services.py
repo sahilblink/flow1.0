@@ -148,7 +148,7 @@ def get_current_waba_phone_number():
         current_app.logger.error(f"❌ Error getting WABA phone number: {str(e)}")
         return None
 
-def save_incoming_message(message, message_data):
+def save_incoming_message(message, message_data, node_id=None, flowchart_id=None):
     """Save incoming message to database and trigger flowchart processing"""
     try:
         from_number = message.get('from', '')
@@ -163,7 +163,7 @@ def save_incoming_message(message, message_data):
         receiving_phone_data = detect_receiving_phone_number(message_data)
         receiving_phone_number = receiving_phone_data[2] if receiving_phone_data else waba_id
         
-        # Create chat log entry with proper phone numbers
+        # Create chat log entry with proper phone numbers and flowchart metadata
         chat_log = ChatLog(
             from_number=from_number,
             to_number=receiving_phone_number,  # Actual phone number, not WABA ID
@@ -172,6 +172,9 @@ def save_incoming_message(message, message_data):
             role='user',
             waba_id=waba_id,
             webhook_id=webhook_id,
+            node_id=node_id,
+            flowchart_id=flowchart_id,
+            response_type='user_input',
             timestamp=datetime.utcnow()
         )
         
@@ -199,7 +202,7 @@ def process_message_status(status):
     except Exception as e:
         current_app.logger.error(f"❌ Status processing error: {str(e)}")
 
-def send_message(phone_number, message_text, sender_phone_number_id=None):
+def send_message(phone_number, message_text, sender_phone_number_id=None, node_id=None, flowchart_id=None, response_type='dynamic'):
     """Send WhatsApp message using the correct phone_number_id"""
     try:
         access_token = current_app.config.get('META_ACCESS_TOKEN')
@@ -233,8 +236,15 @@ def send_message(phone_number, message_text, sender_phone_number_id=None):
         result = response.json()
         
         if response.status_code == 200:
-            # Save outgoing message
-            save_outgoing_message(phone_number, message_text, result)
+            # Save outgoing message with flowchart metadata
+            save_outgoing_message(
+                phone_number, 
+                message_text, 
+                result,
+                node_id=node_id,
+                flowchart_id=flowchart_id,
+                response_type=response_type
+            )
             current_app.logger.info(f"✅ Message sent to {phone_number} from phone_number_id {phone_number_id}")
             return {'success': True, 'data': result}
         else:
@@ -307,14 +317,31 @@ def validate_user_waba_access(waba_id):
 
 
 
-def save_outgoing_message(phone_number, message_text, api_result):
-    """Save outgoing message to database"""
+def save_outgoing_message(phone_number, message_text, api_result, node_id=None, flowchart_id=None, response_type='dynamic'):
+    """Save outgoing message to database with flowchart metadata"""
     try:
         # Get the active WABA ID for this session
         active_waba_id = get_active_waba_id()
         
         # Get the phone number for this WABA (sender phone)
         sender_phone = get_current_waba_phone_number() or active_waba_id
+        
+        # If sender_phone is None or still a WABA ID, use a fallback
+        if not sender_phone or (sender_phone and len(sender_phone) > 15):
+            # Use the display phone number from active WABA or fallback
+            from app.models import WhatsAppBusinessAccount, PhoneNumber
+            if active_waba_id:
+                waba_record = WhatsAppBusinessAccount.query.filter_by(waba_id=active_waba_id).first()
+                if waba_record:
+                    phone_record = PhoneNumber.query.filter_by(
+                        waba_internal_id=waba_record.waba_internal_id
+                    ).first()
+                    if phone_record:
+                        sender_phone = phone_record.display_phone_number
+            
+            # Final fallback if we still don't have a valid phone
+            if not sender_phone or len(sender_phone) > 15:
+                sender_phone = "SYSTEM"  # Use a recognizable system identifier
         
         message_id = api_result.get('messages', [{}])[0].get('id', '')
         
@@ -326,6 +353,9 @@ def save_outgoing_message(phone_number, message_text, api_result):
             role='bot',
             waba_id=active_waba_id,
             webhook_id=message_id,
+            node_id=node_id,
+            flowchart_id=flowchart_id,
+            response_type=response_type,
             timestamp=datetime.utcnow()
         )
         
@@ -607,20 +637,37 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
                 current_app.logger.info(f"📥 STEP 6: Sending response back to WhatsApp using phone_number_id {phone_number_id}")
                 
                 # Step 6: Send response back to WhatsApp using the correct phone_number_id
-                send_result = send_message(from_number, ai_response, phone_number_id)
+                send_result = send_message(
+                    from_number, 
+                    ai_response, 
+                    phone_number_id,
+                    node_id=current_node_id,
+                    flowchart_id=active_flowchart.id,
+                    response_type='dynamic'
+                )
                 
                 if send_result.get('success'):
                     current_app.logger.info(f"✅ STEP 6 SUCCESS: Message sent to WhatsApp successfully")
-                    current_app.logger.info(f"📥 STEP 7: Logging interaction to database")
+                    current_app.logger.info(f"📥 STEP 7: Logging user message to chat_logs")
                     
-                    # Log the interaction
-                    log_conversation_interaction(
-                        phone_number=from_number,
-                        flowchart_id=active_flowchart.id,
-                        node_id=current_node_id,
-                        user_message=message_text,
-                        bot_response=ai_response
-                    )
+                    # Update the incoming message with flowchart metadata
+                    try:
+                        # Find the most recent incoming message from this user and update it
+                        recent_message = ChatLog.query.filter_by(
+                            from_number=from_number,
+                            message=message_text,
+                            role='user'
+                        ).order_by(ChatLog.timestamp.desc()).first()
+                        
+                        if recent_message:
+                            recent_message.node_id = current_node_id
+                            recent_message.flowchart_id = active_flowchart.id
+                            recent_message.response_type = 'user_input'
+                            db.session.commit()
+                            current_app.logger.info(f"📊 Updated user message with flowchart metadata")
+                    except Exception as update_error:
+                        current_app.logger.error(f"❌ Error updating user message metadata: {update_error}")
+                        db.session.rollback()
                 else:
                     current_app.logger.error(f"❌ Failed to send response: {send_result.get('error')}")
             else:
@@ -706,42 +753,7 @@ def generate_smart_reply(user_input, node_prompt=None, node_id=None, flowchart_i
         current_app.logger.error(f"❌ Smart reply generation error: {str(e)}")
         return None
 
-def log_conversation_interaction(phone_number, flowchart_id, node_id, user_message, bot_response):
-    """Log conversation interaction to database"""
-    try:
-        from app.models import TestPathwayChatLog
-        from app.extensions import db
-        
-        # Create new log entry for user message
-        user_log = TestPathwayChatLog(
-            flowchart_id=flowchart_id,
-            sender='user',
-            message=user_message,
-            phone_number=phone_number,
-            node_id=node_id,
-            response_type='user_input'
-        )
-        
-        db.session.add(user_log)
-        
-        # Create new log entry for bot response
-        bot_log = TestPathwayChatLog(
-            flowchart_id=flowchart_id,
-            sender='assistant',
-            message=bot_response,
-            phone_number=phone_number,
-            node_id=node_id,
-            response_type='dynamic'
-        )
-        
-        db.session.add(bot_log)
-        db.session.commit()
-        
-        current_app.logger.info(f"📊 Logged interaction for {phone_number} at node {node_id}")
-        
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.error(f"❌ Error logging conversation: {str(e)}")
+
 
 def calculate_dashboard_metrics():
     """Calculate dashboard metrics"""

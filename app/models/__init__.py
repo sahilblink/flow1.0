@@ -23,7 +23,7 @@ class UserDetails(db.Model):
     phone_number = Column(String(20))
     status = Column(String(20), nullable=False)
     created_at = Column(DateTime)
-    
+
     # Relationships will be established via backrefs
 
 # WhatsApp Models
@@ -36,11 +36,14 @@ class ChatLog(db.Model):
     from_number = Column(String(20), nullable=False)
     to_number = Column(String(20), nullable=False)
     message = Column(Text, nullable=False)
-    message_type = Column(String(50), default='text')
+    message_type = Column(String(20), default='text')
     role = Column(String(10), nullable=False)  # 'user' or 'bot'
-    waba_id = Column(String(100), nullable=True)
+    waba_id = Column(String(100), nullable=True)  # WhatsApp Business Account ID
     timestamp = Column(DateTime, default=datetime.utcnow)
-    webhook_id = Column(String(100))
+    webhook_id = Column(String(100), nullable=True)  # WhatsApp message ID
+    node_id = Column(String(100), nullable=True)  # Flowchart node ID
+    flowchart_id = Column(String(36), nullable=True)  # Flowchart template ID
+    response_type = Column(String(50), nullable=True)  # 'user_input', 'dynamic', etc.
 
 class BusinessAccount(db.Model):
     """Business account information"""
@@ -268,7 +271,7 @@ class MetaOAuthLink(db.Model):
     meta_email = Column(String(255))
     linked_at = Column(DateTime, default=datetime.utcnow)
     last_token_refresh = Column(DateTime)
-    
+
     user = relationship("UserDetails", backref="meta_oauth_links")
 
 # Export all models for easy importing
