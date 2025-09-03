@@ -1375,6 +1375,11 @@ def contacts():
 
     return render_template('contacts_upload.html')
 
+@bp.route('/hapitest')
+def hapitest():
+    """Hustle App API testing page"""
+    return render_template('hapitest.html')
+
 @bp.route('/logout')
 def logout():
     """Logout user"""
