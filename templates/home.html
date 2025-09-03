@@ -151,6 +151,13 @@
                 console.log('🧹 All localStorage items cleared and logout flag set');
             }
 
+            // Function to handle logout and redirection
+            function logoutUser() {
+                clearLocalStorage();
+                window.location.href = '/signin'; // Redirect to sign-in page
+            }
+
+
             // Preserve existing authentication data and ensure proper setup
             console.log('Preserving existing authentication data...');
 
@@ -323,10 +330,9 @@
                         </svg>
                         Go to Dashboard
                     </a>
-                    <a
-                        href="{{ url_for('auth.logout') }}"
-                        class="block w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200"
-                        onclick="clearLocalStorage()"
+                    <button
+                        onclick="logoutUser()"
+                        class="block w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200 mt-4"
                     >
                         <svg
                             class="w-5 h-5 inline mr-2"
@@ -342,7 +348,7 @@
                             />
                         </svg>
                         Logout
-                    </a>
+                    </button>
                     {% else %}
                     <a
                         href="{{ url_for('auth.authorize') }}"
