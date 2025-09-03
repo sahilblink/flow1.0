@@ -43,13 +43,12 @@ def login():
                     session['user_email'] = user['email']
                     current_app.logger.info(f"✅ User logged in: {email}")
                     
-                    # Check if this login is after email verification (check for verification parameter)
-                    if request.args.get('verified') == 'true' and user['status'] == 'unverified':
-                        # Update status to verified since user successfully logged in after verification
+                    # Update status to verified on successful login if currently unverified
+                    if user['status'] == 'unverified':
                         from app.auth.services import update_user_status
                         if update_user_status(user['email'], 'verified'):
                             current_app.logger.info(f"✅ User status updated to verified after login: {email}")
-                            flash('Email verified and logged in successfully!', 'success')
+                            flash('Successfully logged in and account verified!', 'success')
                         else:
                             flash('Successfully logged in!', 'success')
                     else:
