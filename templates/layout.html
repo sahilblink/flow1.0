@@ -90,7 +90,7 @@
                             Home
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('analytics.dashboard') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'analytics.dashboard' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="Dashboard">
@@ -100,7 +100,7 @@
                             Dashboard
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('flowcharts.flow_builder') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'flowcharts.flow_builder' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="FlowchartBuilder">
@@ -110,7 +110,7 @@
                             FlowchartBuilder
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('analytics.analytics') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'analytics.analytics' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="Analytics">
@@ -130,7 +130,7 @@
                             Chat History
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('auth.bm_accounts') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'auth.bm_accounts' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="BM Accounts">
@@ -140,7 +140,7 @@
                             BM Accounts
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('whatsapp.manage_phones') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'whatsapp.manage_phones' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="Manage Phone Numbers">
@@ -150,7 +150,7 @@
                             Manage Phone Numbers
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('shopify.integration') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'shopify.integration' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="Select Integration">
@@ -160,7 +160,7 @@
                             Select Integration
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('whatsapp.campaigns') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'whatsapp.campaigns' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="Campaigns">
@@ -170,7 +170,7 @@
                             Campaigns
                         </div>
                     </a>
-                    
+
                     <a href="{{ url_for('main.settings') }}" 
                        class="flex items-center px-3 py-2 {% if request.endpoint == 'main.settings' %}bg-primary-600 text-white{% else %}text-gray-300 hover:text-white hover:bg-gray-700{% endif %} rounded-lg transition-all duration-200 relative group/item"
                        title="Settings">
@@ -234,5 +234,17 @@
             }
         });
     </script>
+    <!-- Bootstrap JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Store user token in localStorage if user is logged in -->
+    {% if session.user_token %}
+    <script>
+        // Store user token in localStorage
+        localStorage.setItem('user_token', '{{ session.user_token }}');
+    </script>
+    {% endif %}
+
+    {% block scripts %}{% endblock %}
 </body>
 </html>
