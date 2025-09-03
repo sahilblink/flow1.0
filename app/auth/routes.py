@@ -39,20 +39,16 @@ def login():
                 
                 # Verify password using clean Werkzeug approach
                 if verify_password(user['password_hash'], password):
+                    # Check if email is verified before allowing login
+                    if user['status'] == 'unverified':
+                        flash('Please verify your email before logging in. Check your inbox for the verification link.', 'error')
+                        current_app.logger.warning(f"⚠️ Login blocked - unverified email: {email}")
+                        return render_template('auth/login.html')
+                    
                     session['user_id'] = str(user['id'])  # Store UUID as string
                     session['user_email'] = user['email']
                     current_app.logger.info(f"✅ User logged in: {email}")
-                    
-                    # Update status to verified on successful login if currently unverified
-                    if user['status'] == 'unverified':
-                        from app.auth.services import update_user_status
-                        if update_user_status(user['email'], 'verified'):
-                            current_app.logger.info(f"✅ User status updated to verified after login: {email}")
-                            flash('Successfully logged in and account verified!', 'success')
-                        else:
-                            flash('Successfully logged in!', 'success')
-                    else:
-                        flash('Successfully logged in!', 'success')
+                    flash('Successfully logged in!', 'success')
 
                     # Redirect to home page after successful login
                     next_page = request.args.get('next')
