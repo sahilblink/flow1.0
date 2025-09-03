@@ -44,7 +44,7 @@ def login():
                     current_app.logger.info(f"✅ User logged in: {email}")
                     flash('Successfully logged in!', 'success')
 
-                    # Redirect to original destination or home page
+                    # Redirect to home page after successful login
                     next_page = request.args.get('next')
                     return redirect(next_page) if next_page else redirect(url_for('main.home'))
                 else:
