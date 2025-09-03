@@ -6,14 +6,14 @@
         <title>WhatsApp Business Integration</title>
         <script src="https://cdn.tailwindcss.com"></script>
          <script src="https://canvad.blinkrepo.in/tw.css"></script>
-       
-        
+
+
     </head>
     <body>
         <script>
             // Track user authentication state to prevent API calls after logout
             let userLoggedOut = false;
-            
+
             // Function to store token in localStorage with retries
             async function storeTokenInLocalStorage() {
                 // Don't make API calls if user has logged out
@@ -22,11 +22,11 @@
                     return false;
                 }
                 console.log('Attempting to fetch and store token...');
-                
+
                 for (let attempt = 1; attempt <= 5; attempt++) {
                     try {
                         console.log(`Token fetch attempt ${attempt}/5`);
-                        
+
                         const response = await fetch('/api/get-token', {
                             method: 'GET',
                             credentials: 'same-origin',
@@ -37,29 +37,29 @@
                                 'Pragma': 'no-cache'
                             }
                         });
-                        
+
                         console.log(`Response status: ${response.status}`);
                         console.log(`Response headers:`, response.headers);
-                        
+
                         if (response.ok) {
                             const data = await response.json();
                             console.log('Token API response:', data);
-                            
+
                             if (data.success && data.token) {
                                 localStorage.setItem('user_token', data.token);
                                 localStorage.setItem('user_email', data.user_email || '');
                                 localStorage.setItem('user_status', data.user_status || '');
                                 console.log('✅ Token stored in localStorage successfully');
                                 console.log('Token preview:', data.token.substring(0, 20) + '...');
-                                
+
                                 // Verify storage
                                 const storedToken = localStorage.getItem('user_token');
                                 console.log('✅ Token verification:', storedToken ? 'SUCCESS' : 'FAILED');
-                                
+
                                 return true; // Success, exit the retry loop
                             } else {
                                 console.log('⚠️ No token received from API:', data);
-                                
+
                                 // If no token but user is authenticated, set a placeholder
                                 if (data.user_email) {
                                     localStorage.setItem('user_email', data.user_email);
@@ -79,7 +79,7 @@
                     } catch (error) {
                         console.error(`❌ Error on attempt ${attempt}:`, error);
                     }
-                    
+
                     // Wait before retrying (except on last attempt)
                     if (attempt < 5 && !userLoggedOut) {
                         console.log(`Waiting ${attempt} seconds before retry...`);
@@ -89,14 +89,14 @@
                         break;
                     }
                 }
-                
+
                 console.error('❌ Failed to store token after 5 attempts');
-                
+
                 // Fallback: Set basic authentication status
                 console.log('🔄 Setting fallback authentication status...');
                 localStorage.setItem('user_authenticated', 'true');
                 localStorage.setItem('login_timestamp', new Date().toISOString());
-                
+
                 return false;
             }
 
@@ -104,7 +104,7 @@
             function clearLocalStorage() {
                 // Set logout flag to prevent further API calls
                 userLoggedOut = true;
-                
+
                 localStorage.removeItem('user_token');
                 localStorage.removeItem('user_email');
                 localStorage.removeItem('user_status');
@@ -119,23 +119,23 @@
             // Store token when page loads if user is authenticated
             document.addEventListener('DOMContentLoaded', function() {
                 console.log('🏠 Home page loaded');
-                
+
                 {% if is_authenticated %}
                 console.log('🔐 User is authenticated, proceeding with token storage...');
-                
+
                 // Check if we came from a successful login
                 if (window.location.search.includes('login=success')) {
                     console.log('🎉 Detected successful login redirect!');
-                    
+
                     // Immediate attempt
                     storeTokenInLocalStorage();
-                    
+
                     // Follow-up attempts at different intervals
                     setTimeout(() => {
                         console.log('⏰ 3 seconds elapsed, attempting token storage...');
                         storeTokenInLocalStorage();
                     }, 3000);
-                    
+
                     setTimeout(() => {
                         if (!localStorage.getItem('user_token')) {
                             console.log('⏰ 6 seconds elapsed, final token storage attempt...');
@@ -145,7 +145,7 @@
                 } else {
                     // Regular page load, try immediately but also with a small delay as backup
                     storeTokenInLocalStorage();
-                    
+
                     // Backup attempts (only if user hasn't logged out)
                     setTimeout(() => {
                         if (!localStorage.getItem('user_token') && !userLoggedOut) {
@@ -153,7 +153,7 @@
                             storeTokenInLocalStorage();
                         }
                     }, 2000);
-                    
+
                     setTimeout(() => {
                         if (!localStorage.getItem('user_token') && !userLoggedOut) {
                             console.log('🔄 Final backup token storage attempt (5s)...');
@@ -163,15 +163,21 @@
                 }
                 {% else %}
                 console.log('🚫 User not authenticated, clearing localStorage and skipping API calls');
-                // Clear authentication data when user is not authenticated
-                localStorage.removeItem('user_token');
-                localStorage.removeItem('user_email');
-                localStorage.removeItem('user_status');
-                localStorage.removeItem('user_authenticated');
-                localStorage.removeItem('user_first_name');
-                localStorage.removeItem('user_last_name');
-                localStorage.removeItem('user_phone');
-                localStorage.removeItem('login_timestamp');
+                // Only clear authentication data if user is coming from logout
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('logout') === 'true') {
+                    console.log('🧹 Clearing authentication data after logout...');
+                    localStorage.removeItem('user_token');
+                    localStorage.removeItem('user_email');
+                    localStorage.removeItem('user_status');
+                    localStorage.removeItem('user_authenticated');
+                    localStorage.removeItem('user_first_name');
+                    localStorage.removeItem('user_last_name');
+                    localStorage.removeItem('user_phone');
+                    localStorage.removeItem('login_timestamp');
+                } else {
+                    console.log('👤 Preserving existing authentication data...');
+                }
                 // Don't make any API calls when user is not authenticated
                 {% endif %}
             });

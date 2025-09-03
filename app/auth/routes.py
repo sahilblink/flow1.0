@@ -263,7 +263,7 @@ def logout():
     try:
         session.clear()
         flash('Successfully logged out', 'success')
-        return jsonify({'success': True, 'redirect': url_for('main.index')})
+        return jsonify({'success': True, 'redirect': url_for('main.index', logout='true')})
     except Exception as e:
         current_app.logger.error(f"❌ Logout error: {str(e)}")
         return jsonify({'success': False, 'error': str(e)})
