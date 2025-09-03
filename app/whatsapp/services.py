@@ -52,7 +52,10 @@ def process_webhook_entry(entry):
         if 'changes' in entry:
             for change in entry['changes']:
                 if change.get('field') == 'messages':
-                    process_message_change(change['value'])
+                    # Add WABA ID to the message data for proper tracking
+                    message_value = change['value']
+                    message_value['waba_id'] = entry.get('id', '')
+                    process_message_change(message_value)
                 elif change.get('field') == 'message_template_status_update':
                     process_template_status_update(change['value'])
                     
@@ -127,21 +130,29 @@ def get_active_waba_id():
 def get_current_waba_phone_number():
     """Get the phone number for the current WABA"""
     try:
-        from app.models import PhoneNumber
+        from app.models import PhoneNumber, WhatsAppBusinessAccount
         
         # Get active WABA ID from session or default
         active_waba_id = get_active_waba_id()
         if not active_waba_id:
             return None
             
-        # Find phone number for this WABA
-        phone_record = PhoneNumber.query.join(
-            PhoneNumber.waba
-        ).filter_by(waba_id=active_waba_id).first()
+        current_app.logger.info(f"🔍 Looking for phone number for WABA: {active_waba_id}")
+        
+        # First get the WABA record to get the waba_internal_id
+        waba_record = WhatsAppBusinessAccount.query.filter_by(waba_id=active_waba_id).first()
+        if not waba_record:
+            current_app.logger.error(f"❌ No WABA record found for waba_id: {active_waba_id}")
+            return None
+        
+        # Find phone number using the waba_internal_id
+        phone_record = PhoneNumber.query.filter_by(waba_internal_id=waba_record.waba_internal_id).first()
         
         if phone_record:
+            current_app.logger.info(f"✅ Found phone number: {phone_record.display_phone_number}")
             return phone_record.display_phone_number
-            
+        
+        current_app.logger.warning(f"⚠️ No phone number found for WABA {active_waba_id}")
         return None
         
     except Exception as e:
@@ -156,8 +167,24 @@ def save_incoming_message(message, message_data, node_id=None, flowchart_id=None
         message_type = message.get('type', 'text')
         webhook_id = message.get('id', '')
         
-        # Get WABA ID from metadata
-        waba_id = message_data.get('metadata', {}).get('display_phone_number_id', '')
+        # Extract the correct WABA ID from webhook data structure
+        # WABA ID is in the entry[0].id field, not in metadata
+        waba_id = None
+        if isinstance(message_data, dict):
+            # Check if this is from the parent webhook data structure
+            if 'entry' in message_data:
+                entry = message_data.get('entry', [{}])[0]
+                waba_id = entry.get('id', '')
+            else:
+                # Check if WABA ID is passed in the message_data itself
+                waba_id = message_data.get('waba_id', '')
+        
+        if not waba_id:
+            current_app.logger.error(f"❌ Could not extract WABA ID from webhook data: {message_data}")
+            # Try to get from session as fallback
+            waba_id = get_active_waba_id()
+        
+        current_app.logger.info(f"📥 Extracted WABA ID: {waba_id} for incoming message")
         
         # Get the actual receiving phone number (not WABA ID)
         receiving_phone_data = detect_receiving_phone_number(message_data)
@@ -170,7 +197,7 @@ def save_incoming_message(message, message_data, node_id=None, flowchart_id=None
             message=message_text,
             message_type=message_type,
             role='user',
-            waba_id=waba_id,
+            waba_id=waba_id,  # Now contains the actual WABA ID from entry.id
             webhook_id=webhook_id,
             node_id=node_id,
             flowchart_id=flowchart_id,
@@ -236,6 +263,9 @@ def send_message(phone_number, message_text, sender_phone_number_id=None, node_i
         result = response.json()
         
         if response.status_code == 200:
+            # Pass phone_number_id context to save_outgoing_message for WABA mapping
+            save_outgoing_message._current_phone_id = phone_number_id
+            
             # Save outgoing message with flowchart metadata
             save_outgoing_message(
                 phone_number, 
@@ -245,6 +275,9 @@ def send_message(phone_number, message_text, sender_phone_number_id=None, node_i
                 flowchart_id=flowchart_id,
                 response_type=response_type
             )
+            
+            # Clean up context
+            save_outgoing_message._current_phone_id = None
             current_app.logger.info(f"✅ Message sent to {phone_number} from phone_number_id {phone_number_id}")
             return {'success': True, 'data': result}
         else:
@@ -320,11 +353,33 @@ def validate_user_waba_access(waba_id):
 def save_outgoing_message(phone_number, message_text, api_result, node_id=None, flowchart_id=None, response_type='dynamic'):
     """Save outgoing message to database with flowchart metadata"""
     try:
-        # Get the active WABA ID for this session
-        active_waba_id = get_active_waba_id()
+        # Map the phone_number_id used for sending to the correct WABA ID
+        from app.models import PhoneNumber, WhatsAppBusinessAccount
         
-        # Get the phone number for this WABA (sender phone)
-        sender_phone = get_current_waba_phone_number() or active_waba_id
+        # Get the phone_number_id from the context of send_message call
+        # This should be passed down from the calling function
+        phone_number_id = getattr(save_outgoing_message, '_current_phone_id', None)
+        
+        waba_id = None
+        sender_phone = None
+        
+        if phone_number_id:
+            # Find the WABA that owns this phone_number_id
+            phone_record = PhoneNumber.query.filter_by(phone_number_id=phone_number_id).first()
+            if phone_record and phone_record.waba:
+                waba_id = phone_record.waba.waba_id
+                sender_phone = phone_record.display_phone_number
+                current_app.logger.info(f"📤 Found WABA {waba_id} for phone_number_id {phone_number_id}")
+        
+        # Fallback to session-based approach if mapping failed
+        if not waba_id:
+            waba_id = get_active_waba_id()
+            sender_phone = get_current_waba_phone_number()
+            current_app.logger.warning(f"⚠️ Using session fallback WABA: {waba_id}")
+        
+        # Final fallback for sender phone
+        if not sender_phone:
+            sender_phone = waba_id or "SYSTEM"
         
         # If sender_phone is None or still a WABA ID, use a fallback
         if not sender_phone or (sender_phone and len(sender_phone) > 15):
@@ -351,7 +406,7 @@ def save_outgoing_message(phone_number, message_text, api_result, node_id=None, 
             message=message_text,
             message_type='text',
             role='bot',
-            waba_id=active_waba_id,
+            waba_id=waba_id,  # Use the correctly mapped waba_id
             webhook_id=message_id,
             node_id=node_id,
             flowchart_id=flowchart_id,
@@ -637,6 +692,9 @@ def process_whatsapp_message(from_number, message_text, webhook_data=None):
                 current_app.logger.info(f"📥 STEP 6: Sending response back to WhatsApp using phone_number_id {phone_number_id}")
                 
                 # Step 6: Send response back to WhatsApp using the correct phone_number_id
+                # Set WABA context for save_outgoing_message
+                waba_context = waba_internal_id
+                
                 send_result = send_message(
                     from_number, 
                     ai_response, 
