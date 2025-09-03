@@ -458,7 +458,8 @@
                 clearForgotPasswordAlerts();
 
                 try {
-                    const response = await fetch('/api/test/external-forgot-password', {
+                    // Call Hustle App API directly
+                    const response = await fetch('https://api.hustleapp.blinkrepo.in/api/accounts/forgot-password', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -469,19 +470,36 @@
                         })
                     });
 
-                    const data = await response.json();
-
-                    if (data.success) {
+                    console.log('API Response Status:', response.status);
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('API Response Data:', data);
+                        
                         showForgotPasswordAlert('Password reset link sent successfully! Please check your email.', 'success');
                         setTimeout(() => {
                             forgotPasswordModal.hide();
                         }, 2000);
                     } else {
-                        showForgotPasswordAlert(data.error || 'Failed to send reset link. Please try again.', 'danger');
+                        // Try to parse error message from response
+                        let errorMessage = 'Failed to send reset link. Please try again.';
+                        try {
+                            const errorData = await response.json();
+                            errorMessage = errorData.message || errorData.error || errorMessage;
+                        } catch (parseError) {
+                            console.log('Could not parse error response:', parseError);
+                            errorMessage = `Failed to send reset link (Status: ${response.status})`;
+                        }
+                        showForgotPasswordAlert(errorMessage, 'danger');
                     }
                 } catch (error) {
                     console.error('Error sending forgot password request:', error);
-                    showForgotPasswordAlert('Network error. Please try again later.', 'danger');
+                    
+                    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                        showForgotPasswordAlert('Network error. Please check your connection and try again.', 'danger');
+                    } else {
+                        showForgotPasswordAlert('An error occurred. Please try again later.', 'danger');
+                    }
                 } finally {
                     setForgotPasswordLoadingState(false);
                 }
