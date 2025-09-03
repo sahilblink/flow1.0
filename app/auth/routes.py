@@ -64,11 +64,15 @@ def login():
 def signup():
     """User signup page and handler"""
     if request.method == 'POST':
-        from app.auth.services import get_user_by_email, create_user
+        import requests
         
+        # Get form data
+        first_name = request.form.get('first_name', '').strip()
+        last_name = request.form.get('last_name', '').strip()
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
+        phone_number = request.form.get('phone_number', '').strip()
 
         # Validation
         if not email or not password:
@@ -84,22 +88,57 @@ def signup():
             return render_template('auth/signup.html')
 
         try:
-            # Check if user already exists
-            existing_user = get_user_by_email(email)
-            if existing_user:
-                flash('An account with this email already exists', 'error')
-                return render_template('auth/signup.html')
+            # Prepare payload for external API
+            payload = {
+                "firstName": first_name,
+                "lastName": last_name,
+                "email": email,
+                "password": password,
+                "phoneNumber": phone_number,
+                "platform": "Whatsapp"
+            }
 
-            # Create new user
-            new_user = create_user(email, password)
-            if not new_user:
-                flash('Registration failed. Please try again.', 'error')
-                return render_template('auth/signup.html')
+            current_app.logger.info(f"🔄 Calling external signup API for: {email}")
 
-            current_app.logger.info(f"✅ New user registered: {email}")
-            flash('Account created successfully! Please sign in to continue.', 'success')
-            return redirect(url_for('auth.login'))
+            # Call external signup API
+            external_api_url = 'https://api.hustleapp.blinkrepo.in/api/accounts/signup'
+            response = requests.post(
+                external_api_url,
+                json=payload,
+                headers={
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                timeout=30
+            )
 
+            current_app.logger.info(f"📡 External API response status: {response.status_code}")
+
+            if response.status_code == 201 or response.status_code == 200:
+                response_data = response.json()
+                current_app.logger.info(f"✅ Signup successful for: {email}")
+                
+                flash('Account created successfully! Please check your email for verification link.', 'success')
+                return redirect(url_for('auth.login'))
+            else:
+                # Try to parse error message from response
+                try:
+                    error_data = response.json()
+                    error_message = error_data.get('message', error_data.get('error', 'Account creation failed'))
+                except:
+                    error_message = f'Account creation failed (Status: {response.status_code})'
+                
+                current_app.logger.warning(f"⚠️ External API error for {email}: {error_message}")
+                flash(error_message, 'error')
+
+        except requests.exceptions.Timeout:
+            current_app.logger.error(f"⏰ Timeout calling external signup API for: {email}")
+            flash('Request timeout. Please try again later.', 'error')
+            
+        except requests.exceptions.RequestException as e:
+            current_app.logger.error(f"🌐 Network error calling external API for {email}: {str(e)}")
+            flash('Network error. Please try again later.', 'error')
+            
         except Exception as e:
             current_app.logger.error(f"❌ Signup error: {str(e)}")
             flash('Registration failed. Please try again.', 'error')
@@ -317,6 +356,84 @@ def api_signin():
         return jsonify({
             'success': False,
             'error': 'Sign in failed'
+        }), 500
+
+@bp.route('/api/auth/verify-email', methods=['POST'])
+def verify_email():
+    """API endpoint for email verification using external service"""
+    try:
+        import requests
+        
+        data = request.get_json()
+        verification_key = data.get('key', '').strip()
+
+        if not verification_key:
+            return jsonify({
+                'success': False,
+                'error': 'Verification key is required'
+            }), 400
+
+        # Call external verification API
+        external_api_url = 'https://api.hustleapp.blinkrepo.in/api/accounts/verify'
+        payload = {'key': verification_key}
+        
+        current_app.logger.info(f"🔑 Sending verification request with key: {verification_key[:10]}...")
+        
+        response = requests.post(
+            external_api_url,
+            json=payload,
+            headers={
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            timeout=30
+        )
+        
+        current_app.logger.info(f"📡 External verification API response status: {response.status_code}")
+        
+        if response.status_code == 200:
+            response_data = response.json()
+            current_app.logger.info(f"✅ Email verification successful")
+            
+            return jsonify({
+                'success': True,
+                'message': 'Email verified successfully!',
+                'data': response_data
+            })
+        else:
+            # Try to parse error message from response
+            try:
+                error_data = response.json()
+                error_message = error_data.get('message', error_data.get('error', 'Verification failed'))
+            except:
+                error_message = f'Verification failed (Status: {response.status_code})'
+            
+            current_app.logger.warning(f"⚠️ External verification API error: {error_message}")
+            
+            return jsonify({
+                'success': False,
+                'error': error_message
+            }), response.status_code
+
+    except requests.exceptions.Timeout:
+        current_app.logger.error(f"⏰ Timeout calling external verification API")
+        return jsonify({
+            'success': False,
+            'error': 'Request timeout. Please try again later.'
+        }), 408
+        
+    except requests.exceptions.RequestException as e:
+        current_app.logger.error(f"🌐 Network error calling external verification API: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Network error. Please try again later.'
+        }), 503
+        
+    except Exception as e:
+        current_app.logger.error(f"❌ Email verification API error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'An error occurred. Please try again later.'
         }), 500
 
 @bp.route('/api/test/external-forgot-password', methods=['POST'])

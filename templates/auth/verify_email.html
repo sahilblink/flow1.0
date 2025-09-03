@@ -147,8 +147,8 @@
                     signInBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Verifying...';
                     signInBtn.disabled = true;
 
-                    // Call the verify API
-                    const response = await fetch('https://api.hustleapp.blinkrepo.in/api/accounts/verify', {
+                    // Call the verify API through our local endpoint
+                    const response = await fetch('/auth/api/auth/verify-email', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
